@@ -16,7 +16,7 @@ for d in ['Mouse', 'Monkey']:
 
 # ─── Server ───────────────────────────────────────────────────
 HOST = '0.0.0.0'
-API_PORT = int(sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == '--port' else 6001)
+API_PORT = int(sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == '--port' else 6000)
 
 # ─── Scanning ─────────────────────────────────────────────────
 SCAN_INTERVAL = 30  # seconds
