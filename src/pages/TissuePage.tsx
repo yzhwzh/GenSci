@@ -1,0 +1,220 @@
+import { useEffect, useState } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Download, ExternalLink, HardDrive, Loader2 } from 'lucide-react'
+import { fetchDatasets } from '../api/datasets'
+import { ORGANS } from '../data/mockData'
+import type { DatasetInfo } from '../api/types'
+
+export default function TissuePage() {
+  const { slug } = useParams()
+  const navigate = useNavigate()
+  const [rows, setRows] = useState<DatasetInfo[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const organ = ORGANS.find((o) => o.slug === slug)
+  const tissueName = organ?.label ?? slug ?? 'Unknown'
+
+  useEffect(() => {
+    if (!slug) return
+    setLoading(true)
+    fetchDatasets(slug)
+      .then((data) => setRows(Array.isArray(data) ? data : []))
+      .catch(() => setRows([]))
+      .finally(() => setLoading(false))
+  }, [slug])
+
+  const downloadCSV = () => {
+    const headers = ['Disease', 'PMID', 'File Size', 'Status', 'Patient', 'Sample', 'CellType', 'Group (samples/cells)', 'Sample Type']
+    const csvRows = [headers.join(',')]
+    for (const r of rows) {
+      csvRows.push([
+        `"${r.disease}"`,
+        r.pmid,
+        r.size_mb && r.size_mb > 1000 ? `${(r.size_mb / 1024).toFixed(1)} GB` : `${r.size_mb} MB`,
+        r.status,
+        r.patient_count ?? '-',
+        r.sample_count ?? '-',
+        r.celltype_count ?? '-',
+        `"${r.group_dist || '-'}"`,
+        `"${r.tissue_obs || '-'}"`,
+      ].join(','))
+    }
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${slug ?? 'datasets'}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  useEffect(() => {
+    if (!slug || loading) return
+    const hasPending = rows.some((r) => r.status !== 'ready')
+    if (!hasPending) return
+
+    const interval = setInterval(() => {
+      fetchDatasets(slug)
+        .then((data) => { if (Array.isArray(data)) setRows(data) })
+        .catch(() => {})
+    }, 5000)
+
+    return () => clearInterval(interval)
+  }, [slug, loading, rows])
+
+  return (
+    <div className="min-h-screen bg-gray-50/50">
+      {/* Top bar */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <button
+            onClick={() => navigate('/')}
+            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-blue-600 transition-colors mb-3"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Home
+          </button>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center">
+              <HardDrive className="w-5 h-5 text-blue-600" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-gray-900">{tissueName}</h1>
+              <p className="text-sm text-gray-500">
+                {rows.length > 0
+                  ? [...new Set(rows.map((r) => r.disease))].join(' · ')
+                  : `No datasets yet`}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="max-w-7xl mx-auto px-6 py-6">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-base font-semibold text-gray-900">
+            Available Datasets
+          </h2>
+          {rows.length > 0 && (
+            <button
+              onClick={downloadCSV}
+              className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-blue-600 bg-white border border-gray-200 hover:border-blue-300 rounded-lg px-3 py-1.5 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download CSV
+            </button>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-8 text-center">
+            <Loader2 className="w-6 h-6 text-blue-500 mx-auto mb-2 animate-spin" />
+            <p className="text-sm text-gray-400">Scanning data directory...</p>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-8 text-center">
+            <p className="text-gray-500 text-sm">
+              No datasets found in <code className="text-xs bg-gray-100 px-1 rounded">{slug}/</code>
+            </p>
+            <p className="text-xs text-gray-400 mt-1">
+              Add .h5ad files to the directory — the system will detect them automatically.
+            </p>
+          </div>
+        ) : (
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+            <table className="w-full text-sm min-w-[800px]">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-200">
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Species</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Disease</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">PMID</th>
+                  <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">File Size</th>
+                  <th className="text-center py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Patient</th>
+                  <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Sample</th>
+                  <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">CellType</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider" title="Group: samples / cells">Group</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Sample Type</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {rows.map((row, i) => (
+                  <tr key={i} className="hover:bg-blue-50/40 transition-colors">
+                    <td className="py-3 px-4 text-sm text-gray-700">
+                      {row.species ?? 'Human'}
+                    </td>
+                    <td className="py-3 px-4 text-sm font-medium text-gray-800">
+                      {row.disease}
+                    </td>
+                    <td className="py-3 px-4">
+                      <button
+                        onClick={() => {
+                          if (row.status === 'ready') {
+                            navigate(`/analysis/${slug}/${row.disease}/${row.pmid}`)
+                          }
+                        }}
+                        disabled={row.status !== 'ready'}
+                        className={`inline-flex items-center gap-1 font-mono text-sm underline underline-offset-2 transition-colors ${
+                          row.status === 'ready'
+                            ? 'text-blue-600 hover:text-blue-800 hover:no-underline cursor-pointer'
+                            : 'text-gray-300 cursor-not-allowed'
+                        }`}
+                      >
+                        {row.pmid}
+                        {row.status === 'ready' && <ExternalLink className="w-3 h-3" />}
+                      </button>
+                    </td>
+                    <td className="py-3 px-4 text-sm text-gray-600 text-right tabular-nums">
+                      {row.size_mb && row.size_mb > 1000
+                        ? `${(row.size_mb / 1024).toFixed(1)} GB`
+                        : `${row.size_mb} MB`}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      {row.status === 'ready' ? (
+                        <span className="inline-flex items-center gap-1 text-xs text-green-700 bg-green-50 px-2 py-0.5 rounded-full">
+                          <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                          Ready
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs text-yellow-700 bg-yellow-50 px-2 py-0.5 rounded-full">
+                          <span className="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-pulse" />
+                          Processing
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-sm text-gray-700 text-right tabular-nums">
+                      {row.patient_count ?? '-'}
+                    </td>
+                    <td className="py-3 px-4 text-sm text-gray-700 text-right tabular-nums">
+                      {row.sample_count ?? '-'}
+                    </td>
+                    <td className="py-3 px-4 text-sm text-gray-700 text-right tabular-nums">
+                      {row.celltype_count ?? '-'}
+                    </td>
+                    <td className="py-2.5 px-4 text-xs text-gray-600 leading-snug break-words" title={row.group_dist}>
+                      {row.group_dist || '-'}
+                    </td>
+                    <td className="py-3 px-4 text-sm text-gray-600">
+                      {row.tissue_obs || '-'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <div className="mt-4 flex items-center gap-4 text-xs text-gray-400">
+          <span>{rows.length} dataset(s) · Auto-detected from filesystem</span>
+          {rows.some((r) => r.status !== 'ready') && (
+            <span className="text-yellow-600 flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-pulse" />
+              Some files are being processed
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "time": "2026-06-18 00:00:00",
+    "type": "milestone",
+    "message": "v2 project initialized \u2014 modular architecture",
+    "detail": "Split monolithic api.py into 15 domain modules"
+  },
+  {
+    "time": "2026-06-18 00:00:01",
+    "type": "milestone",
+    "message": "ThreadingHTTPServer for concurrent requests",
+    "detail": "Replaced single-threaded HTTPServer"
+  },
+  {
+    "time": "2026-06-18 00:00:02",
+    "type": "milestone",
+    "message": "LRU caches with size limits",
+    "detail": "Prevents unbounded memory growth"
+  },
+  {
+    "time": "2026-06-18 00:00:03",
+    "type": "milestone",
+    "message": "Unified frontend API client layer",
+    "detail": "src/api/ with shared types + fetch wrappers"
+  },
+  {
+    "time": "2026-06-18 00:00:04",
+    "type": "milestone",
+    "message": "AnalysisPage split into 12 sub-components",
+    "detail": "src/components/analysis/ directory"
+  },
+  {
+    "time": "2026-06-18 00:00:05",
+    "type": "milestone",
+    "message": "Path traversal protection on all endpoints",
+    "detail": "real_path validated against DATA_DIRS whitelist"
+  },
+  {
+    "time": "2026-06-18 00:00:06",
+    "type": "milestone",
+    "message": "Data directory managed under project root",
+    "detail": "Symlinks in Data/ for unified management"
+  }
+]

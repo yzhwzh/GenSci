@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""Route table definition and handler functions."""
+
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from collections import Counter
+
+from config import DATA_DIRS
+from scanner import datasets, datasets_lock
+from events import log_event, event_log, event_log_lock, MILESTONES, milestones_lock, MILESTONE_FILE
+from search import _search_datasets
+from pubmed import _fetch_abstract
+from analysis.umap import _get_umap_data
+from analysis.expression import _get_expression_stats
+from analysis.stats import _get_per_sample_table, _get_per_sample_mutest, _get_aggregate_table
+from analysis.plots import _generate_plot, _generate_cell_ratio_plot, _generate_umap_ratio_plots
+from search import _get_genes
+
+
+# ─── Path validation helper ───────────────────────────────────
+def validate_real_path(path_str: str):
+    """Validate path is within DATA_DIRS (path traversal protection).
+    Checks the original path (not resolved symlink target) so that
+    symlinks inside DATA_DIRS pointing to external storage are allowed.
+    Returns the original Path if valid, None otherwise."""
+    if not path_str:
+        return None
+    try:
+        p = Path(path_str).resolve()  # follow symlinks for normalization
+        # Check that the path resolves to a real file
+        if not p.is_file():
+            return None
+        # But validate the ORIGINAL (unresolved) path is within DATA_DIRS
+        # This allows symlinks inside DATA_DIRS pointing to external storage
+        original = Path(path_str)
+        allowed = any(original.is_relative_to(d.resolve()) for d in DATA_DIRS)
+        return original if allowed else None
+    except Exception:
+        return None
+
+
+# ─── Handler function type: (handler_instance, query_dict) -> None
+# Each handler calls handler._json() or handler._send_error()
+
+
+def handle_datasets(handler, q):
+    with datasets_lock:
+        result = datasets[:]
+    tissue_filter = q.get('tissue', '').lower()
+    if tissue_filter:
+        result = [d for d in result if d['tissue'].lower() == tissue_filter]
+    handler._json(result)
+
+
+def handle_search(handler, q):
+    query = q.get('q', '')
+    if not query:
+        handler._json({'query': query, 'results': []})
+        return
+    results = _search_datasets(query)
+    handler._json({'query': query, 'results': results})
+
+
+def handle_tissues(handler, q):
+    with datasets_lock:
+        tissues = sorted(set(d['tissue'] for d in datasets))
+    handler._json(tissues)
+
+
+def handle_stats(handler, q):
+    with datasets_lock:
+        all_ds = datasets[:]
+    species_set = sorted(set(d['species'] for d in all_ds))
+    tissue_set = sorted(set(d['tissue'] for d in all_ds))
+    rows = {}
+    for tis in tissue_set:
+        row = {}
+        for sp in species_set:
+            ds_list = [d for d in all_ds if d['tissue'] == tis and d['species'] == sp]
+            dis_counts: dict[str, int] = {}
+            for d in ds_list:
+                dis_counts[d['disease']] = dis_counts.get(d['disease'], 0) + 1
+            diseases = sorted(dis_counts.items())
+            row[sp] = {
+                'total_datasets': sum(dis_counts.values()),
+                'diseases': [{'name': k, 'count': v} for k, v in diseases],
+            }
+        rows[tis] = row
+    handler._json({
+        'species': species_set,
+        'tissues': tissue_set,
+        'rows': rows,
+    })
+
+
+def handle_log(handler, q):
+    limit = min(int(q.get('limit', 50)), 100)
+    with milestones_lock:
+        ms = MILESTONES[:]
+    with event_log_lock:
+        ev = event_log[:]
+    combined = ms + ev
+    combined.sort(key=lambda e: e.get('time', ''), reverse=True)
+    handler._json(combined[:limit])
+
+
+
+
+def handle_analysis_info(handler, q):
+    pmid = q.get('pmid', '')
+    real_path_str = q.get('real_path', '')
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+    abstract_info = _fetch_abstract(pmid)
+    try:
+        import anndata
+        adata = anndata.read_h5ad(str(real_path), backed='r')
+        n_cells = adata.n_obs
+        n_genes = adata.n_vars
+        stats = {
+            'cells': n_cells,
+            'genes': n_genes,
+        }
+        for col in ['Patient', 'Sample', 'CellType']:
+            if col in adata.obs.columns:
+                stats[f'{col.lower()}_count'] = int(adata.obs[col].nunique())
+            else:
+                stats[f'{col.lower()}_count'] = 0
+        if 'CellType' in adata.obs.columns:
+            stats['cell_type_names'] = [str(x) for x in adata.obs['CellType'].cat.categories] \
+                if hasattr(adata.obs['CellType'], 'cat') else [str(x) for x in adata.obs['CellType'].unique()]
+        else:
+            stats['cell_type_names'] = []
+        adata.file.close()
+    except Exception as e:
+        stats = {'cells': 0, 'genes': 0, 'patient_count': 0, 'sample_count': 0,
+                 'celltype_count': 0, 'cell_type_names': [], 'error': str(e)}
+    handler._json({
+        'pmid': pmid,
+        'abstract': abstract_info,
+        'stats': stats,
+    })
+
+
+def handle_umap_data(handler, q):
+    real_path_str = q.get('real_path', '')
+    color_by = q.get('color_by', 'CellType')
+    max_points = int(q.get('max_points', 50000))
+    gene = q.get('gene', '')
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+    data = _get_umap_data(real_path, color_by, max_points, gene)
+    handler._json(data)
+
+
+def handle_search_genes(handler, q):
+    real_path_str = q.get('real_path', '')
+    query = q.get('q', '').strip().lower()
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+    if len(query) < 1:
+        handler._json({'genes': []})
+        return
+    mtime = os.path.getmtime(real_path_str)
+    all_genes = _get_genes(real_path, mtime)
+    matched = sorted(g for g in all_genes if query in g.lower())
+    handler._json({'genes': matched[:100]})
+
+
+def handle_expression_stats(handler, q):
+    real_path_str = q.get('real_path', '')
+    genes_str = q.get('genes', '')
+    group_by = q.get('group_by', 'Sample')
+    cell_type = q.get('cell_type', 'All')
+    condition_col = q.get('condition_col', '')
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+    if not genes_str:
+        handler._send_error('genes parameter required')
+        return
+    data = _get_expression_stats(real_path, genes_str, group_by, cell_type, condition_col)
+    handler._json(data)
+
+
+def handle_per_sample_table(handler, q):
+    real_path_str = q.get('real_path', '')
+    genes_str = q.get('genes', '')
+    group_col = q.get('group_col', 'Group')
+    celltype_col = q.get('celltype_col', 'CellType')
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+    if not genes_str:
+        handler._send_error('genes parameter required')
+        return
+    result = _get_per_sample_table(str(real_path), genes_str, group_col, celltype_col)
+    handler._json(result)
+
+
+def handle_per_sample_mutest(handler, q):
+    real_path_str = q.get('real_path', '')
+    genes_str = q.get('genes', '')
+    group_col = q.get('group_col', 'Group')
+    celltype_col = q.get('celltype_col', 'CellType')
+    min_cells = int(q.get('min_cells', '2'))
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+    if not genes_str:
+        handler._send_error('genes parameter required')
+        return
+    result = _get_per_sample_mutest(str(real_path), genes_str, group_col, celltype_col, min_cells)
+    handler._json(result)
+
+
+def handle_aggregate_table(handler, q):
+    real_path_str = q.get('real_path', '')
+    genes_str = q.get('genes', '')
+    group_col = q.get('group_col', 'Group')
+    celltype_col = q.get('celltype_col', 'CellType')
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+    if not genes_str:
+        handler._send_error('genes parameter required')
+        return
+    result = _get_aggregate_table(str(real_path), genes_str, group_col, celltype_col)
+    handler._json(result)
+
+
+def handle_plot(handler, q):
+    real_path_str = q.get('real_path', '')
+    gene = q.get('gene', '')
+    condition_col = q.get('condition_col', '')
+    metric = q.get('metric', 'expression_pct')
+    plot_type = q.get('plot_type', 'boxplot')
+    min_cells = int(q.get('min_cells', '2'))
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+    if not gene:
+        handler._send_error('gene parameter required')
+        return
+    result = _generate_plot(str(real_path), gene, condition_col, metric, plot_type, min_cells)
+    handler._json(result)
+
+
+def handle_cell_ratio_plot(handler, q):
+    real_path_str = q.get('real_path', '')
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+    condition_col = q.get('condition_col', '')
+    result = _generate_cell_ratio_plot(str(real_path), condition_col)
+    handler._json(result)
+
+
+def handle_umap_ratio_plots(handler, q):
+    real_path_str = q.get('real_path', '')
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+    group_var = q.get('group_var', '')
+    result = _generate_umap_ratio_plots(str(real_path), group_var)
+    handler._json(result)
+
+
+
+
+def handle_milestone(handler, data):
+    msg = data.get('message', '')
+    detail = data.get('detail', '')
+    if not msg:
+        handler._send_error('message required')
+        return
+    now = time.strftime('%Y-%m-%d %H:%M:%S')
+    entry = {'time': now, 'type': 'milestone', 'message': msg, 'detail': detail}
+    with milestones_lock:
+        MILESTONES.append(entry)
+        try:
+            with open(MILESTONE_FILE, 'w') as f:
+                json.dump(MILESTONES, f, indent=2)
+        except Exception:
+            pass
+    handler._json(entry)
+
+
+# ─── Route table ──────────────────────────────────────────────
+ROUTES = {
+    ('GET', '/api/datasets'): handle_datasets,
+    ('GET', '/api/search'): handle_search,
+    ('GET', '/api/tissues'): handle_tissues,
+    ('GET', '/api/stats'): handle_stats,
+    ('GET', '/api/log'): handle_log,
+    ('GET', '/api/analysis-info'): handle_analysis_info,
+    ('GET', '/api/umap-data'): handle_umap_data,
+    ('GET', '/api/search-genes'): handle_search_genes,
+    ('GET', '/api/expression-stats'): handle_expression_stats,
+    ('GET', '/api/per-sample-table'): handle_per_sample_table,
+    ('GET', '/api/per-sample-mutest'): handle_per_sample_mutest,
+    ('GET', '/api/aggregate-table'): handle_aggregate_table,
+    ('GET', '/api/plot'): handle_plot,
+    ('GET', '/api/cell-ratio-plot'): handle_cell_ratio_plot,
+    ('GET', '/api/umap-ratio-plots'): handle_umap_ratio_plots,
+    ('POST', '/api/milestone'): handle_milestone,
+}
