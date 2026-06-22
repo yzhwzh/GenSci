@@ -261,11 +261,13 @@ def _generate_cell_ratio_plot(real_path: str, condition_col: str = '') -> dict:
                     width=0.7, color=palette[i % len(palette)], label=ct)
             bottom += vals
 
-        # Total cell count on top
+        # Total cell count on top (adaptive font: fewer samples → larger)
+        n_samp_bar = len(sample_order)
+        top_fs = 14 if n_samp_bar <= 15 else (12 if n_samp_bar <= 30 else 10)
         for idx, s in enumerate(sample_order):
             total = int(total_cells.get(s, 0))
             ax1.text(idx, 1.02, str(total), ha='center', va='bottom',
-                     fontsize=9, fontweight='semibold', color='black')
+                     fontsize=top_fs, fontweight='bold', color='black')
 
         # Percentage labels on segments > 3%
         for i, ct in enumerate(cell_types):
@@ -528,11 +530,11 @@ def _generate_umap_ratio_plots(real_path: str, group_var: str = '') -> dict:
 
         # Total cell count labels on top (y=1.02)
         n_samp_bar = len(sample_order)
-        top_fs = 11 if n_samp_bar <= 15 else 9
+        top_fs = 14 if n_samp_bar <= 15 else (12 if n_samp_bar <= 30 else 10)
         for idx, s in enumerate(sample_order):
             total = int(total_per_sample[idx])
             ax1.text(idx, 1.02, str(total), ha='center', va='bottom',
-                     fontsize=top_fs, fontweight='semibold', color='black')
+                     fontsize=top_fs, fontweight='bold', color='black')
 
         # Percentage labels on segments > 3%
         for i, ct in enumerate(unique_ct):

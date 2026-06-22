@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { ExternalLink, Loader2, Search } from 'lucide-react'
+import { ExternalLink, Loader2, Search, XCircle } from 'lucide-react'
 import { searchDatasets } from '../api/search'
 import Header from '../components/Header'
+import { useTableFilter } from '../hooks/useTableFilter'
+import FilterDropdown from '../components/FilterDropdown'
 import type { SearchMatch } from '../api/types'
 
 const MATCH_LABELS: Record<string, { label: string; color: string }> = {
@@ -20,6 +22,10 @@ export default function SearchPage() {
   const query = searchParams.get('q') || ''
   const [results, setResults] = useState<SearchMatch[]>([])
   const [loading, setLoading] = useState(true)
+  const {
+    filteredRows, getUniqueValues, toggleFilter, clearFilter, clearAllFilters, isFilterActive, filters,
+  } = useTableFilter(results as unknown as Record<string, unknown>[])
+  const hasActiveFilters = Object.values(filters).some(s => s.size > 0)
 
   useEffect(() => {
     if (!query) {
@@ -52,6 +58,9 @@ export default function SearchPage() {
               </h1>
               <p className="text-sm text-gray-500">
                 {loading ? 'Searching...' : `${results.length} dataset(s) matched`}
+                {hasActiveFilters && (
+                  <span className="ml-2 text-blue-600">· {filteredRows.length} shown</span>
+                )}
               </p>
             </div>
           </div>
@@ -73,23 +82,74 @@ export default function SearchPage() {
           </div>
         ) : (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+            <div className="flex items-center justify-between px-4 pt-2 pb-0">
+              <div>
+                {hasActiveFilters && (
+                  <button onClick={clearAllFilters}
+                    className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800">
+                    <XCircle className="w-3.5 h-3.5" />
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            </div>
             <table className="w-full text-sm min-w-[900px]">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200">
                   <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Match</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Species</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Tissue</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Disease</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <FilterDropdown
+                      label="Species"
+                      values={getUniqueValues('species')}
+                      selectedValues={filters['species']}
+                      onToggle={(v) => toggleFilter('species', v)}
+                      onClear={() => clearFilter('species')}
+                      isActive={isFilterActive('species')}
+                      portal
+                    />
+                  </th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <FilterDropdown
+                      label="Tissue"
+                      values={getUniqueValues('tissue')}
+                      selectedValues={filters['tissue']}
+                      onToggle={(v) => toggleFilter('tissue', v)}
+                      onClear={() => clearFilter('tissue')}
+                      isActive={isFilterActive('tissue')}
+                      portal
+                    />
+                  </th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <FilterDropdown
+                      label="Disease"
+                      values={getUniqueValues('disease')}
+                      selectedValues={filters['disease']}
+                      onToggle={(v) => toggleFilter('disease', v)}
+                      onClear={() => clearFilter('disease')}
+                      isActive={isFilterActive('disease')}
+                      portal
+                    />
+                  </th>
                   <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">PMID</th>
                   <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Patient</th>
                   <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Sample</th>
                   <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">CellType</th>
                   <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider" title="Group distribution">Group</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Sample Type</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <FilterDropdown
+                      label="Sample Type"
+                      values={getUniqueValues('tissue_obs')}
+                      selectedValues={filters['tissue_obs']}
+                      onToggle={(v) => toggleFilter('tissue_obs', v)}
+                      onClear={() => clearFilter('tissue_obs')}
+                      isActive={isFilterActive('tissue_obs')}
+                      portal
+                    />
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {results.map((row, i) => (
+                {(hasActiveFilters ? filteredRows : results).map((row, i) => (
                   <tr key={i} className="hover:bg-blue-50/40 transition-colors">
                     <td className="py-2.5 px-4">
                       <div className="flex flex-wrap gap-1">

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, XCircle } from 'lucide-react'
 import { cachedFetch } from '../../api/client'
+import { useTableFilter } from '../../hooks/useTableFilter'
+import FilterDropdown from '../FilterDropdown'
 import type { AggregateRow, FisherResult } from '../../api/types'
 
 interface AggregateTableData {
@@ -29,6 +31,11 @@ export default function AggregateDetailTable({
   const [data, setData] = useState<AggregateTableData | null>(null)
   const [loading, setLoading] = useState(false)
 
+  // Always call hook at top level (empty rows until data loads)
+  const {
+    filteredRows, getUniqueValues, toggleFilter, clearFilter, clearAllFilters, isFilterActive, filters,
+  } = useTableFilter((data?.rows ?? []) as unknown as Record<string, unknown>[])
+
   useEffect(() => {
     if (!realPath || !gene) return
     setLoading(true)
@@ -45,11 +52,13 @@ export default function AggregateDetailTable({
   if (!data?.rows.length) return <div className="text-xs text-gray-400 py-4 text-center">No data</div>
 
   const { rows, groups } = data
-  const cellTypes = [...new Set(rows.map(r => r.CellType))]
-  const genes = [...new Set(rows.map(r => r.Gene))]
+  const activeRows = filteredRows as AggregateRow[]
+  const cellTypes = [...new Set(activeRows.map(r => r.CellType))]
+  const genes = [...new Set(activeRows.map(r => r.Gene))]
+  const hasActiveFilters = Object.values(filters).some(s => s.size > 0)
 
   const lookup = new Map<string, AggregateRow>()
-  for (const r of rows) lookup.set(`${r.Gene}|${r.CellType}|${r.Group}`, r)
+  for (const r of activeRows) lookup.set(`${r.Gene}|${r.CellType}|${r.Group}`, r)
 
   const STAT_COLS_SHORT = STAT_COLS.map(sc => sc.label)
   const COL_HEADERS: { label: string; key: string; group?: string }[] = [
@@ -87,14 +96,49 @@ export default function AggregateDetailTable({
 
   return (
     <div className="overflow-auto max-h-full">
-      <div className="flex items-center justify-end px-2 py-0.5">
+      <div className="flex items-center justify-between px-2 py-0.5">
+        <div className="flex items-center gap-2">
+          {hasActiveFilters && (
+            <>
+              <button onClick={clearAllFilters} className="inline-flex items-center gap-1 text-[10px] text-blue-600 hover:text-blue-800">
+                <XCircle className="w-3 h-3" />
+                Clear filters
+              </button>
+              <span className="text-[10px] text-gray-400">
+                {cellTypes.length} cell types, {genes.length} genes
+              </span>
+            </>
+          )}
+        </div>
         <button onClick={downloadCSV} className="text-[10px] text-blue-600 hover:text-blue-800 hover:underline font-medium">Download CSV</button>
       </div>
       <table className="w-full text-[10px] border-collapse">
         <thead>
           <tr className="bg-gray-100 text-gray-600 sticky top-0 z-10">
-            <th colSpan={1} className="px-1.5 py-0.5 text-left font-semibold border-r border-gray-300">Gene</th>
-            <th colSpan={1} className="px-1.5 py-0.5 text-left font-semibold border-r border-gray-300">CellType</th>
+            <th colSpan={1} className="px-1.5 py-0.5 text-left font-semibold border-r border-gray-300">
+              <FilterDropdown
+                label="Gene"
+                values={getUniqueValues('Gene')}
+                selectedValues={filters['Gene']}
+                onToggle={(v) => toggleFilter('Gene', v)}
+                onSetAll={(v) => setColumnFilter('Gene', v)}
+                onClear={() => clearFilter('Gene')}
+                isActive={isFilterActive('Gene')}
+                portal
+              />
+            </th>
+            <th colSpan={1} className="px-1.5 py-0.5 text-left font-semibold border-r border-gray-300">
+              <FilterDropdown
+                label="CellType"
+                values={getUniqueValues('CellType')}
+                selectedValues={filters['CellType']}
+                onToggle={(v) => toggleFilter('CellType', v)}
+                onSetAll={(v) => setColumnFilter('CellType', v)}
+                onClear={() => clearFilter('CellType')}
+                isActive={isFilterActive('CellType')}
+                portal
+              />
+            </th>
             {groups.map(g => (
               <th key={g} colSpan={STAT_COLS.length} className="px-1.5 py-0.5 text-center font-semibold border-r border-gray-300 bg-gray-100">{g}</th>
             ))}

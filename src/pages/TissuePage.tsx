@@ -1,18 +1,33 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Download, ExternalLink, HardDrive, Loader2 } from 'lucide-react'
+import { ArrowLeft, Download, ExternalLink, HardDrive, Loader2, XCircle } from 'lucide-react'
 import { fetchDatasets } from '../api/datasets'
 import { ORGANS } from '../data/mockData'
+import { useTableFilter } from '../hooks/useTableFilter'
+import FilterDropdown from '../components/FilterDropdown'
 import type { DatasetInfo } from '../api/types'
+
+const FILTERABLE_COLS: { key: string; label: string }[] = [
+  { key: 'species', label: 'Species' },
+  { key: 'disease', label: 'Disease' },
+  { key: 'status', label: 'Status' },
+  { key: 'group_dist', label: 'Group' },
+  { key: 'tissue_obs', label: 'Sample Type' },
+]
 
 export default function TissuePage() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const [rows, setRows] = useState<DatasetInfo[]>([])
   const [loading, setLoading] = useState(true)
+  const {
+    filteredRows, getUniqueValues, toggleFilter, clearFilter, clearAllFilters, isFilterActive, filters,
+  } = useTableFilter(rows as unknown as Record<string, unknown>[])
 
   const organ = ORGANS.find((o) => o.slug === slug)
   const tissueName = organ?.label ?? slug ?? 'Unknown'
+
+  const hasActiveFilters = Object.values(filters).some(s => s.size > 0)
 
   useEffect(() => {
     if (!slug) return
@@ -93,9 +108,23 @@ export default function TissuePage() {
       {/* Content */}
       <div className="max-w-7xl mx-auto px-6 py-6">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-base font-semibold text-gray-900">
-            Available Datasets
-          </h2>
+          <div className="flex items-center gap-3">
+            <h2 className="text-base font-semibold text-gray-900">
+              Available Datasets
+            </h2>
+            {hasActiveFilters && (
+              <div className="flex items-center gap-2">
+                <button onClick={clearAllFilters}
+                  className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800">
+                  <XCircle className="w-3.5 h-3.5" />
+                  Clear filters
+                </button>
+                <span className="text-xs text-gray-400">
+                  {filteredRows.length} / {rows.length} rows
+                </span>
+              </div>
+            )}
+          </div>
           {rows.length > 0 && (
             <button
               onClick={downloadCSV}
@@ -126,20 +155,70 @@ export default function TissuePage() {
             <table className="w-full text-sm min-w-[800px]">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200">
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Species</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Disease</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <FilterDropdown
+                      label="Species"
+                      values={getUniqueValues('species')}
+                      selectedValues={filters['species']}
+                      onToggle={(v) => toggleFilter('species', v)}
+                      onClear={() => clearFilter('species')}
+                      isActive={isFilterActive('species')}
+                      portal
+                    />
+                  </th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <FilterDropdown
+                      label="Disease"
+                      values={getUniqueValues('disease')}
+                      selectedValues={filters['disease']}
+                      onToggle={(v) => toggleFilter('disease', v)}
+                      onClear={() => clearFilter('disease')}
+                      isActive={isFilterActive('disease')}
+                      portal
+                    />
+                  </th>
                   <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">PMID</th>
                   <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">File Size</th>
-                  <th className="text-center py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="text-center py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <FilterDropdown
+                      label="Status"
+                      values={getUniqueValues('status')}
+                      selectedValues={filters['status']}
+                      onToggle={(v) => toggleFilter('status', v)}
+                      onClear={() => clearFilter('status')}
+                      isActive={isFilterActive('status')}
+                      portal
+                    />
+                  </th>
                   <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Patient</th>
                   <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Sample</th>
                   <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">CellType</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider" title="Group: samples / cells">Group</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Sample Type</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider" title="Group: samples / cells">
+                    <FilterDropdown
+                      label="Group"
+                      values={getUniqueValues('group_dist')}
+                      selectedValues={filters['group_dist']}
+                      onToggle={(v) => toggleFilter('group_dist', v)}
+                      onClear={() => clearFilter('group_dist')}
+                      isActive={isFilterActive('group_dist')}
+                      portal
+                    />
+                  </th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <FilterDropdown
+                      label="Sample Type"
+                      values={getUniqueValues('tissue_obs')}
+                      selectedValues={filters['tissue_obs']}
+                      onToggle={(v) => toggleFilter('tissue_obs', v)}
+                      onClear={() => clearFilter('tissue_obs')}
+                      isActive={isFilterActive('tissue_obs')}
+                      portal
+                    />
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {rows.map((row, i) => (
+                {(hasActiveFilters ? filteredRows : rows).map((row, i) => (
                   <tr key={i} className="hover:bg-blue-50/40 transition-colors">
                     <td className="py-3 px-4 text-sm text-gray-700">
                       {row.species ?? 'Human'}

@@ -22,6 +22,7 @@ export default function BoxPlotContainer({
   const [minCells, setMinCells] = useState(10)
   const [boxHeights, setBoxHeights] = useState([250, 160])
   const [sec3Height, setSec3Height] = useState(200)
+  const [sec4Height, setSec4Height] = useState(200)
   const DRAG_H = 5
 
   useEffect(() => {
@@ -30,8 +31,10 @@ export default function BoxPlotContainer({
     const ro = new ResizeObserver(() => {
       const total = el.clientHeight
       const tbH = toolbarRef.current?.clientHeight ?? 36
-      const used = tbH + boxHeights[0]! + DRAG_H + boxHeights[1]! + DRAG_H
-      setSec3Height(Math.max(60, total - used))
+      const used = tbH + boxHeights[0]! + DRAG_H + boxHeights[1]! + DRAG_H + DRAG_H
+      const remaining = Math.max(120, total - used)
+      setSec3Height(Math.max(60, remaining * 0.5))
+      setSec4Height(Math.max(60, remaining * 0.5))
     })
     ro.observe(el)
     return () => ro.disconnect()
@@ -120,8 +123,23 @@ export default function BoxPlotContainer({
       }, [])} />
 
       <div className="bg-white overflow-hidden flex flex-col" style={{ height: sec3Height }}>
-        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-1 pb-0.5 shrink-0">Mann-Whitney U Test</div>
-        <div className="flex-1 min-h-0 overflow-auto"><MuTestTable realPath={realPath} gene={selectedGene} minCells={minCells} /></div>
+        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-1 pb-0.5 shrink-0">Mean Expression — MU test P-values</div>
+        <div className="flex-1 min-h-0 overflow-auto"><MuTestTable realPath={realPath} gene={selectedGene} minCells={minCells} variant="mean" /></div>
+      </div>
+
+      <DragHandle onDrag={useCallback((d: number) => {
+        setSec3Height(prev => {
+          const next = prev + d
+          const minH = 60
+          if (next < minH) return prev
+          setSec4Height(h => Math.max(minH, h - d))
+          return next
+        })
+      }, [])} />
+
+      <div className="bg-white overflow-hidden flex flex-col" style={{ height: sec4Height }}>
+        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-1 pb-0.5 shrink-0">Expression % — MU test P-values</div>
+        <div className="flex-1 min-h-0 overflow-auto"><MuTestTable realPath={realPath} gene={selectedGene} minCells={minCells} variant="pct" /></div>
       </div>
     </div>
   )

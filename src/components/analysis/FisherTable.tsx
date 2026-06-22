@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, XCircle } from 'lucide-react'
 import { cachedFetch } from '../../api/client'
+import FilterDropdown from '../FilterDropdown'
 import type { AggregateRow, FisherResult } from '../../api/types'
 
 interface FisherTableData {
@@ -17,6 +18,7 @@ export default function FisherTable({
 }) {
   const [data, setData] = useState<FisherTableData | null>(null)
   const [loading, setLoading] = useState(false)
+  const [pairFilter, setPairFilter] = useState<Set<string> | undefined>(undefined)
 
   useEffect(() => {
     if (!realPath || !gene) return
@@ -36,12 +38,54 @@ export default function FisherTable({
   const { fisher } = data
   const maxCt = 30
 
+  const handleToggle = (value: string) => {
+    setPairFilter(prev => {
+      const next = new Set(prev ?? [])
+      if (next.has(value)) {
+        next.delete(value)
+      } else {
+        next.add(value)
+      }
+      return next.size > 0 ? next : undefined
+    })
+  }
+
+  const clearPairFilter = () => setPairFilter(undefined)
+
+  const filteredPairs = pairFilter && pairFilter.size > 0
+    ? fisher.pairs.filter(p => pairFilter.has(p))
+    : fisher.pairs
+
+  const filteredMatrix = pairFilter && pairFilter.size > 0
+    ? fisher.pairs
+        .map((p, i) => ({ pair: p, row: fisher.matrix[i] }))
+        .filter(({ pair }) => pairFilter.has(pair))
+        .map(({ row }) => row)
+    : fisher.matrix
+
   return (
     <div className="overflow-auto max-h-full">
+      <div className="flex items-center gap-2 px-2 py-0.5 min-h-[18px]">
+        {pairFilter && (
+          <button onClick={clearPairFilter} className="inline-flex items-center gap-1 text-[10px] text-blue-600 hover:text-blue-800">
+            <XCircle className="w-3 h-3" />
+            Clear pair filter
+          </button>
+        )}
+      </div>
       <table className="w-full text-[10px] border-collapse">
         <thead>
           <tr className="bg-gray-50 text-gray-500 sticky top-0 z-10">
-            <th className="px-1.5 py-1 text-left font-medium whitespace-nowrap border-r border-gray-200">Pair</th>
+            <th className="px-1.5 py-1 text-left font-medium whitespace-nowrap border-r border-gray-200">
+              <FilterDropdown
+                label="Pair"
+                values={fisher.pairs}
+                selectedValues={pairFilter}
+                onToggle={handleToggle}
+                onClear={clearPairFilter}
+                isActive={!!pairFilter}
+              />
+            </th>
             {fisher.cell_types.slice(0, maxCt).map(ct => (
               <th key={ct} className="px-1.5 py-1 text-right font-medium whitespace-nowrap border-r border-gray-200 last:border-r-0" title={ct}>
                 {ct.length > 10 ? ct.slice(0, 10) + '...' : ct}
@@ -50,10 +94,10 @@ export default function FisherTable({
           </tr>
         </thead>
         <tbody>
-          {fisher.pairs.map((pair, pi) => (
+          {filteredPairs.map((pair, pi) => (
             <tr key={pair} className="border-t border-gray-100 hover:bg-gray-50">
               <td className="px-1.5 py-0.5 text-gray-700 font-medium border-r border-gray-100">{pair.replace('_vs_', ' vs ')}</td>
-              {(fisher.matrix[pi] ?? []).slice(0, maxCt).map((pVal, ci) => {
+              {(filteredMatrix[pi] ?? []).slice(0, maxCt).map((pVal, ci) => {
                 const sig = pVal !== null && pVal <= 0.05
                 const valStr = pVal === null ? '-' : pVal < 0.001 ? '<0.001' : pVal.toFixed(4)
                 return (

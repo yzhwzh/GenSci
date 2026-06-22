@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, XCircle } from 'lucide-react'
 import { fetchUmapRatioPlots } from '../../api/analysis'
+import FilterDropdown from '../FilterDropdown'
 import UmapPlot from './UmapPlot'
 import ZoomableImage from './ZoomableImage'
 import DragHandle from './DragHandle'
@@ -46,6 +47,29 @@ export default function UmapTabContent({
   }, [boxplotH])
 
   const pairwise = plotData?.pairwise
+  const [pairFilter, setPairFilter] = useState<Set<string> | undefined>(undefined)
+
+  const handlePairToggle = (value: string) => {
+    setPairFilter(prev => {
+      const next = new Set(prev ?? [])
+      if (next.has(value)) next.delete(value)
+      else next.add(value)
+      return next.size > 0 ? next : undefined
+    })
+  }
+
+  const clearPairFilter = () => setPairFilter(undefined)
+
+  const filteredPairs = pairwise && pairFilter && pairFilter.size > 0
+    ? pairwise.pairs.filter(p => pairFilter.has(p))
+    : pairwise?.pairs ?? []
+
+  const filteredMatrix = pairwise && pairFilter && pairFilter.size > 0
+    ? pairwise.pairs
+        .map((p, i) => ({ pair: p, row: (pairwise as any).matrix[i] }))
+        .filter(({ pair }) => pairFilter.has(pair))
+        .map(({ row }) => row)
+    : (pairwise as any)?.matrix ?? []
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
@@ -83,20 +107,37 @@ export default function UmapTabContent({
           }, [])} />
           {pairwise && pairwise.pairs.length > 0 && (
             <div className="overflow-x-auto overflow-y-auto border-t border-gray-100" style={{ height: tableH }}>
+              <div className="flex items-center gap-1 px-1 pt-0.5 min-h-[16px]">
+                {pairFilter && (
+                  <button onClick={clearPairFilter} className="inline-flex items-center gap-0.5 text-[9px] text-blue-600 hover:text-blue-800">
+                    <XCircle className="w-2.5 h-2.5" />
+                    Clear
+                  </button>
+                )}
+              </div>
               <table className="w-full text-[9px]">
                 <thead>
                   <tr className="bg-gray-50 text-gray-500 sticky top-0 z-10">
-                    <th className="px-1.5 py-0.5 text-left font-medium whitespace-nowrap">Pair</th>
+                    <th className="px-1.5 py-0.5 text-left font-medium whitespace-nowrap">
+                      <FilterDropdown
+                        label="Pair"
+                        values={pairwise.pairs}
+                        selectedValues={pairFilter}
+                        onToggle={handlePairToggle}
+                        onClear={clearPairFilter}
+                        isActive={!!pairFilter}
+                      />
+                    </th>
                     {pairwise.cell_types.slice(0, 20).map(ct => (
                       <th key={ct} className="px-1.5 py-0.5 text-right font-medium whitespace-nowrap" title={ct}>{ct.length > 8 ? ct.slice(0, 8) + '...' : ct}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {pairwise.pairs.map((pair, pi) => (
+                  {filteredPairs.map((pair, pi) => (
                     <tr key={pair} className="border-t border-gray-50 hover:bg-gray-50">
                       <td className="px-1.5 py-0.5 text-left font-medium text-gray-700 whitespace-nowrap">{pair.replace('_vs_', ' vs ')}</td>
-                      {(pairwise as any).matrix[pi]?.slice(0, 20).map((pVal: any, ci: number) => {
+                      {filteredMatrix[pi]?.slice(0, 20).map((pVal: any, ci: number) => {
                         const sig = pVal !== null && pVal <= 0.05
                         const valStr = pVal === null ? '-' : pVal < 0.001 ? '<0.001' : pVal.toFixed(4)
                         return (
