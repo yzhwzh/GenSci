@@ -28,6 +28,7 @@ export default function AnalysisPage() {
   // Controls
   const [colorBy, setColorBy] = useState('CellType')
   const [geneName, setGeneName] = useState('')
+  const [umapPalette, setUmapPalette] = useState('default')
   const [activeTab, setActiveTab] = useState(0)
 
   const TABS = [
@@ -60,11 +61,11 @@ export default function AnalysisPage() {
   const fetchUmap = useCallback(() => {
     if (!realPath) return
     setUmapLoading(true)
-    fetchUmapData(realPath, colorBy, 50000, colorBy === 'Gene' ? geneName : undefined)
+    fetchUmapData(realPath, colorBy, 50000, colorBy === 'Gene' ? geneName : undefined, umapPalette)
       .then((d) => setUmapData(d as UmapData))
       .catch(() => setUmapData(null))
       .finally(() => setUmapLoading(false))
-  }, [realPath, colorBy, geneName])
+  }, [realPath, colorBy, geneName, umapPalette])
 
   useEffect(() => { if (realPath) fetchUmap() }, [fetchUmap])
 
@@ -125,7 +126,7 @@ export default function AnalysisPage() {
             </div>
           )}
           {activeTab === 1 && (
-            <UmapTabContent realPath={realPath} umapData={umapData} umapLoading={umapLoading} colorBy={colorBy} onColorByChange={setColorBy} geneName={geneName} onGeneNameChange={setGeneName} />
+            <UmapTabContent realPath={realPath} umapData={umapData} umapLoading={umapLoading} colorBy={colorBy} onColorByChange={setColorBy} geneName={geneName} onGeneNameChange={setGeneName} palette={umapPalette} onPaletteChange={setUmapPalette} />
           )}
           {activeTab === 2 && (
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm h-full flex flex-col overflow-hidden">

@@ -19,7 +19,16 @@ export default function ExpressionChartContainer({
   const [geneSuggestions, setGeneSuggestions] = useState<string[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [conditionCol, setConditionCol] = useState('Group')
+  const [palette, setPalette] = useState('default')
   const [heights, setHeights] = useState([200, 150])
+
+  const PALETTE_OPTIONS = [
+    { value: 'default', label: 'Default' },
+    { value: 'pastel', label: 'Pastel' },
+    { value: 'bold', label: 'Bold' },
+    { value: 'nature', label: 'Nature' },
+    { value: 'tab10', label: 'Tab10' },
+  ]
   const [sec3Height, setSec3Height] = useState(200)
   const DRAG_H = 5
 
@@ -89,6 +98,11 @@ export default function ExpressionChartContainer({
           <option value="Group">Group</option>
         </select>
 
+        <span className="text-[11px] font-medium text-gray-500 ml-1">Palette</span>
+        <select value={palette} onChange={(e) => setPalette(e.target.value)}
+          className="text-xs border border-gray-200 rounded px-2 py-0.5 bg-white text-gray-700 outline-none focus:border-blue-400">
+          {PALETTE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
         <span className="text-[11px] font-medium text-gray-500 ml-1">Gene</span>
         <div className="relative" ref={geneSearchRef}>
           <input type="text" value={geneSearchInput}
@@ -108,7 +122,7 @@ export default function ExpressionChartContainer({
       </div>
 
       <div className="min-h-0 border-b border-gray-200 overflow-hidden flex flex-col" style={{ height: heights[0] }}>
-        <PlotImage realPath={realPath} gene={selectedGene} conditionCol={conditionCol} metric={metric} plotType="barplot" />
+        <PlotImage realPath={realPath} gene={selectedGene} conditionCol={conditionCol} metric={metric} plotType="barplot" palette={palette} />
       </div>
 
       <DragHandle onDrag={useCallback((d: number) => adjustHeight(0, d), [adjustHeight])} />

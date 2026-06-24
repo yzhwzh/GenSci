@@ -152,11 +152,12 @@ def handle_umap_data(handler, q):
     color_by = q.get('color_by', 'CellType')
     max_points = int(q.get('max_points', 50000))
     gene = q.get('gene', '')
+    palette = q.get('palette', 'default')
     real_path = validate_real_path(real_path_str)
     if not real_path or not real_path.is_file():
         handler._send_error('Invalid file path')
         return
-    data = _get_umap_data(real_path, color_by, max_points, gene)
+    data = _get_umap_data(real_path, color_by, max_points, gene, palette)
     handler._json(data)
 
 
@@ -249,6 +250,7 @@ def handle_plot(handler, q):
     metric = q.get('metric', 'expression_pct')
     plot_type = q.get('plot_type', 'boxplot')
     min_cells = int(q.get('min_cells', '2'))
+    palette = q.get('palette', 'default')
     real_path = validate_real_path(real_path_str)
     if not real_path or not real_path.is_file():
         handler._send_error('Invalid file path')
@@ -256,7 +258,7 @@ def handle_plot(handler, q):
     if not gene:
         handler._send_error('gene parameter required')
         return
-    result = _generate_plot(str(real_path), gene, condition_col, metric, plot_type, min_cells)
+    result = _generate_plot(str(real_path), gene, condition_col, metric, plot_type, min_cells, palette)
     handler._json(result)
 
 
@@ -267,7 +269,8 @@ def handle_cell_ratio_plot(handler, q):
         handler._send_error('Invalid file path')
         return
     condition_col = q.get('condition_col', '')
-    result = _generate_cell_ratio_plot(str(real_path), condition_col)
+    palette = q.get('palette', 'default')
+    result = _generate_cell_ratio_plot(str(real_path), condition_col, palette)
     handler._json(result)
 
 
@@ -278,7 +281,8 @@ def handle_umap_ratio_plots(handler, q):
         handler._send_error('Invalid file path')
         return
     group_var = q.get('group_var', '')
-    result = _generate_umap_ratio_plots(str(real_path), group_var)
+    palette = q.get('palette', 'default')
+    result = _generate_umap_ratio_plots(str(real_path), group_var, palette)
     handler._json(result)
 
 

@@ -8,9 +8,9 @@ import DragHandle from './DragHandle'
 import type { UmapData, UmapRatioPlots } from '../../api/types'
 
 export default function UmapTabContent({
-  realPath, umapData, umapLoading, colorBy, onColorByChange, geneName, onGeneNameChange,
+  realPath, umapData, umapLoading, colorBy, onColorByChange, geneName, onGeneNameChange, palette, onPaletteChange,
 }: {
-  realPath: string; umapData: UmapData | null; umapLoading: boolean; colorBy: string; onColorByChange: (v: string) => void; geneName: string; onGeneNameChange: (v: string) => void
+  realPath: string; umapData: UmapData | null; umapLoading: boolean; colorBy: string; onColorByChange: (v: string) => void; geneName: string; onGeneNameChange: (v: string) => void; palette: string; onPaletteChange: (v: string) => void
 }) {
   const [plotData, setPlotData] = useState<UmapRatioPlots | null>(null)
   const [loading, setLoading] = useState(false)
@@ -19,16 +19,24 @@ export default function UmapTabContent({
   const [boxplotH, setBoxplotH] = useState(160)
   const [tableH, setTableH] = useState(100)
 
+  const PALETTE_OPTIONS = [
+    { value: 'default', label: 'Default' },
+    { value: 'pastel', label: 'Pastel' },
+    { value: 'bold', label: 'Bold' },
+    { value: 'nature', label: 'Nature' },
+    { value: 'tab10', label: 'Tab10' },
+  ]
+
   const fetchPlots = useCallback(() => {
     if (!realPath) return
     setLoading(true); setError(null)
-    fetchUmapRatioPlots(realPath, 'Group')
+    fetchUmapRatioPlots(realPath, 'Group', palette)
       .then(d => {
         if ('error' in d) { setError(String((d as any).error)); setPlotData(null) }
         else { setPlotData(d) }
       }).catch(e => { setError(e.message); setPlotData(null) })
       .finally(() => setLoading(false))
-  }, [realPath])
+  }, [realPath, palette])
 
   useEffect(() => { if (realPath) fetchPlots() }, [fetchPlots])
 
@@ -73,6 +81,13 @@ export default function UmapTabContent({
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
+      <div className="flex items-center gap-2 px-3 py-1 border-b border-gray-100 shrink-0">
+        <span className="text-[11px] font-medium text-gray-500">Palette</span>
+        <select value={palette} onChange={(e) => onPaletteChange(e.target.value)}
+          className="text-xs border border-gray-200 rounded px-2 py-0.5 bg-white text-gray-700 outline-none focus:border-blue-400">
+          {PALETTE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </div>
       <div className="flex-1 grid grid-cols-2 grid-rows-2 gap-2 p-2 min-h-0">
         {/* Top-Left: UMAP */}
         <div className="bg-white rounded-lg border border-gray-200 overflow-hidden min-h-0 flex flex-col h-full">

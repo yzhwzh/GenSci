@@ -10,8 +10,6 @@ import type { DatasetInfo } from '../api/types'
 const FILTERABLE_COLS: { key: string; label: string }[] = [
   { key: 'species', label: 'Species' },
   { key: 'disease', label: 'Disease' },
-  { key: 'status', label: 'Status' },
-  { key: 'group_dist', label: 'Group' },
   { key: 'tissue_obs', label: 'Sample Type' },
 ]
 
@@ -178,33 +176,13 @@ export default function TissuePage() {
                     />
                   </th>
                   <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">PMID</th>
-                  <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">File Size</th>
-                  <th className="text-center py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    <FilterDropdown
-                      label="Status"
-                      values={getUniqueValues('status')}
-                      selectedValues={filters['status']}
-                      onToggle={(v) => toggleFilter('status', v)}
-                      onClear={() => clearFilter('status')}
-                      isActive={isFilterActive('status')}
-                      portal
-                    />
-                  </th>
+                  <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">File Size</th>
+                  <th className="text-center py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">Status</th>
                   <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Patient</th>
                   <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Sample</th>
                   <th className="text-right py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">CellType</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider" title="Group: samples / cells">
-                    <FilterDropdown
-                      label="Group"
-                      values={getUniqueValues('group_dist')}
-                      selectedValues={filters['group_dist']}
-                      onToggle={(v) => toggleFilter('group_dist', v)}
-                      onClear={() => clearFilter('group_dist')}
-                      isActive={isFilterActive('group_dist')}
-                      portal
-                    />
-                  </th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Group <span className="font-normal text-gray-400">(samples/cells)</span></th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
                     <FilterDropdown
                       label="Sample Type"
                       values={getUniqueValues('tissue_obs')}

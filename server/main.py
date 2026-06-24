@@ -9,6 +9,9 @@ GenSci v2 API Server
 Run: python3 server/main.py [--port 6000]
 """
 
+import os
+os.environ['HDF5_USE_FILE_LOCKING'] = 'FALSE'
+
 import sys
 from http.server import ThreadingHTTPServer
 from threading import Thread

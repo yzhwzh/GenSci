@@ -7,11 +7,9 @@ from pathlib import Path
 import numpy as np
 import anndata
 
-from analysis.utils import CATEGORICAL_PALETTE
-
-
 def _get_umap_data(real_path: Path, color_by: str = 'CellType',
-                   max_points: int = 50000, gene: str = '') -> dict:
+                   max_points: int = 50000, gene: str = '',
+                   palette_name: str = 'default') -> dict:
     """Read UMAP coordinates + obs annotations for scatter plot coloring.
 
     Supports categorical coloring (by obs column) or continuous (by gene expression).
@@ -72,11 +70,12 @@ def _get_umap_data(real_path: Path, color_by: str = 'CellType',
         elif color_by in adata.obs.columns:
             # Categorical coloring by obs column
             from collections import Counter
+            from analysis.utils import CATEGORICAL_PALETTE_MAP
             vals = adata.obs[color_by].values
             label_counts = Counter(str(v) for v in vals)
             unique_labels = sorted(label_counts.keys())
 
-            palette = CATEGORICAL_PALETTE
+            palette = CATEGORICAL_PALETTE_MAP.get(palette_name, CATEGORICAL_PALETTE_MAP['default'])
             label_to_color = {}
             for j, lbl in enumerate(unique_labels):
                 c = palette[j % len(palette)]

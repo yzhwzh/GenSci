@@ -20,6 +20,15 @@ export default function BoxPlotContainer({
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [conditionCol, setConditionCol] = useState('Group')
   const [minCells, setMinCells] = useState(10)
+  const [palette, setPalette] = useState('default')
+
+  const PALETTE_OPTIONS = [
+    { value: 'default', label: 'Default' },
+    { value: 'pastel', label: 'Pastel' },
+    { value: 'bold', label: 'Bold' },
+    { value: 'nature', label: 'Nature' },
+    { value: 'tab10', label: 'Tab10' },
+  ]
   const [boxHeights, setBoxHeights] = useState([250, 160])
   const [sec3Height, setSec3Height] = useState(200)
   const [sec4Height, setSec4Height] = useState(200)
@@ -94,10 +103,15 @@ export default function BoxPlotContainer({
         <span className="text-[11px] font-medium text-gray-500 ml-1">Min Cells</span>
         <input type="number" min={0} value={minCells} onChange={(e) => setMinCells(Math.max(0, parseInt(e.target.value) || 0))}
           className="text-xs border border-gray-200 rounded px-2 py-0.5 bg-white text-gray-700 outline-none focus:border-blue-400 w-14 text-center" title="Minimum cells per sample x cellType for boxplot and MU test" />
+        <span className="text-[11px] font-medium text-gray-500 ml-1">Palette</span>
+        <select value={palette} onChange={(e) => setPalette(e.target.value)}
+          className="text-xs border border-gray-200 rounded px-2 py-0.5 bg-white text-gray-700 outline-none focus:border-blue-400">
+          {PALETTE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
       </div>
 
       <div className="min-h-0 overflow-hidden flex flex-col" style={{ height: boxHeights[0]! }}>
-        <PlotImage realPath={realPath} gene={selectedGene} conditionCol={conditionCol} metric={metric} plotType="boxplot" minCells={minCells} />
+        <PlotImage realPath={realPath} gene={selectedGene} conditionCol={conditionCol} metric={metric} plotType="boxplot" minCells={minCells} palette={palette} />
       </div>
 
       <DragHandle onDrag={useCallback((d: number) => {

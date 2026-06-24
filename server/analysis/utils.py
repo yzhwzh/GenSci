@@ -16,20 +16,92 @@ CATEGORICAL_PALETTE = [
     '#fa8072', '#20b2aa', '#778899', '#b0e0e6', '#c71585',
 ]
 
-# Condition color palette: control -> blue, disease -> bright colors
-COND_COLORS = {
-    'control': '#3b82f6', 'normal': '#3b82f6', 'healthy': '#3b82f6',
-}
-COND_PALETTE = [
-    '#e41a1c',  # red
-    '#377eb8',  # blue
-    '#4daf4a',  # green
-    '#984ea3',  # purple
-    '#ff7f00',  # orange
-    '#a65628',  # brown
-    '#f781bf',  # pink
-    '#999999',  # grey
+# ─── Named Palettes ───────────────────────────────────────────
+
+PALETTE_DEFAULT = CATEGORICAL_PALETTE  # 40-color glasbey-like
+
+PALETTE_PASTEL = [
+    '#fbb4ae', '#b3cde3', '#ccebc5', '#decbe4', '#fed9a6',
+    '#ffffcc', '#e5d8bd', '#fddaec', '#f2f2f2', '#b3e2cd',
+    '#fdcdac', '#cbd5e8', '#f4cae4', '#e6f5c9', '#fff2ae',
+    '#f1e2cc', '#cccccc', '#e5d0e0', '#b3d9d9', '#fad1b3',
+    '#d5b8d5', '#b8d5b8', '#d5d5b8', '#f0d0d0', '#c0e0d0',
+    '#d0c0e0', '#e0d0c0', '#c0d0e0', '#e0c0d0', '#d0e0c0',
 ]
+
+PALETTE_BOLD = [
+    '#FF0018', '#00A800', '#0057FF', '#FFA500', '#9400D3',
+    '#FF69B4', '#00CED1', '#FFD700', '#32CD32', '#FF4500',
+    '#4169E1', '#8B008B', '#00FA9A', '#FF6347', '#1E90FF',
+    '#ADFF2F', '#FF1493', '#7CFC00', '#00BFFF', '#FF00FF',
+    '#20B2AA', '#F0E68C', '#6A5ACD', '#FF8C00', '#00FF7F',
+    '#DC143C', '#0000FF', '#8FBC8F', '#FFDAB9', '#00FFFF',
+]
+
+PALETTE_NATURE = [
+    '#3B4992', '#EE0000', '#008B45', '#631879', '#008280',
+    '#BB0021', '#5F559B', '#A20056', '#808080', '#1B809E',
+    '#E68A00', '#006837', '#C51B7D', '#7F3C8D', '#001F5B',
+    '#E41A1C', '#377EB8', '#4DAF4A', '#984EA3', '#FF7F00',
+]
+
+PALETTE_TAB10 = [
+    '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd',
+    '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf',
+]
+
+CATEGORICAL_PALETTE_MAP = {
+    'default': PALETTE_DEFAULT,
+    'pastel':  PALETTE_PASTEL,
+    'bold':    PALETTE_BOLD,
+    'nature':  PALETTE_NATURE,
+    'tab10':   PALETTE_TAB10,
+}
+
+# Condition color palettes
+COND_PALETTES = {
+    'default': {
+        'control': '#3b82f6',
+        'disease': ['#e41a1c', '#377eb8', '#4daf4a', '#984ea3', '#ff7f00', '#a65628', '#f781bf', '#999999'],
+    },
+    'pastel': {
+        'control': '#89CFF0',
+        'disease': ['#fbb4ae', '#b3cde3', '#ccebc5', '#decbe4', '#fed9a6', '#ffffcc', '#fddaec', '#e5d8bd'],
+    },
+    'bold': {
+        'control': '#0057FF',
+        'disease': ['#FF0018', '#00A800', '#FFA500', '#9400D3', '#FF69B4', '#00CED1', '#FFD700', '#32CD32'],
+    },
+    'nature': {
+        'control': '#008280',
+        'disease': ['#EE0000', '#3B4992', '#008B45', '#631879', '#BB0021', '#5F559B', '#A20056', '#1B809E'],
+    },
+    'tab10': {
+        'control': '#1f77b4',
+        'disease': ['#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22'],
+    },
+}
+
+
+def get_palette(name: str = 'default'):
+    """Return (categorical_colors, condition_palette_config) for given name."""
+    cat = CATEGORICAL_PALETTE_MAP.get(name, PALETTE_DEFAULT)
+    cond = COND_PALETTES.get(name, COND_PALETTES['default'])
+    return cat, cond
+
+
+def build_cond_palette(conditions: list[str], palette_name: str = 'default') -> dict[str, str]:
+    """Assign distinct colors to conditions sequentially."""
+    _, cond = get_palette(palette_name)
+    palette = {}
+    idx = 0
+    for c in conditions:
+        if any(k in c.lower() for k in ('control', 'normal', 'healthy')):
+            palette[c] = cond['control']
+        else:
+            palette[c] = cond['disease'][idx % len(cond['disease'])]
+            idx += 1
+    return palette
 
 
 def resolve_gene_indices(var_names, genes: list[str]) -> list[tuple[int, str]]:
@@ -72,16 +144,3 @@ def cond_sort_key(name: str) -> tuple:
     ln = name.lower()
     is_ctrl = any(k in ln for k in ('control', 'normal', 'healthy'))
     return (1 if is_ctrl else 0, name)
-
-
-def build_cond_palette(conditions: list[str]) -> dict[str, str]:
-    """Assign distinct colors to conditions sequentially (not by hash)."""
-    palette = {}
-    idx = 0
-    for c in conditions:
-        if any(k in c.lower() for k in ('control', 'normal', 'healthy')):
-            palette[c] = COND_COLORS['control']
-        else:
-            palette[c] = COND_PALETTE[idx % len(COND_PALETTE)]
-            idx += 1
-    return palette

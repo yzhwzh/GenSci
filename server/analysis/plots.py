@@ -14,14 +14,10 @@ import numpy as np
 import pandas as pd
 import anndata
 import seaborn as sns
-try:
-    import colorcet as cc
-except ImportError:
-    cc = None
 from matplotlib.ticker import AutoMinorLocator
-from scipy.stats import mannwhitneyu
 
-from analysis.utils import CATEGORICAL_PALETTE, build_cond_palette, cond_sort_key
+from analysis.utils import build_cond_palette, cond_sort_key, get_palette
+from scipy.stats import mannwhitneyu
 
 
 # Matplotlib global config
@@ -31,7 +27,8 @@ plt.rcParams['mathtext.fontset'] = 'stix'
 
 
 def _generate_plot(real_path: str, gene: str, condition_col: str,
-                   metric: str, plot_type: str, min_cells: int = 2) -> dict:
+                   metric: str, plot_type: str, min_cells: int = 2,
+                   palette_name: str = 'default') -> dict:
     """Generate a seaborn/matplotlib plot and return as base64 PNG."""
     try:
         # Read data
@@ -104,7 +101,7 @@ def _generate_plot(real_path: str, gene: str, condition_col: str,
         # Order: disease -> control
         cond_order = sorted(df['Condition'].unique(), key=cond_sort_key)
         ct_order = sorted(df['CellType'].unique())
-        palette = build_cond_palette(cond_order)
+        palette = build_cond_palette(cond_order, palette_name)
         n_ct = len(ct_order)
 
         # Create plot
@@ -196,7 +193,8 @@ def _generate_plot(real_path: str, gene: str, condition_col: str,
         return {'error': str(e) + '\n' + traceback.format_exc()}
 
 
-def _generate_cell_ratio_plot(real_path: str, condition_col: str = '') -> dict:
+def _generate_cell_ratio_plot(real_path: str, condition_col: str = '',
+                               palette_name: str = 'default') -> dict:
     """Generate cell type ratio plots: stacked bar per sample + hypothesis test boxplot.
     Returns base64 PNGs for both plots."""
     try:
@@ -246,7 +244,8 @@ def _generate_cell_ratio_plot(real_path: str, condition_col: str = '') -> dict:
 
         cell_types = sorted(ratio.index.tolist(), key=lambda x: -ratio.loc[x, sample_order].sum())
         n_ct = len(cell_types)
-        palette = cc.glasbey[:n_ct] if cc is not None and n_ct <= 256 else ['#3b82f6'] * n_ct
+        cat_colors, cond_cfg = get_palette(palette_name)
+        palette = cat_colors[:n_ct] if n_ct <= len(cat_colors) else ['#3b82f6'] * n_ct
 
         # Total cells per sample
         total_cells = pivot.sum(axis=0)
@@ -284,12 +283,11 @@ def _generate_cell_ratio_plot(real_path: str, condition_col: str = '') -> dict:
         if cond_vals is not None:
             cond_to_color = {}
             all_conds = sorted(set(cond_vals), key=lambda c: 1 if any(k in c.lower() for k in ('control', 'normal', 'healthy')) else 0)
-            disease_colors = ['#DC0000', '#2E8B57', '#377EB8', '#C79FCD', '#FFB548', '#8B5CF6']
             for i, c in enumerate(all_conds):
                 if any(k in c.lower() for k in ('control', 'normal', 'healthy')):
-                    cond_to_color[c] = '#3b82f6'
+                    cond_to_color[c] = cond_cfg['control']
                 else:
-                    cond_to_color[c] = disease_colors[i % len(disease_colors)]
+                    cond_to_color[c] = cond_cfg['disease'][i % len(cond_cfg['disease'])]
 
         ax1.set_xticks(range(len(sample_order)))
         ax1.set_xticklabels(sample_order, fontsize=8, fontweight='semibold', rotation=90)
@@ -361,8 +359,7 @@ def _generate_cell_ratio_plot(real_path: str, condition_col: str = '') -> dict:
         fs2 = max(1.0, fw2 / 6.0)
         fig2, ax2 = plt.subplots(figsize=(fw2, 4), dpi=100)
 
-        palette2 = {c: '#3b82f6' if any(k in c.lower() for k in ('control', 'normal', 'healthy'))
-                    else '#ef4444' for c in cond_order}
+        palette2 = build_cond_palette(cond_order, palette_name)
 
         sns.boxplot(data=ratio_long, x='CellType', y='Ratio', hue='Condition',
                     order=ct_order, hue_order=cond_order,
@@ -416,7 +413,8 @@ def _generate_cell_ratio_plot(real_path: str, condition_col: str = '') -> dict:
         return {'error': str(e) + '\n' + traceback.format_exc()}
 
 
-def _generate_umap_ratio_plots(real_path: str, group_var: str = '') -> dict:
+def _generate_umap_ratio_plots(real_path: str, group_var: str = '',
+                                palette_name: str = 'default') -> dict:
     """Generate all ratio plots for the UMAP tab: heatmap, cell count bar,
     group boxplot, and stats table. Returns base64 PNGs + JSON stats."""
     try:
@@ -499,18 +497,19 @@ def _generate_umap_ratio_plots(real_path: str, group_var: str = '') -> dict:
         else:
             all_groups = ['All']
 
+        cat_pal, cond_cfg = get_palette(palette_name)
         group_colors = {}
-        disease_palette = ['#E41A1C', '#377EB8', '#4DAF4A', '#984EA3', '#FF7F00', '#FFFF33', '#A65628', '#F781BF']
         di = 0
         for g in all_groups:
             if any(k in g.lower() for k in ('control', 'normal', 'healthy')):
-                group_colors[g] = '#3b82f6'
+                group_colors[g] = cond_cfg['control']
             else:
-                group_colors[g] = disease_palette[di % len(disease_palette)]
+                group_colors[g] = cond_cfg['disease'][di % len(cond_cfg['disease'])]
                 di += 1
 
         sample_colors = [group_colors.get(s_to_g.get(s, ''), '#999') for s in sample_order]
-        celltype_colors = CATEGORICAL_PALETTE
+        # Use same categorical palette as UMAP scatter plot
+        celltype_colors = cat_pal
 
         # Plot 1: Stacked bar (Cell Type Ratio per Sample)
         total_per_sample = pivot[sample_order].sum(axis=0).values

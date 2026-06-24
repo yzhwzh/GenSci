@@ -19,9 +19,10 @@ export async function fetchUmapData(
   realPath: string,
   colorBy: string,
   maxPoints = 50000,
-  gene?: string
+  gene?: string,
+  palette = 'default'
 ): Promise<UmapData> {
-  let url = `/api/umap-data?real_path=${encodeURIComponent(realPath)}&color_by=${colorBy}&max_points=${maxPoints}`
+  let url = `/api/umap-data?real_path=${encodeURIComponent(realPath)}&color_by=${colorBy}&max_points=${maxPoints}&palette=${palette}`
   if (colorBy === 'Gene' && gene?.trim()) {
     url += `&gene=${encodeURIComponent(gene.trim())}`
   }
@@ -101,7 +102,8 @@ export async function fetchPlot(
   conditionCol: string,
   metric: string,
   plotType: 'boxplot' | 'barplot',
-  minCells?: number
+  minCells?: number,
+  palette = 'default'
 ): Promise<PlotResult> {
   const params = new URLSearchParams({
     real_path: realPath,
@@ -109,6 +111,7 @@ export async function fetchPlot(
     condition_col: conditionCol,
     metric,
     plot_type: plotType,
+    palette,
   })
   if (minCells !== undefined) params.set('min_cells', String(minCells))
   return apiFetch<PlotResult>(`/api/plot?${params}`)
@@ -116,17 +119,19 @@ export async function fetchPlot(
 
 export async function fetchCellRatioPlot(
   realPath: string,
-  conditionCol: string
+  conditionCol: string,
+  palette = 'default'
 ): Promise<CellRatioPlot> {
-  const params = new URLSearchParams({ real_path: realPath, condition_col: conditionCol })
+  const params = new URLSearchParams({ real_path: realPath, condition_col: conditionCol, palette })
   return apiFetch<CellRatioPlot>(`/api/umap-ratio-plots?${params}`)
 }
 
 export async function fetchUmapRatioPlots(
   realPath: string,
-  groupVar = 'Group'
+  groupVar = 'Group',
+  palette = 'default'
 ): Promise<UmapRatioPlots> {
-  const params = new URLSearchParams({ real_path: realPath, group_var: groupVar })
+  const params = new URLSearchParams({ real_path: realPath, group_var: groupVar, palette })
   return cachedFetch<UmapRatioPlots>(`/api/umap-ratio-plots?${params}`)
 }
 

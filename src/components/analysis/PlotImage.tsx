@@ -9,11 +9,11 @@ interface PlotData {
 }
 
 export default function PlotImage({
-  realPath, gene, conditionCol, metric, plotType, minCells,
+  realPath, gene, conditionCol, metric, plotType, minCells, palette = 'default',
 }: {
   realPath: string; gene: string
   conditionCol: string; metric: string; plotType: 'boxplot' | 'barplot'
-  minCells?: number
+  minCells?: number; palette?: string
 }) {
   const [src, setSrc] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -26,6 +26,7 @@ export default function PlotImage({
       real_path: realPath, gene,
       condition_col: conditionCol,
       metric, plot_type: plotType,
+      palette,
     })
     if (minCells !== undefined) { params.set('min_cells', String(minCells)) }
     cachedFetch<PlotData>(`/api/plot?${params}`)
@@ -34,7 +35,7 @@ export default function PlotImage({
         else if (d.image) { setSrc(`data:image/png;base64,${d.image}`) }
       }).catch(e => { setErr(e.message); console.error('Plot fetch error:', e) })
       .finally(() => setLoading(false))
-  }, [realPath, gene, conditionCol, metric, plotType, minCells])
+  }, [realPath, gene, conditionCol, metric, plotType, minCells, palette])
 
   return (
     <div className="relative flex items-center justify-center w-full h-full">
