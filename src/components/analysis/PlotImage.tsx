@@ -1,12 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { cachedFetch } from '../../api/client'
+import { fetchPlot } from '../../api/analysis'
 import ZoomableImage from './ZoomableImage'
-
-interface PlotData {
-  image?: string
-  error?: string
-}
 
 export default function PlotImage({
   realPath, gene, conditionCol, metric, plotType, minCells, palette = 'default',
@@ -22,14 +17,7 @@ export default function PlotImage({
   useEffect(() => {
     if (!realPath || !gene) return
     setLoading(true); setErr(null); setSrc(null)
-    const params = new URLSearchParams({
-      real_path: realPath, gene,
-      condition_col: conditionCol,
-      metric, plot_type: plotType,
-      palette,
-    })
-    if (minCells !== undefined) { params.set('min_cells', String(minCells)) }
-    cachedFetch<PlotData>(`/api/plot?${params}`)
+    fetchPlot(realPath, gene, conditionCol, metric, plotType, minCells, palette)
       .then(d => {
         if (d.error) { setErr(d.error); console.error('Plot API error:', d.error) }
         else if (d.image) { setSrc(`data:image/png;base64,${d.image}`) }

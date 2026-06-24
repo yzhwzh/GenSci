@@ -17,8 +17,18 @@ from analysis.umap import _get_umap_data
 from analysis.expression import _get_expression_stats
 from analysis.stats import _get_per_sample_table, _get_per_sample_mutest, _get_aggregate_table
 from analysis.plots import _generate_plot, _generate_cell_ratio_plot, _generate_umap_ratio_plots
+from analysis.utils import CATEGORICAL_PALETTE_MAP
 from search import _get_genes
 
+
+VALID_PALETTES = set(CATEGORICAL_PALETTE_MAP.keys())
+
+def get_palette_name(q: dict) -> str:
+    """Extract and validate palette name from query dict."""
+    name = q.get('palette', 'default')
+    if name not in VALID_PALETTES:
+        name = 'default'
+    return name
 
 # ─── Path validation helper ───────────────────────────────────
 def validate_real_path(path_str: str):
@@ -152,7 +162,7 @@ def handle_umap_data(handler, q):
     color_by = q.get('color_by', 'CellType')
     max_points = int(q.get('max_points', 50000))
     gene = q.get('gene', '')
-    palette = q.get('palette', 'default')
+    palette = get_palette_name(q)
     real_path = validate_real_path(real_path_str)
     if not real_path or not real_path.is_file():
         handler._send_error('Invalid file path')
@@ -250,7 +260,7 @@ def handle_plot(handler, q):
     metric = q.get('metric', 'expression_pct')
     plot_type = q.get('plot_type', 'boxplot')
     min_cells = int(q.get('min_cells', '2'))
-    palette = q.get('palette', 'default')
+    palette = get_palette_name(q)
     real_path = validate_real_path(real_path_str)
     if not real_path or not real_path.is_file():
         handler._send_error('Invalid file path')
@@ -269,7 +279,7 @@ def handle_cell_ratio_plot(handler, q):
         handler._send_error('Invalid file path')
         return
     condition_col = q.get('condition_col', '')
-    palette = q.get('palette', 'default')
+    palette = get_palette_name(q)
     result = _generate_cell_ratio_plot(str(real_path), condition_col, palette)
     handler._json(result)
 
@@ -281,7 +291,7 @@ def handle_umap_ratio_plots(handler, q):
         handler._send_error('Invalid file path')
         return
     group_var = q.get('group_var', '')
-    palette = q.get('palette', 'default')
+    palette = get_palette_name(q)
     result = _generate_umap_ratio_plots(str(real_path), group_var, palette)
     handler._json(result)
 

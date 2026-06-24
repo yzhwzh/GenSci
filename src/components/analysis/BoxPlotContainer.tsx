@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { searchGenes } from '../../api/analysis'
+import { PALETTE_OPTIONS } from '../../api/types'
 import PlotImage from './PlotImage'
 import DetailTable from './DetailTable'
 import MuTestTable from './MuTestTable'
@@ -21,14 +22,6 @@ export default function BoxPlotContainer({
   const [conditionCol, setConditionCol] = useState('Group')
   const [minCells, setMinCells] = useState(10)
   const [palette, setPalette] = useState('default')
-
-  const PALETTE_OPTIONS = [
-    { value: 'default', label: 'Default' },
-    { value: 'pastel', label: 'Pastel' },
-    { value: 'bold', label: 'Bold' },
-    { value: 'nature', label: 'Nature' },
-    { value: 'tab10', label: 'Tab10' },
-  ]
   const [boxHeights, setBoxHeights] = useState([250, 160])
   const [sec3Height, setSec3Height] = useState(200)
   const [sec4Height, setSec4Height] = useState(200)

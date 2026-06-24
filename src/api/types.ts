@@ -208,3 +208,13 @@ export interface LaunchResult {
   status: string
   url: string
 }
+
+export const PALETTE_OPTIONS = [
+  { value: 'default', label: 'Default' },
+  { value: 'pastel', label: 'Pastel' },
+  { value: 'bold', label: 'Bold' },
+  { value: 'nature', label: 'Nature' },
+  { value: 'tab10', label: 'Tab10' },
+] as const
+
+export type PaletteName = (typeof PALETTE_OPTIONS)[number]['value']

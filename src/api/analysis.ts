@@ -7,7 +7,6 @@ import type {
   MutestResult,
   AggregateTable,
   PlotResult,
-  CellRatioPlot,
   UmapRatioPlots,
 } from './types'
 
@@ -114,16 +113,7 @@ export async function fetchPlot(
     palette,
   })
   if (minCells !== undefined) params.set('min_cells', String(minCells))
-  return apiFetch<PlotResult>(`/api/plot?${params}`)
-}
-
-export async function fetchCellRatioPlot(
-  realPath: string,
-  conditionCol: string,
-  palette = 'default'
-): Promise<CellRatioPlot> {
-  const params = new URLSearchParams({ real_path: realPath, condition_col: conditionCol, palette })
-  return apiFetch<CellRatioPlot>(`/api/umap-ratio-plots?${params}`)
+  return cachedFetch<PlotResult>(`/api/plot?${params}`)
 }
 
 export async function fetchUmapRatioPlots(

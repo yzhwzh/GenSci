@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { searchGenes } from '../../api/analysis'
+import { PALETTE_OPTIONS } from '../../api/types'
 import PlotImage from './PlotImage'
 import AggregateDetailTable from './AggregateDetailTable'
 import FisherTable from './FisherTable'
@@ -21,14 +22,6 @@ export default function ExpressionChartContainer({
   const [conditionCol, setConditionCol] = useState('Group')
   const [palette, setPalette] = useState('default')
   const [heights, setHeights] = useState([200, 150])
-
-  const PALETTE_OPTIONS = [
-    { value: 'default', label: 'Default' },
-    { value: 'pastel', label: 'Pastel' },
-    { value: 'bold', label: 'Bold' },
-    { value: 'nature', label: 'Nature' },
-    { value: 'tab10', label: 'Tab10' },
-  ]
   const [sec3Height, setSec3Height] = useState(200)
   const DRAG_H = 5
 

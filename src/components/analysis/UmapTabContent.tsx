@@ -5,6 +5,7 @@ import FilterDropdown from '../FilterDropdown'
 import UmapPlot from './UmapPlot'
 import ZoomableImage from './ZoomableImage'
 import DragHandle from './DragHandle'
+import { PALETTE_OPTIONS } from '../../api/types'
 import type { UmapData, UmapRatioPlots } from '../../api/types'
 
 export default function UmapTabContent({
@@ -18,14 +19,6 @@ export default function UmapTabContent({
   const boxplotRef = useRef<HTMLDivElement>(null)
   const [boxplotH, setBoxplotH] = useState(160)
   const [tableH, setTableH] = useState(100)
-
-  const PALETTE_OPTIONS = [
-    { value: 'default', label: 'Default' },
-    { value: 'pastel', label: 'Pastel' },
-    { value: 'bold', label: 'Bold' },
-    { value: 'nature', label: 'Nature' },
-    { value: 'tab10', label: 'Tab10' },
-  ]
 
   const fetchPlots = useCallback(() => {
     if (!realPath) return
@@ -84,7 +77,8 @@ export default function UmapTabContent({
       <div className="flex items-center gap-2 px-3 py-1 border-b border-gray-100 shrink-0">
         <span className="text-[11px] font-medium text-gray-500">Palette</span>
         <select value={palette} onChange={(e) => onPaletteChange(e.target.value)}
-          className="text-xs border border-gray-200 rounded px-2 py-0.5 bg-white text-gray-700 outline-none focus:border-blue-400">
+          disabled={colorBy === 'Gene'}
+          className="text-xs border border-gray-200 rounded px-2 py-0.5 bg-white text-gray-700 outline-none focus:border-blue-400 disabled:opacity-40 disabled:cursor-not-allowed">
           {PALETTE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </div>
