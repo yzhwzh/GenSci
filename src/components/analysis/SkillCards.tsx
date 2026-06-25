@@ -74,7 +74,7 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
     <div className="space-y-5">
       {/* Categorized tool skills */}
       {Object.entries(CATEGORIES).map(([key, cat]) => {
-        const catSkills = withTool.filter(s => cat.skillNames.includes(s.name))
+        const catSkills = cat.skillNames.map(n => withTool.find(s => s.name === n)).filter(Boolean) as typeof withTool
         if (catSkills.length === 0) return null
         return (
           <div key={key}>
