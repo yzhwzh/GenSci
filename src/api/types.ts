@@ -218,3 +218,112 @@ export const PALETTE_OPTIONS = [
 ] as const
 
 export type PaletteName = (typeof PALETTE_OPTIONS)[number]['value']
+
+// ─── v3: LLM Chat Types ──────────────────────────────────────
+
+export interface ChatMessage {
+  role: 'user' | 'assistant' | 'system' | 'tool'
+  content: string
+  tool_calls?: ToolCall[]
+  tool_call_id?: string
+}
+
+export interface ToolCall {
+  id: string
+  type: 'function'
+  function: {
+    name: string
+    arguments: string
+  }
+}
+
+export interface SkillParam {
+  name: string
+  type: string
+  description: string
+  required?: boolean
+  enum?: string[]
+}
+
+export interface SkillDef {
+  name: string
+  description: string
+  has_tool?: boolean
+  has_skill_md?: boolean
+  parameters?: {
+    type: string
+    properties: Record<string, unknown>
+    required: string[]
+  } | null
+}
+
+export interface ToolResult {
+  name: string
+  args?: Record<string, unknown>
+  result?: unknown
+  error?: string | null
+}
+
+export interface LLMConfig {
+  model: string
+  apiKey: string
+  baseUrl: string
+  temperature: number
+}
+
+export interface ChatResponse {
+  content?: string
+  error?: string
+  tool_results?: ToolResult[]
+  iterations?: number
+}
+
+export interface SSEMessage {
+  content?: string
+}
+
+export interface SSEToolCall {
+  name: string
+  args?: string
+}
+
+export interface SSEToolResult {
+  name: string
+  result?: unknown
+  error?: string | null
+}
+
+export const LLM_MODELS = [
+  // DeepSeek
+  { value: 'deepseek-chat', label: 'DeepSeek V3', group: 'DeepSeek' },
+  { value: 'deepseek-reasoner', label: 'DeepSeek R1', group: 'DeepSeek' },
+  // OpenAI
+  { value: 'gpt-4o', label: 'GPT-4o', group: 'OpenAI' },
+  { value: 'gpt-4o-mini', label: 'GPT-4o Mini', group: 'OpenAI' },
+  { value: 'gpt-4.1', label: 'GPT-4.1', group: 'OpenAI' },
+  { value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', group: 'OpenAI' },
+  { value: 'gpt-4.1-nano', label: 'GPT-4.1 Nano', group: 'OpenAI' },
+  { value: 'o3', label: 'o3', group: 'OpenAI' },
+  { value: 'o4-mini', label: 'o4-mini', group: 'OpenAI' },
+  // Claude (Anthropic)
+  { value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', group: 'Anthropic' },
+  { value: 'claude-opus-4-8', label: 'Claude Opus 4.8', group: 'Anthropic' },
+  { value: 'claude-haiku-4-5', label: 'Claude Haiku 4.5', group: 'Anthropic' },
+  // Qwen (Alibaba)
+  { value: 'qwen-plus', label: 'Qwen Plus', group: 'Qwen' },
+  { value: 'qwen-max', label: 'Qwen Max', group: 'Qwen' },
+  { value: 'qwen-turbo', label: 'Qwen Turbo', group: 'Qwen' },
+  { value: 'qwen3-235b-a22b', label: 'Qwen3 235B', group: 'Qwen' },
+  { value: 'qwen3-30b-a3b', label: 'Qwen3 30B', group: 'Qwen' },
+  // Ollama / Local
+  { value: 'ollama/llama3', label: 'Ollama Llama 3', group: 'Ollama' },
+  { value: 'ollama/qwen2.5', label: 'Ollama Qwen 2.5', group: 'Ollama' },
+  { value: 'ollama/deepseek-r1', label: 'Ollama DeepSeek R1', group: 'Ollama' },
+  { value: 'ollama/mistral', label: 'Ollama Mistral', group: 'Ollama' },
+  { value: 'ollama/gemma3', label: 'Ollama Gemma 3', group: 'Ollama' },
+  // Moonshot / Kimi
+  { value: 'moonshot-v1', label: 'Moonshot v1 (Kimi)', group: 'Moonshot' },
+  // GLM / Zhipu
+  { value: 'glm-4-plus', label: 'GLM-4-Plus (智谱)', group: 'Zhipu' },
+  { value: 'glm-4-air', label: 'GLM-4-Air (智谱)', group: 'Zhipu' },
+] as const

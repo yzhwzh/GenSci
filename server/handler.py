@@ -99,7 +99,9 @@ class APIHandler(BaseHTTPRequestHandler):
 
         handler = ROUTES.get(('POST', parsed.path))
         if handler:
-            return handler(self, data if parsed.path == '/api/milestone' else q)
+            # Pass JSON body for chat endpoints, query params for others
+            is_json_body = parsed.path.startswith('/api/llm/') or parsed.path == '/api/milestone'
+            return handler(self, data if is_json_body else q)
         self._json({'error': 'Not found'}, 404)
 
     def log_message(self, format, *args):

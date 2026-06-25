@@ -1,0 +1,150 @@
+import { useState, useEffect } from 'react'
+import { Loader2, Sparkles, Search, BarChart3, Table2, Network, ArrowLeftRight, Activity, Circle, ScatterChart, Box, FileText, BarChart2, Maximize2, Minimize2, BookOpen } from 'lucide-react'
+import { fetchSkills } from '../../api/analysis'
+import type { SkillDef } from '../../api/types'
+
+const ICON_MAP: Record<string, typeof Sparkles> = {
+  get_data_summary: Search, get_gene_expression: BarChart3, expression_plot: BarChart3,
+  find_marker_genes: Table2, differential_expression: ArrowLeftRight, find_related_genes: Network,
+  aucell_pathway_scoring: Activity, cell_communication: Circle, pathway_enrichment: BarChart2,
+  gene_regulatory_network: ScatterChart, gene_annotation: FileText, cell_type_proportions_dct: Box,
+  trajectory_inference: ScatterChart, subcluster_annotation: Table2, perturbation_analysis: Activity,
+  statistical_analysis: BarChart2, foundation_model: Sparkles, custom_visualization: BarChart3,
+  export_tables: FileText, protein_interaction: Network, cell_fate_analysis: Activity,
+  multiomics_integration: Circle, single_annotation: BookOpen,
+}
+
+// Example prompts for doc-only skills
+const SUGGESTIONS: Record<string, string[]> = {
+  single_annotation: ['Annotate cell types in my data', 'Find markers for each cluster', 'Transfer labels from reference'],
+}
+
+export default function SkillCards({ onSelectExample }: { onSelectExample?: (text: string) => void }) {
+  const [skills, setSkills] = useState<(SkillDef & { has_tool?: boolean; has_skill_md?: boolean })[]>([])
+  const [loading, setLoading] = useState(true)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetchSkills()
+      .then(setSkills)
+      .catch(() => setSkills([]))
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 text-blue-400 animate-spin" /></div>
+  if (skills.length === 0) return null
+
+  const withTool = skills.filter(s => s.has_tool)
+  const docOnly = skills.filter(s => !s.has_tool && s.has_skill_md)
+
+  return (
+    <div className="space-y-5">
+      {/* Registered tool skills */}
+      <div>
+        <div className="flex items-center gap-2 mb-2.5">
+          <Sparkles className="w-3.5 h-3.5 text-blue-500" />
+          <span className="text-[11px] font-semibold text-gray-600">Analysis Tools</span>
+          <span className="text-[9px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{withTool.length}</span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {withTool.map(s => <Card key={s.name} skill={s} expanded={expandedId === s.name} onToggle={() => setExpandedId(expandedId === s.name ? null : s.name)} onSelectExample={onSelectExample} />)}
+        </div>
+      </div>
+
+      {/* Doc-only skills (from SKILL.md, no registered function) */}
+      {docOnly.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-2.5">
+            <BookOpen className="w-3.5 h-3.5 text-amber-500" />
+            <span className="text-[11px] font-semibold text-gray-600">Reference Skills</span>
+            <span className="text-[9px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{docOnly.length}</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {docOnly.map(s => <DocCard key={s.name} skill={s} onSelectExample={onSelectExample} />)}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Card({ skill, expanded, onToggle, onSelectExample }: {
+  skill: SkillDef & { has_tool?: boolean }; expanded: boolean; onToggle: () => void; onSelectExample?: (text: string) => void
+}) {
+  const Icon = ICON_MAP[skill.name] || Sparkles
+  const allParams = skill.parameters?.required ?? []
+  const optParams = Object.keys(skill.parameters?.properties ?? {}).filter(k => !(skill.parameters?.required ?? []).includes(k))
+
+  return (
+    <article className={`bg-white border rounded-xl overflow-hidden hover:border-blue-300 hover:shadow-sm transition-all flex flex-col ${expanded ? 'border-blue-300 shadow-sm md:col-span-2' : 'border-gray-200'}`}>
+      <button onClick={onToggle} className="flex items-start gap-2.5 px-3 pt-3 pb-1 text-left w-full hover:bg-gray-50/50 transition-colors">
+        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center shrink-0 mt-0.5 ring-1 ring-blue-100/50">
+          <Icon className="w-3.5 h-3.5 text-blue-500" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h3 className="text-[12px] font-semibold text-gray-800">{skill.name.replace(/_/g, ' ')}</h3>
+            {skill.has_tool && <span className="text-[9px] text-green-600 bg-green-50 px-1.5 py-0.5 rounded border border-green-200">tool</span>}
+          </div>
+          <div className="text-[9px] text-gray-400 font-mono mt-0.5">{skill.name}</div>
+        </div>
+        <div className="text-gray-300 shrink-0 mt-1">{expanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}</div>
+      </button>
+
+      {!expanded ? (
+        <>
+          <p className="text-[10px] text-gray-500 leading-relaxed px-3 py-1">{skill.description.slice(0, 120)}...</p>
+          <div className="flex flex-wrap gap-1 px-3 pb-2 mt-auto">
+            {allParams.slice(0, 2).map(p => <span key={p} className="text-[9px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded">{p}</span>)}
+            <span className="text-[9px] text-gray-400 px-1 py-0.5">{allParams.length + optParams.length} params</span>
+          </div>
+        </>
+      ) : (
+        <div className="px-3 pb-3 space-y-2">
+          <p className="text-[10px] text-gray-500 leading-relaxed">{skill.description}</p>
+          {allParams.length + optParams.length > 0 && (
+            <div>
+              <div className="text-[9px] text-gray-400 font-medium mb-1">parameters</div>
+              <div className="flex flex-wrap gap-1">
+                {allParams.map(p => <span key={p} className="text-[9px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded border border-blue-100">{p} (required)</span>)}
+                {optParams.map(p => <span key={p} className="text-[9px] bg-gray-50 text-gray-500 px-1.5 py-0.5 rounded border border-gray-100">{p}</span>)}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </article>
+  )
+}
+
+function DocCard({ skill, onSelectExample }: { skill: SkillDef & { has_skill_md?: boolean }; onSelectExample?: (text: string) => void }) {
+  const Icon = ICON_MAP[skill.name] || BookOpen
+  const examples = SUGGESTIONS[skill.name] || [`Use ${skill.name}`]
+
+  return (
+    <article className="bg-white border border-amber-200 rounded-xl overflow-hidden hover:border-amber-300 hover:shadow-sm transition-all flex flex-col">
+      <div className="flex items-start gap-2.5 px-3 pt-3 pb-1">
+        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-50 to-orange-50 flex items-center justify-center shrink-0 mt-0.5 ring-1 ring-amber-100/50">
+          <Icon className="w-3.5 h-3.5 text-amber-500" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h3 className="text-[12px] font-semibold text-gray-800">{skill.name.replace(/_/g, ' ')}</h3>
+            <span className="text-[9px] text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">reference</span>
+          </div>
+          <div className="text-[9px] text-gray-400 font-mono mt-0.5">{skill.name}</div>
+        </div>
+      </div>
+      <p className="text-[10px] text-gray-500 leading-relaxed px-3 py-1">{skill.description}</p>
+      <div className="mx-3 mb-2 px-2 py-1.5 bg-amber-50 rounded-lg border border-amber-100">
+        <div className="text-[9px] text-amber-500 font-medium mb-1">example prompts</div>
+        {examples.map((ex, i) => (
+          <button key={i} onClick={() => onSelectExample?.(ex)}
+            className="w-full text-left text-[10px] text-gray-500 hover:text-amber-600 hover:bg-amber-100 px-1.5 py-0.5 rounded transition-colors block truncate">
+            💡 {ex}
+          </button>
+        ))}
+      </div>
+    </article>
+  )
+}

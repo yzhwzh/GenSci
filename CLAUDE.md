@@ -1,14 +1,14 @@
-# CLAUDE.md — GenSci v2
+# CLAUDE.md — GenSci v3
 
 ## Commands
 
 ```bash
-# Dev server (Vite + Python API)
-npm run dev                    # Vite frontend on :5173
-python3 server/main.py         # Python API on :6000 (proxied by Vite)
+# Start both backend + frontend together
+npm run start                  # python3 server/main.py & vite on :5173
 
-# Start both together
-npm run start                  # backend + frontend
+# Or separately:
+npm run dev                    # Vite frontend only on :5173
+npm run server                 # Python API only on :6000
 
 # Build & type-check
 npm run build                  # tsc -b && vite build
@@ -16,6 +16,9 @@ npx tsc --noEmit               # Type-check only
 
 # Lint
 npm run lint
+
+# HDF5 file locking is auto-disabled in server/main.py via os.environ.
+# No manual flag needed. Prevents concurrent .h5ad read hangs.
 ```
 
 ## Architecture (v2 — Modular Refactor)
@@ -132,3 +135,101 @@ GenSci/
 5. **Modular backend** — Each domain in its own file. Adding a feature = adding one file + one route entry.
 6. **Shared frontend API layer** — `src/api/client.ts` + `src/api/types.ts` is the single source of truth. No more duplicate fetch() calls.
 7. **Bounded scanner interval** — 30s (was 5s) — adequate for symlink-based data directories.
+8. **HDF5 file locking disabled** — `os.environ['HDF5_USE_FILE_LOCKING'] = 'FALSE'` at the top of `main.py` prevents thread hangs when multiple requests read the same `.h5ad` file concurrently (read-only access, no corruption risk).
+9. **Palette system** — 5 named palettes (`default`/`pastel`/`bold`/`nature`/`tab10`) in `server/analysis/utils.py`. `PALETTE_OPTIONS` shared constant in `src/api/types.ts`. Backend validates palette name via `get_palette_name(q)` in `routes.py`; invalid names silently fall back to `'default'`.
+10. **Vite proxy** — `vite.config.ts` proxies `/api` requests to `http://127.0.0.1:6000`, so frontend dev server on :5173 can reach the Python backend without CORS issues.
+
+### Analysis Page Data Flow
+
+```
+AnalysisPage (state owner — fetches all data for active tab)
+  ├── Tab 0: InfoPanel (receives info as prop, pure presenter)
+  ├── Tab 1: UmapTabContent (receives umapData, colorBy, palette as props)
+  │   ├── UmapPlot (ECharts scatter, pure chart renderer)
+  │   └── fetches umap-ratio-plots internally
+  ├── Tab 2: BoxPlotContainer (owns gene/metric/condition/palette state)
+  │   ├── PlotImage → fetchPlot() via shared api/analysis.ts
+  │   ├── DetailTable, MuTestTable
+  │   └── DragHandle (resizable panels)
+  └── Tab 3: ExpressionChartContainer (same pattern as BoxPlotContainer)
+      ├── PlotImage
+      ├── AggregateDetailTable, FisherTable
+      └── DragHandle
+```
+
+### Plot Generation Pipeline
+
+```
+User picks gene + palette → PlotImage (React)
+  → fetchPlot() from src/api/analysis.ts
+    → GET /api/plot?real_path=...&gene=...&palette=...
+      → routes.py: get_palette_name(q), validate_real_path()
+        → analysis/plots.py: _generate_plot() uses build_cond_palette(palette_name)
+          → matplotlib boxplot/barplot → base64 PNG → frontend renders via ZoomableImage
+```
+
+### Palette System
+
+| File | Role |
+|------|------|
+| `server/analysis/utils.py` | `CATEGORICAL_PALETTE_MAP` (categorical) + `COND_PALETTES` (disease/control) |
+| `server/analysis/plots.py` | `_generate_plot()`, `_generate_cell_ratio_plot()`, `_generate_umap_ratio_plots()` — all accept `palette_name` |
+| `server/analysis/umap.py` | `_get_umap_data()` uses `CATEGORICAL_PALETTE_MAP` for scatter plot colors |
+| `server/routes.py` | `get_palette_name(q)` — validates palette param, falls back to `'default'` |
+| `src/api/types.ts` | `PALETTE_OPTIONS` shared constant + `PaletteName` type |
+| `src/api/analysis.ts` | `fetchPlot()`, `fetchUmapData()`, `fetchUmapRatioPlots()` — all pass `palette` param |
+
+## v3 — Free Analysis Tab (2026-06-25)
+
+### Architecture
+```
+AnalysisPage
+  └── Tab 4: FreeAnalysisTab (LLM-powered chat + skill cards)
+      ├── LLMConfigPanel (model, API key, base URL, temperature)
+      ├── SkillCards (22 skills as expandable cards)
+      ├── ChatPanel (messages + resizable tool results)
+      ├── DragHandle (resize skills/chat split)
+      └── Persistent input bar (always visible)
+```
+
+### Skill System (folder-based)
+
+Each skill = a subdirectory under `server/skills/`:
+```
+server/skills/
+├── __init__.py          ← auto-discovers skill directories
+├── _base.py             ← shared helpers
+├── get_data_summary/    ← folder name = skill name
+│   ├── __init__.py      ← registered Python function (tool calling)
+│   └── SKILL.md         ← LLM-readable reference doc
+└── ... 22 skill directories
+```
+
+**Add a skill:** `mkdir server/skills/my_skill/` → write `__init__.py` + `SKILL.md`
+**Delete a skill:** `rm -rf server/skills/my_skill/`
+**Plugin mode:** Any directory with `SKILL.md` (no `__init__.py`) auto-appears as a "Reference Skills" card
+
+### API Endpoints (v3 additions)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/skills` | List all skills with tool/SKILL.md metadata |
+| GET | `/api/skills/content?name=xxx` | Get SKILL.md content for LLM reference |
+| POST | `/api/llm/chat` | LLM proxy with function calling (DeepSeek/OpenAI) |
+| POST | `/api/llm/chat/stream` | SSE streaming chat |
+
+### 22 Skills
+
+| Category | Skills |
+|----------|--------|
+| Core (6) | get_data_summary, get_gene_expression, expression_plot, find_marker_genes, differential_expression, find_related_genes |
+| OmicOS (6) | aucell_pathway_scoring, cell_communication, pathway_enrichment, gene_regulatory_network, gene_annotation, cell_type_proportions_dct |
+| Downstream (5) | trajectory_inference, subcluster_annotation, perturbation_analysis, cell_fate_analysis, multiomics_integration |
+| Utility (5) | statistical_analysis, foundation_model, custom_visualization, export_tables, protein_interaction |
+
+### LLM Proxy Design
+- Supports OpenAI-compatible APIs (DeepSeek, OpenAI, Claude via proxy, Ollama)
+- API key passed from frontend per-request (not stored server-side)
+- Function calling via registered tools
+- SSE streaming for real-time responses
+- System prompt auto-injected with tool descriptions

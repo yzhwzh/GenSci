@@ -19,6 +19,8 @@ from analysis.stats import _get_per_sample_table, _get_per_sample_mutest, _get_a
 from analysis.plots import _generate_plot, _generate_cell_ratio_plot, _generate_umap_ratio_plots
 from analysis.utils import CATEGORICAL_PALETTE_MAP
 from search import _get_genes
+from llm_proxy import process_chat, process_chat_streaming
+from skills import list_skills, get_skill_content
 
 
 VALID_PALETTES = set(CATEGORICAL_PALETTE_MAP.keys())
@@ -316,6 +318,92 @@ def handle_milestone(handler, data):
     handler._json(entry)
 
 
+def handle_skills_list(handler, q):
+    """GET /api/skills — list available skills with their tool definitions."""
+    skills = list_skills()
+    handler._json([{
+        'name': s.name,
+        'description': s.description,
+        'has_tool': s.func is not None,
+        'has_skill_md': get_skill_content(s.name) is not None,
+        'parameters': s.to_openai_tool()['function']['parameters'] if s.to_openai_tool() else None,
+    } for s in skills])
+
+
+def handle_skill_content(handler, q):
+    """GET /api/skills/content?name=xxx — get SKILL.md content for a skill."""
+    name = q.get('name', '')
+    if not name:
+        handler._send_error('name parameter required')
+        return
+    content = get_skill_content(name)
+    if content is None:
+        handler._send_error('Skill not found or has no SKILL.md')
+        return
+    handler._json({'name': name, 'content': content})
+
+
+def handle_llm_chat(handler, data):
+    """POST /api/llm/chat — process chat with tool calling (synchronous)."""
+    messages = data.get('messages', [])
+    real_path = data.get('real_path', '')
+    api_key = data.get('api_key', '')
+    model = data.get('model', 'deepseek-chat')
+    base_url = data.get('base_url', 'https://api.deepseek.com')
+    temperature = float(data.get('temperature', 0.7))
+
+    if not messages:
+        handler._send_error('messages required')
+        return
+    if not real_path:
+        handler._send_error('real_path required')
+        return
+    if not api_key:
+        handler._send_error('api_key required')
+        return
+
+    result = process_chat(messages, real_path, api_key, model, base_url, temperature)
+    handler._json(result)
+
+
+def handle_llm_chat_stream(handler, data):
+    """POST /api/llm/chat/stream — process chat with streaming SSE response."""
+    messages = data.get('messages', [])
+    real_path = data.get('real_path', '')
+    api_key = data.get('api_key', '')
+    model = data.get('model', 'deepseek-chat')
+    base_url = data.get('base_url', 'https://api.deepseek.com')
+    temperature = float(data.get('temperature', 0.7))
+
+    if not messages:
+        handler._send_error('messages required')
+        return
+    if not real_path:
+        handler._send_error('real_path required')
+        return
+    if not api_key:
+        handler._send_error('api_key required')
+        return
+
+    # Send SSE headers
+    handler.send_response(200)
+    handler.send_header('Content-Type', 'text/event-stream')
+    handler.send_header('Cache-Control', 'no-cache')
+    handler.send_header('Connection', 'keep-alive')
+    handler.send_header('Access-Control-Allow-Origin', '*')
+    handler.end_headers()
+
+    try:
+        for event in process_chat_streaming(messages, real_path, api_key, model, base_url, temperature):
+            ev_name = event.get('event', '')
+            ev_data = event.get('data', '')
+            handler.wfile.write(f"event: {ev_name}\ndata: {ev_data}\n\n".encode())
+            handler.wfile.flush()
+    except Exception as e:
+        handler.wfile.write(f"event: error\ndata: {json.dumps({'error': str(e)})}\n\n".encode())
+        handler.wfile.flush()
+
+
 # ─── Route table ──────────────────────────────────────────────
 ROUTES = {
     ('GET', '/api/datasets'): handle_datasets,
@@ -333,5 +421,9 @@ ROUTES = {
     ('GET', '/api/plot'): handle_plot,
     ('GET', '/api/cell-ratio-plot'): handle_cell_ratio_plot,
     ('GET', '/api/umap-ratio-plots'): handle_umap_ratio_plots,
+    ('GET', '/api/skills'): handle_skills_list,
+    ('GET', '/api/skills/content'): handle_skill_content,
+    ('POST', '/api/llm/chat'): handle_llm_chat,
+    ('POST', '/api/llm/chat/stream'): handle_llm_chat_stream,
     ('POST', '/api/milestone'): handle_milestone,
 }

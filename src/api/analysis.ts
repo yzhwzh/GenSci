@@ -8,6 +8,10 @@ import type {
   AggregateTable,
   PlotResult,
   UmapRatioPlots,
+  SkillDef,
+  ChatMessage,
+  LLMConfig,
+  ChatResponse,
 } from './types'
 
 export async function fetchAnalysisInfo(pmid: string, realPath: string): Promise<AnalysisInfo> {
@@ -114,6 +118,84 @@ export async function fetchPlot(
   })
   if (minCells !== undefined) params.set('min_cells', String(minCells))
   return cachedFetch<PlotResult>(`/api/plot?${params}`)
+}
+
+// ─── v3: LLM Chat ──────────────────────────────────────────────
+
+export async function fetchSkills(): Promise<SkillDef[]> {
+  return apiFetch<SkillDef[]>('/api/skills')
+}
+
+export async function sendChatMessage(
+  messages: ChatMessage[],
+  realPath: string,
+  config: LLMConfig,
+): Promise<ChatResponse> {
+  return apiFetch<ChatResponse>('/api/llm/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messages,
+      real_path: realPath,
+      api_key: config.apiKey,
+      model: config.model,
+      base_url: config.baseUrl,
+      temperature: config.temperature,
+    }),
+  })
+}
+
+export async function sendChatMessageStreaming(
+  messages: ChatMessage[],
+  realPath: string,
+  config: LLMConfig,
+  onEvent: (event: string, data: unknown) => void,
+): Promise<void> {
+  const response = await fetch('/api/llm/chat/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messages,
+      real_path: realPath,
+      api_key: config.apiKey,
+      model: config.model,
+      base_url: config.baseUrl,
+      temperature: config.temperature,
+    }),
+  })
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    throw new Error(body.error || `HTTP ${response.status}`)
+  }
+
+  const reader = response.body?.getReader()
+  if (!reader) throw new Error('No response body')
+
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n\n')
+    buffer = lines.pop() || ''
+
+    for (const block of lines) {
+      const eventMatch = block.match(/^event: (.+)$/m)
+      const dataMatch = block.match(/^data: (.+)$/m)
+      if (eventMatch && dataMatch) {
+        try {
+          const data = JSON.parse(dataMatch[1])
+          onEvent(eventMatch[1], data)
+        } catch {
+          // skip parse errors
+        }
+      }
+    }
+  }
 }
 
 export async function fetchUmapRatioPlots(

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, FileText, ScatterChart, Box, BarChart3 } from 'lucide-react'
+import { ArrowLeft, FileText, ScatterChart, Box, BarChart3, Brain } from 'lucide-react'
 import { findDataset } from '../api/datasets'
 import { fetchAnalysisInfo, fetchUmapData } from '../api/analysis'
 import {
@@ -8,6 +8,7 @@ import {
   UmapTabContent,
   BoxPlotContainer,
   ExpressionChartContainer,
+  FreeAnalysisTab,
 } from '../components/analysis'
 import type { AnalysisInfo, UmapData } from '../api/types'
 
@@ -36,6 +37,7 @@ export default function AnalysisPage() {
     { label: 'UMAP', icon: ScatterChart, short: 'UMAP' },
     { label: 'Expression per Sample x Cell Type', icon: Box, short: 'Per-Sample BoxPlot' },
     { label: 'Expression by Cell Type', icon: BarChart3, short: 'Aggregate BarPlot' },
+    { label: 'Free Analysis', icon: Brain, short: 'Free Analysis' },
   ]
 
   // Load dataset path
@@ -144,6 +146,7 @@ export default function AnalysisPage() {
               </div>
             </div>
           )}
+          {activeTab === 4 && <FreeAnalysisTab realPath={realPath} />}
         </div>
       </div>
     </div>

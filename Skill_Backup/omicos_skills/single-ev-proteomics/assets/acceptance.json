@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "skill": "single-ev-proteomics",
+  "sample_requests": [
+    "Load this PBA single-EV count matrix, run QC and contaminant scoring, and report the preparation purity",
+    "Normalize the per-EV data, embed only the >=3-protein EVs, and cluster the vesicle subpopulations with FlowSOM",
+    "Classify every protein into MISEV2023 categories and annotate each EV's tetraspanin subtype",
+    "Find the marker proteins of each EV subpopulation and test them for enrichment against a Vesiclepedia reference",
+    "Compute pairwise protein colocalization on the same vesicle and rank the source-selective multi-protein combinations (DEPCs)",
+    "Run differential abundance and differential subpopulation testing between cancer and normal EVs",
+    "I have an ExoView imaging dataset — subtract the isotype background before QC and analyse it as intensity data"
+  ],
+  "required_description_terms": [
+    "omicverse",
+    "single-EV",
+    "extracellular-vesicle",
+    "exosome",
+    "proteomics",
+    "PBA",
+    "MISEV",
+    "colocalization"
+  ],
+  "required_sections": [
+    "## Goal",
+    "## Key concepts — read before writing any code",
+    "## Quick Workflow",
+    "## Interface Summary",
+    "## Boundary",
+    "## Branch Selection",
+    "## Input Contract",
+    "## Minimal Execution Patterns",
+    "## Validation",
+    "## Resource Map"
+  ],
+  "required_body_terms": [
+    "read_pba",
+    "read_exoview",
+    "read_digital_ev",
+    "ov.single.ev.qc",
+    "ov.single.ev.contaminant_score",
+    "ov.single.ev.normalize",
+    "ov.single.ev.classify_markers",
+    "ov.single.ev.annotate_ev_subtype",
+    "ov.single.ev.flowsom",
+    "ov.single.ev.rank_markers",
+    "ov.single.ev.colocalization",
+    "ov.single.ev.protein_combinations",
+    "ov.single.ev.differential_abundance",
+    "ov.single.ev.differential_subpopulation",
+    "ov.datasets.ev_pba",
+    "value_type",
+    "uns['ev']",
+    "n_proteins",
+    "misev_category",
+    "firework"
+  ],
+  "required_paths": [
+    "reference.md",
+    "references/source-grounding.md"
+  ],
+  "validation_budget": {
+    "smoke_mode": "skipped",
+    "max_wall_seconds": 0,
+    "skip_reason": "Source-grounded via inspect.signature against the installed omicverse package and direct reads of omicverse/single/ev/{io,_qc,_preprocess,_cluster,_pseudobulk,_report,plotting,annotations}.py, cross-checked cell-by-cell against omicverse_guide/docs/Tutorials-single/t_single_ev.ipynb. The real ev_pba dataset (ov.datasets.ev_pba) reproduces the PBA paper Fig. 4a/4b/5a and is the established acceptance vehicle for the tutorial; simulate_ev provides a synthetic smoke path. No live smoke run executed in this skill's writing pass."
+  },
+  "smoke_commands": []
+}
