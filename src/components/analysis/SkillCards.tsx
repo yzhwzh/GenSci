@@ -31,25 +31,38 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
       .finally(() => setLoading(false))
   }, [])
 
+  // Category mapping for priority testing
+  const CATEGORIES: Record<string, { label: string; icon: typeof Sparkles; color: string; skillNames: string[] }> = {
+    core: { label: 'Core Analysis Tools', icon: Sparkles, color: 'blue', skillNames: ['get_data_summary', 'get_gene_expression', 'expression_plot', 'find_marker_genes', 'differential_expression', 'find_related_genes'] },
+    omicos: { label: 'OmicOS Advanced Agents', icon: BookOpen, color: 'purple', skillNames: ['aucell_pathway_scoring', 'cell_communication', 'pathway_enrichment', 'gene_regulatory_network', 'gene_annotation', 'cell_type_proportions_dct'] },
+    downstream: { label: 'Downstream & Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['trajectory_inference', 'subcluster_annotation', 'perturbation_analysis', 'cell_fate_analysis', 'multiomics_integration', 'statistical_analysis', 'foundation_model', 'custom_visualization', 'export_tables', 'protein_interaction'] },
+  }
+
   if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 text-blue-400 animate-spin" /></div>
   if (skills.length === 0) return null
 
-  const withTool = skills.filter(s => s.has_tool)
   const docOnly = skills.filter(s => !s.has_tool && s.has_skill_md)
+  const withTool = skills.filter(s => s.has_tool)
 
   return (
     <div className="space-y-5">
-      {/* Registered tool skills */}
-      <div>
-        <div className="flex items-center gap-2 mb-2.5">
-          <Sparkles className="w-3.5 h-3.5 text-blue-500" />
-          <span className="text-[11px] font-semibold text-gray-600">Analysis Tools</span>
-          <span className="text-[9px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{withTool.length}</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          {withTool.map(s => <Card key={s.name} skill={s} expanded={expandedId === s.name} onToggle={() => setExpandedId(expandedId === s.name ? null : s.name)} onSelectExample={onSelectExample} />)}
-        </div>
-      </div>
+      {/* Categorized tool skills */}
+      {Object.entries(CATEGORIES).map(([key, cat]) => {
+        const catSkills = withTool.filter(s => cat.skillNames.includes(s.name))
+        if (catSkills.length === 0) return null
+        return (
+          <div key={key}>
+            <div className="flex items-center gap-2 mb-2.5">
+              <cat.icon className={`w-3.5 h-3.5 text-${cat.color}-500`} />
+              <span className="text-[11px] font-semibold text-gray-600">{cat.label}</span>
+              <span className="text-[9px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{catSkills.length}</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {catSkills.map(s => <Card key={s.name} skill={s} expanded={expandedId === s.name} onToggle={() => setExpandedId(expandedId === s.name ? null : s.name)} onSelectExample={onSelectExample} />)}
+            </div>
+          </div>
+        )
+      })}
 
       {/* Doc-only skills (from SKILL.md, no registered function) */}
       {docOnly.length > 0 && (
