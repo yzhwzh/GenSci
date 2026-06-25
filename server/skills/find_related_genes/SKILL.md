@@ -1,24 +1,17 @@
 ---
 name: find_related_genes
-description: "Find genes co-expressed with a query gene. Use when the user asks about find related genes."
-title: "Co-expression Analysis"
+description: ""
+title: "Find Related Genes"
 ---
 
-# Co-expression Analysis
+# Find Related Genes
 
 ## Overview
 
-This skill enables find related genes analysis on single-cell data.
-It is registered as a callable tool that you can invoke directly.
-Call this tool when the user's request matches this capability.
+This skill is registered as a callable tool that you can invoke directly.
+Provide the required parameters and the tool will return JSON results.
 
 ## Usage
 
-The tool accepts the following parameters (details in the function definition).
-Provide the required `real_path` and any optional parameters as appropriate.
-The tool will return a JSON result with the analysis output.
-
-## Example prompts
-
-- Can you run find related genes?
-- I need co-expression analysis
+Invoke this tool with the appropriate parameters when the user's request
+matches this analysis capability.

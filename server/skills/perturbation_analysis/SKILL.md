@@ -1,24 +1,17 @@
 ---
 name: perturbation_analysis
-description: "Simulate gene knockout/overexpression effects. Use when the user asks about perturbation analysis."
-title: "Perturbation Simulation"
+description: ""
+title: "Perturbation Analysis"
 ---
 
-# Perturbation Simulation
+# Perturbation Analysis
 
 ## Overview
 
-This skill enables perturbation analysis analysis on single-cell data.
-It is registered as a callable tool that you can invoke directly.
-Call this tool when the user's request matches this capability.
+This skill is registered as a callable tool that you can invoke directly.
+Provide the required parameters and the tool will return JSON results.
 
 ## Usage
 
-The tool accepts the following parameters (details in the function definition).
-Provide the required `real_path` and any optional parameters as appropriate.
-The tool will return a JSON result with the analysis output.
-
-## Example prompts
-
-- Can you run perturbation analysis?
-- I need perturbation simulation
+Invoke this tool with the appropriate parameters when the user's request
+matches this analysis capability.
