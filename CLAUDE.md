@@ -223,7 +223,7 @@ server/skills/
 | Category | Skills |
 |----------|--------|
 | Core (6) | get_data_summary, get_gene_expression, expression_plot, find_marker_genes, differential_expression, find_related_genes |
-| OmicOS (6) | aucell_pathway_scoring, cell_communication, pathway_enrichment, gene_regulatory_network, gene_annotation, cell_type_proportions_dct |
+| OmicClaw (6) | aucell_pathway_scoring, cell_communication, pathway_enrichment, gene_regulatory_network, gene_annotation, cell_type_proportions_dct |
 | Downstream (5) | trajectory_inference, subcluster_annotation, perturbation_analysis, cell_fate_analysis, multiomics_integration |
 | Utility (5) | statistical_analysis, foundation_model, custom_visualization, export_tables, protein_interaction |
 

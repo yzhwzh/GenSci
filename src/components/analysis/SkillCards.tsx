@@ -3,6 +3,32 @@ import { Loader2, Sparkles, Search, BarChart3, Table2, Network, ArrowLeftRight, 
 import { fetchSkills } from '../../api/analysis'
 import type { SkillDef } from '../../api/types'
 
+// Example prompts for each skill
+const EXAMPLES: Record<string, string[]> = {
+  get_data_summary: ['Summarize this dataset', 'How many cells and genes?', 'What cell types are present?'],
+  get_gene_expression: ['Show ACE2 expression by CellType and Group', 'Per-sample boxplot of CD79A min_cells=10', 'ACE2 per sample per cell type grouped by Group'],
+  expression_plot: ['Per-sample boxplot of ACE2', 'Aggregate barplot of VWF by Group', 'Boxplot of FAP expression_pct min_cells=10'],
+  find_marker_genes: ['Find markers for each cell type', 'Top markers for Epithelial cells', 'Find cell-type-specific markers using COSG'],
+  differential_expression: ['DEG between Disease and Control', 'Upregulated genes in Treatment group', 'Differential expression in Epithelial cells'],
+  find_related_genes: ['Genes co-expressed with ACE2', 'Correlated with VWF', 'Find genes like CD79A'],
+  aucell_pathway_scoring: ['Score apoptosis pathway activity', 'Compute AUCell for TNF signaling', 'Pathway activity of cell cycle genes'],
+  cell_communication: ['Run cell communication analysis', 'Find ligand-receptor pairs', 'CellPhoneDB analysis'],
+  pathway_enrichment: ['GO enrichment for my DEG list', 'KEGG pathway analysis', 'Find enriched pathways for my genes'],
+  gene_regulatory_network: ['Run SCENIC GRN analysis', 'Find master regulators', 'TF regulon activity'],
+  gene_annotation: ['Annotate ACE2, TMPRSS2', 'Query protein function for VWF', 'Find pathways for my gene list'],
+  cell_type_proportions_dct: ['Compare cell type abundance between groups', 'DCT analysis Disease vs Control', 'Which cells change in proportion?'],
+  trajectory_inference: ['PAGA trajectory analysis', 'Palantir pseudotime inference', 'RNA velocity with scVelo'],
+  subcluster_annotation: ['Sub-cluster Epithelial cells', 'Subpopulations in T cells', 'Re-cluster Macrophages at resolution 0.8'],
+  perturbation_analysis: ['Simulate ACE2 knockout', 'TP53 overexpression effects', 'MYC perturbation analysis'],
+  cell_fate_analysis: ['Find fate-driving genes', 'Cell fate analysis along pseudotime', 'Identify lineage-specific genes'],
+  multiomics_integration: ['SIMBA batch integration', 'Integrate multiple samples', 'Multi-omics data integration'],
+  statistical_analysis: ['t-test between groups for nFeature_RNA', 'Mann-Whitney U test', 'Gene expression stats for ACE2'],
+  foundation_model: ['Run Geneformer embeddings', 'scGPT cell embedding', 'UCE cross-species integration'],
+  custom_visualization: ['UMAP colored by CellType', 'Violin plot of ACE2 by Group', 'Dotplot of marker genes'],
+  export_tables: ['Export cell type counts', 'Export obs metadata', 'Export ACE2 expression values'],
+  protein_interaction: ['STRING PPI for ACE2, TMPRSS2', 'Find interaction partners for VWF', 'PPI network of my DEG list'],
+}
+
 const ICON_MAP: Record<string, typeof Sparkles> = {
   get_data_summary: Search, get_gene_expression: BarChart3, expression_plot: BarChart3,
   find_marker_genes: Table2, differential_expression: ArrowLeftRight, find_related_genes: Network,
@@ -34,7 +60,7 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
   // Category mapping for priority testing
   const CATEGORIES: Record<string, { label: string; icon: typeof Sparkles; color: string; skillNames: string[] }> = {
     core: { label: 'Core Analysis Tools', icon: Sparkles, color: 'blue', skillNames: ['get_data_summary', 'get_gene_expression', 'expression_plot', 'find_marker_genes', 'differential_expression', 'find_related_genes'] },
-    omicos: { label: 'OmicOS Advanced Agents', icon: BookOpen, color: 'purple', skillNames: ['aucell_pathway_scoring', 'cell_communication', 'pathway_enrichment', 'gene_regulatory_network', 'gene_annotation', 'cell_type_proportions_dct'] },
+    omicclaw: { label: 'OmicClaw Advanced Agents', icon: BookOpen, color: 'purple', skillNames: ['aucell_pathway_scoring', 'cell_communication', 'pathway_enrichment', 'gene_regulatory_network', 'gene_annotation', 'cell_type_proportions_dct'] },
     downstream: { label: 'Downstream & Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['trajectory_inference', 'subcluster_annotation', 'perturbation_analysis', 'cell_fate_analysis', 'multiomics_integration', 'statistical_analysis', 'foundation_model', 'custom_visualization', 'export_tables', 'protein_interaction'] },
   }
 
@@ -85,6 +111,7 @@ function Card({ skill, expanded, onToggle, onSelectExample }: {
   skill: SkillDef & { has_tool?: boolean }; expanded: boolean; onToggle: () => void; onSelectExample?: (text: string) => void
 }) {
   const Icon = ICON_MAP[skill.name] || Sparkles
+  const examples = EXAMPLES[skill.name] || []
   const allParams = skill.parameters?.required ?? []
   const optParams = Object.keys(skill.parameters?.properties ?? {}).filter(k => !(skill.parameters?.required ?? []).includes(k))
 
@@ -107,10 +134,21 @@ function Card({ skill, expanded, onToggle, onSelectExample }: {
       {!expanded ? (
         <>
           <p className="text-[10px] text-gray-500 leading-relaxed px-3 py-1">{skill.description.slice(0, 120)}...</p>
-          <div className="flex flex-wrap gap-1 px-3 pb-2 mt-auto">
+          <div className="flex flex-wrap gap-1 px-3 pb-1 mt-auto">
             {allParams.slice(0, 2).map(p => <span key={p} className="text-[9px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded">{p}</span>)}
             <span className="text-[9px] text-gray-400 px-1 py-0.5">{allParams.length + optParams.length} params</span>
           </div>
+          {/* Example chips in collapsed view */}
+          {examples.length > 0 && (
+            <div className="flex flex-wrap gap-1 px-3 pb-2">
+              {examples.slice(0, 2).map((ex, i) => (
+                <button key={i} onClick={(e) => { e.stopPropagation(); onSelectExample?.(ex) }}
+                  className="text-[9px] bg-gray-50 text-gray-400 hover:text-blue-500 hover:bg-blue-50 px-1.5 py-0.5 rounded transition-colors truncate max-w-[140px]">
+                  💡 {ex}
+                </button>
+              ))}
+            </div>
+          )}
         </>
       ) : (
         <div className="px-3 pb-3 space-y-2">
@@ -121,6 +159,20 @@ function Card({ skill, expanded, onToggle, onSelectExample }: {
               <div className="flex flex-wrap gap-1">
                 {allParams.map(p => <span key={p} className="text-[9px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded border border-blue-100">{p} (required)</span>)}
                 {optParams.map(p => <span key={p} className="text-[9px] bg-gray-50 text-gray-500 px-1.5 py-0.5 rounded border border-gray-100">{p}</span>)}
+              </div>
+            </div>
+          )}
+          {/* Examples in expanded view */}
+          {examples.length > 0 && (
+            <div>
+              <div className="text-[9px] text-gray-400 font-medium mb-1">example prompts</div>
+              <div className="space-y-0.5">
+                {examples.map((ex, i) => (
+                  <button key={i} onClick={() => onSelectExample?.(ex)}
+                    className="w-full text-left text-[10px] text-gray-500 hover:text-blue-600 hover:bg-blue-50 px-1.5 py-0.5 rounded transition-colors block">
+                    💡 {ex}
+                  </button>
+                ))}
               </div>
             </div>
           )}
