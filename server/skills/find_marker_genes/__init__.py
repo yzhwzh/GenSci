@@ -8,6 +8,13 @@ import pandas as pd
 from .. import register_skill, ParamDef
 from .._base import _read_adata, _img_to_base64, _ensure_log1p, _gpu_init, _init_publication_style
 
+def _ensure_log1p(adata):
+    """Ensure log1p metadata is set for OmicVerse compatibility."""
+    import anndata
+    if 'log1p' not in adata.uns or 'base' not in adata.uns.get('log1p', {}):
+        adata.uns['log1p'] = {'base': None}
+
+
 @register_skill(
     name='find_marker_genes',
     description='Find marker genes for each cell type or cluster group using COSG or Wilcoxon test.',
@@ -18,15 +25,9 @@ from .._base import _read_adata, _img_to_base64, _ensure_log1p, _gpu_init, _init
         ParamDef(name='n_genes', type='integer', description='Number of top marker genes per group', required=False),
     ],
 )
-def _ensure_log1p(adata):
-    """Ensure log1p metadata is set for OmicVerse compatibility."""
-    import anndata
-    if 'log1p' not in adata.uns or 'base' not in adata.uns.get('log1p', {}):
-        adata.uns['log1p'] = {'base': None}
-
-
 def find_marker_genes(real_path: str, groupby: str = 'CellType', method: str = 'cosg', n_genes: int = 10) -> dict:
     import omicverse as ov
+
     adata = _read_adata(real_path)
     if groupby not in adata.obs.columns:
         adata.file.close()

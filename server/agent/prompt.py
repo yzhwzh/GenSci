@@ -40,7 +40,7 @@ def assemble_prompt(
         'expression': (
             "\n\nUse expression_plot for all expression queries. "
             "'expression ratio/percentage' → metric='expression_pct' (default). "
-            "min_cells=10 filters out groups with too few cells (unreliable ratios). "
+            "min_cells=10 filters small groups for reliable ratios; min_cells=0 = include ALL (no filter). "
             "For grouped bar (CellType x Group) → plot_type='grouped_bar'. "
             "For per-sample → plot_type='boxplot'."
         ),

@@ -1,5 +1,7 @@
 import { useRef, useEffect } from 'react'
 import { Loader2, Bot, User, AlertCircle } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import SkillResultCard from './SkillResultCard'
 import type { ChatMessage } from '../../api/types'
 
@@ -25,8 +27,20 @@ export default function ChatPanel({
           {/* Message bubble */}
           <div className={`flex items-start gap-2 max-w-[85%] ${msg.role === 'user' ? '' : ''}`}>
             {msg.role !== 'user' && <Bot className="w-4 h-4 text-blue-400 mt-0.5 shrink-0" />}
-            <div className={`rounded-lg px-3 py-2 ${msg.role === 'user' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-700'}`}>
-              <p className="text-[11px] leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+            <div className={`rounded-lg px-3 py-2 ${msg.role === 'user' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-700 prose prose-sm max-w-none'}`}>
+              {msg.role === 'user' ? (
+                <p className="text-[11px] leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+              ) : (
+                <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
+                  table: ({ children }) => <div className="overflow-x-auto"><table className="w-full text-[10px] border-collapse">{children}</table></div>,
+                  th: ({ children }) => <th className="border border-gray-300 px-1.5 py-0.5 font-medium text-left">{children}</th>,
+                  td: ({ children }) => <td className="border border-gray-300 px-1.5 py-0.5">{children}</td>,
+                  h3: ({ children }) => <h3 className="text-xs font-semibold mt-1.5 mb-1">{children}</h3>,
+                  strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+                }}>
+                  {msg.content}
+                </ReactMarkdown>
+              )}
             </div>
             {msg.role === 'user' && <User className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" />}
           </div>

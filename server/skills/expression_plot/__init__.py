@@ -31,7 +31,7 @@ from .._base import _read_adata, _img_to_base64, _init_publication_style
                  description='expression_pct (expression %, default) or mean_expression',
                  enum=['expression_pct', 'mean_expression'], required=False),
         ParamDef(name='min_cells', type='integer',
-                 description='Min cells per group. Groups with fewer cells are excluded to avoid unreliable ratios (default: 10). Lower = include more but less reliable.', required=False),
+                 description='Min cells per group (default: 10). Set to 0 to include ALL cells with NO filtering. Default 10 excludes small groups where ratios are unreliable.', required=False),
         ParamDef(name='group_by', type='string',
                  description='DEPRECATED: use plot_type instead. CellType, Group, Sample, both, sample_celltype',
                  required=False),
