@@ -1,9 +1,5 @@
-"""Example: gene_annotation. Run via execute_python tool."""
-import json, omicverse as ov, anndata, numpy as np
-
-real_path = '/path/to/data.h5ad'
-adata = anndata.read_h5ad(real_path, backed="r")
-
-# Your analysis code here
-# Original function: gene_annotation
-# See SKILL.md for usage
+"""gene_annotation — OmicVerse tutorial reference."""
+import json, omicverse as ov
+genes = ['ACE2', 'TMPRSS2', 'VWF']
+result = ov.biocontext.query(genes=genes, species='Human', sources=['UniProt', 'GO'])
+print(json.dumps({'genes': genes, 'n_annotations': len(result)}))

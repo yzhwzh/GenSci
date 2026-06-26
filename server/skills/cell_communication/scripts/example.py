@@ -1,9 +1,6 @@
-"""Example: cell_communication. Run via execute_python tool."""
-import json, omicverse as ov, anndata, numpy as np
-
-real_path = '/path/to/data.h5ad'
-adata = anndata.read_h5ad(real_path, backed="r")
-
-# Your analysis code here
-# Original function: cell_communication
-# See SKILL.md for usage
+"""cell_communication — OmicVerse tutorial reference."""
+import json, omicverse as ov, anndata
+ov.settings.cpu_gpu_mixed_init()
+adata = anndata.read_h5ad(real_path)
+result = ov.single.run_cellphonedb_v5(adata, celltype_key='CellType', pvalue=0.05)
+print(json.dumps({'n_interactions': len(result) if result else 0}))

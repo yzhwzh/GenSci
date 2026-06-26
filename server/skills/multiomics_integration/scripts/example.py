@@ -1,9 +1,7 @@
-"""Example: multiomics_integration. Run via execute_python tool."""
-import json, omicverse as ov, anndata, numpy as np
-
-real_path = '/path/to/data.h5ad'
-adata = anndata.read_h5ad(real_path, backed="r")
-
-# Your analysis code here
-# Original function: multiomics_integration
-# See SKILL.md for usage
+"""multiomics_integration — OmicVerse tutorial reference."""
+import json, omicverse as ov, anndata
+ov.settings.cpu_gpu_mixed_init()
+adata = anndata.read_h5ad(real_path)
+# SIMBA integration
+result = ov.single.simba_integrate(adata)
+print(json.dumps({'status': 'completed'}))

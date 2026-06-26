@@ -1,9 +1,7 @@
-"""Example: cell_fate_analysis. Run via execute_python tool."""
-import json, omicverse as ov, anndata, numpy as np
-
-real_path = '/path/to/data.h5ad'
-adata = anndata.read_h5ad(real_path, backed="r")
-
-# Your analysis code here
-# Original function: cell_fate_analysis
-# See SKILL.md for usage
+"""cell_fate_analysis — OmicVerse tutorial reference."""
+import json, omicverse as ov, anndata
+ov.settings.cpu_gpu_mixed_init()
+adata = anndata.read_h5ad(real_path)
+fate = ov.single.Fate(adata, pseudotime_col='dpt_pseudotime')
+genes = fate.find_fate_genes()
+print(json.dumps({'status': 'completed', 'n_fate_genes': len(genes)}))

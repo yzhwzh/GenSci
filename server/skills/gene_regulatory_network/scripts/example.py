@@ -1,9 +1,8 @@
-"""Example: gene_regulatory_network. Run via execute_python tool."""
-import json, omicverse as ov, anndata, numpy as np
-
-real_path = '/path/to/data.h5ad'
-adata = anndata.read_h5ad(real_path, backed="r")
-
-# Your analysis code here
-# Original function: gene_regulatory_network
-# See SKILL.md for usage
+"""gene_regulatory_network — OmicVerse tutorial reference."""
+import json, omicverse as ov, anndata
+ov.settings.cpu_gpu_mixed_init()
+adata = anndata.read_h5ad(real_path)
+# SCENIC analysis
+scenic = ov.single.SCENIC(adata)
+result = scenic.run()
+print(json.dumps({'status': 'completed', 'n_regulons': result}))
