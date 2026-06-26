@@ -43,6 +43,7 @@ const ICON_MAP: Record<string, typeof Sparkles> = {
 // Example prompts for doc-only skills
 const SUGGESTIONS: Record<string, string[]> = {
   single_annotation: ['Annotate cell types in my data', 'Find markers for each cluster', 'Transfer labels from reference'],
+  foundation_model: ['Generate scGPT embeddings', 'Run Geneformer cell embedding', 'UCE cross-species annotation'],
 }
 
 export default function SkillCards({ onSelectExample }: { onSelectExample?: (text: string) => void }) {
@@ -59,7 +60,7 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
 
   const CATEGORIES: Record<string, { label: string; icon: typeof Sparkles; color: string; skillNames: string[] }> = {
     core: { label: 'Core Analysis', icon: Sparkles, color: 'blue', skillNames: ['get_data_summary', 'expression_plot', 'find_marker_genes', 'differential_expression', 'find_related_genes'] },
-    utility: { label: 'Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['statistical_analysis', 'export_tables', 'protein_interaction', 'custom_visualization', 'foundation_model'] },
+    utility: { label: 'Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['statistical_analysis', 'export_tables', 'protein_interaction', 'custom_visualization'] },
     execute: { label: 'Code Execution', icon: Sparkles, color: 'green', skillNames: ['execute_python'] },
   }
 
