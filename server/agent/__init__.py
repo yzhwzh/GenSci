@@ -198,11 +198,14 @@ def _call_llm(
         with urlopen(req, timeout=120) as resp:
             return json.loads(resp.read())
     except URLError as e:
-        error_body = e.read().decode() if hasattr(e, 'read') else str(e)
-        # Sanitize: strip potential API keys from error messages
+        try:
+            raw = e.read() if hasattr(e, 'read') else str(e).encode()
+            error_body = raw.decode('utf-8', errors='replace')
+        except Exception:
+            error_body = str(e)
         import re as _re
         error_body = _re.sub(r'sk-[A-Za-z0-9]{10,}', 'sk-***', error_body)
-        return {'error': f'LLM API error' if any(c in error_body for c in ('401', '403', 'key'))
-                else f'LLM API error: {error_body[:200]}'}
+        short = error_body[:200]
+        return {'error': f'LLM API error ({e.code})' if hasattr(e, 'code') else f'LLM API error: {short}'}
     except Exception as e:
-        return {'error': f'Request failed: {str(e)}'}
+        return {'error': f'Request failed: {str(e)[:200]}'}

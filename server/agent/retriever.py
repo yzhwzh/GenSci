@@ -46,7 +46,7 @@ class SkillRetriever:
     def retrieve(self, query: str, intent: str = '', top_n: int = 7) -> list[dict]:
         intent_boost: dict[str, list[str]] = {
             'summary': ['get_data_summary'],
-            'expression': ['get_gene_expression', 'expression_plot'],
+            'expression': ['expression_plot'],
             'marker': ['find_marker_genes'],
             'deg': ['differential_expression'],
             'related_genes': ['find_related_genes'],

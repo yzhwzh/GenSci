@@ -19,7 +19,6 @@ def test_retriever_expression_returns_expression_skills():
     r = setup()
     results = r.retrieve("show ACE2 expression by cell type", intent='expression')
     names = [s['name'] for s in results]
-    assert 'get_gene_expression' in names
     assert 'expression_plot' in names
 
 def test_retriever_marker_returns_marker_skills():
@@ -50,7 +49,7 @@ def test_retriever_excludes_irrelevant_skills():
 def test_retriever_built_from_live_registry():
     r = setup()
     assert r.index_size > 0
-    assert r.index_size >= 22
+    assert r.index_size >= 21  # number of registered tool skills
 
 if __name__ == '__main__':
     tests = [fn for fn in dir() if fn.startswith('test_')]

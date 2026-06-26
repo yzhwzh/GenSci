@@ -44,7 +44,8 @@ Generates the same plots as the website's BoxPlot (Tab 2) and AggregateBarPlot (
 | User says | Parameters |
 |-----------|-----------|
 | "Per-sample boxplot of ACE2 by cell type" | `gene=ACE2, plot_type=boxplot` |
-| "ACE2 expression percentage per sample per cell type grouped by Group" | `gene=ACE2, plot_type=boxplot, metric=expression_pct, condition_col=Group` |
+| "ACE2 expression percentage/ratio per sample per cell type grouped by Group" | `gene=ACE2, plot_type=boxplot, metric=expression_pct, condition_col=Group` |
+| "Expression ratio by CellType and Group" | `gene=ACE2, plot_type=boxplot, metric=expression_pct` |
 | "Barplot of VWF by Group" | `gene=VWF, plot_type=barplot, condition_col=Group` |
 | "Boxplot of FAP expression_pct min_cells=10" | `gene=FAP, plot_type=boxplot, metric=expression_pct, min_cells=10` |
 | "Show ACE2 per sample per cell type" | `gene=ACE2, plot_type=boxplot` |

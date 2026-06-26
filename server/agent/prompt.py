@@ -38,9 +38,10 @@ def assemble_prompt(
 
     intent_hints = {
         'expression': (
-            "\n\nFor per-sample expression queries: "
-            "use get_gene_expression with group_by='sample_celltype' or "
-            "expression_plot with plot_type='boxplot', metric='expression_pct'."
+            "\n\nUse expression_plot for all expression queries. "
+            "'expression ratio/percentage' → metric='expression_pct' (default). "
+            "For grouped bar (CellType x Group) → plot_type='grouped_bar'. "
+            "For per-sample → plot_type='boxplot'."
         ),
         'summary': "\n\nThe user asked for a summary. Call get_data_summary.",
         'marker': "\n\nFor marker queries, use find_marker_genes.",

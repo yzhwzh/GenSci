@@ -67,13 +67,14 @@ def process_chat_streaming(messages, real_path, api_key, model=DEFAULT_MODEL,
         collected_tc: dict[int, dict] = {}
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
-                buf = ''
+                raw_buf = b''
                 while True:
-                    c = resp.read(1).decode()
-                    if not c: break
-                    buf += c
-                    if buf.endswith('\n\n'):
-                        for line in buf.strip().split('\n'):
+                    raw_buf += resp.read(1)
+                    if not raw_buf: break
+                    if raw_buf.endswith(b'\n\n'):
+                        text = raw_buf.decode('utf-8')
+                        raw_buf = b''
+                        for line in text.strip().split('\n'):
                             if not line.startswith('data: '): continue
                             ds = line[6:]
                             if ds.strip() == '[DONE]': break
@@ -92,9 +93,9 @@ def process_chat_streaming(messages, real_path, api_key, model=DEFAULT_MODEL,
                                     if td.get('id'): e['id'] = td['id']
                                     if td.get('function', {}).get('name'): e['function']['name'] += td['function']['name']
                                     if td.get('function', {}).get('arguments'): e['function']['arguments'] += td['function']['arguments']
-                        buf = ''
         except urllib.error.URLError as e:
-            yield {'event': 'error', 'data': json.dumps({'error': f'LLM API error: {e.read().decode() if hasattr(e,"read") else e}'})}; return
+            err_body = e.read().decode('utf-8', errors='replace') if hasattr(e, 'read') else str(e)
+            yield {'event': 'error', 'data': json.dumps({'error': f'LLM API error: {err_body[:200]}'})}; return
         except Exception as e:
             yield {'event': 'error', 'data': json.dumps({'error': f'Request failed: {e}'})}; return
 

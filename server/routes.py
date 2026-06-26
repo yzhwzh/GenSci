@@ -389,8 +389,10 @@ def handle_llm_chat_stream(handler, data):
     handler.send_response(200)
     handler.send_header('Content-Type', 'text/event-stream')
     handler.send_header('Cache-Control', 'no-cache')
-    handler.send_header('Connection', 'keep-alive')
-    handler.send_header('Access-Control-Allow-Origin', '*')
+    handler.send_header('Connection', 'close')
+    origin = handler.headers.get('Origin', '')
+    allowed = getattr(handler, '_allowed_origins', [])
+    handler.send_header('Access-Control-Allow-Origin', origin if origin in allowed else '')
     handler.end_headers()
 
     try:
@@ -400,8 +402,11 @@ def handle_llm_chat_stream(handler, data):
             handler.wfile.write(f"event: {ev_name}\ndata: {ev_data}\n\n".encode())
             handler.wfile.flush()
     except Exception as e:
-        handler.wfile.write(f"event: error\ndata: {json.dumps({'error': str(e)})}\n\n".encode())
-        handler.wfile.flush()
+        try:
+            handler.wfile.write(f"event: error\ndata: {json.dumps({'error': str(e)})}\n\n".encode())
+            handler.wfile.flush()
+        except Exception:
+            pass
 
 
 # ─── Route table ──────────────────────────────────────────────

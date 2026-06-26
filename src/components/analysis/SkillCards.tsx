@@ -6,8 +6,7 @@ import type { SkillDef } from '../../api/types'
 // Example prompts for each skill
 const EXAMPLES: Record<string, string[]> = {
   get_data_summary: ['Summarize this dataset', 'How many cells and genes?', 'What cell types are present?'],
-  get_gene_expression: ['Show ACE2 expression by CellType and Group', 'Per-sample boxplot of CD79A min_cells=10', 'ACE2 per sample per cell type grouped by Group'],
-  expression_plot: ['Per-sample boxplot of ACE2', 'Aggregate barplot of VWF by Group', 'Boxplot of FAP expression_pct min_cells=10'],
+  expression_plot: ['Show ACE2 expression by CellType and Group', 'ACE2 expression ratio per sample per cell type grouped by Group', 'Per-sample boxplot of ACE2', 'Aggregate barplot of VWF by Group'],
   find_marker_genes: ['Find markers for each cell type', 'Top markers for Epithelial cells', 'Find cell-type-specific markers using COSG'],
   differential_expression: ['DEG between Disease and Control', 'Upregulated genes in Treatment group', 'Differential expression in Epithelial cells'],
   find_related_genes: ['Genes co-expressed with ACE2', 'Correlated with VWF', 'Find genes like CD79A'],
@@ -30,7 +29,7 @@ const EXAMPLES: Record<string, string[]> = {
 }
 
 const ICON_MAP: Record<string, typeof Sparkles> = {
-  get_data_summary: Search, get_gene_expression: BarChart3, expression_plot: BarChart3,
+  get_data_summary: Search, expression_plot: BarChart3,
   find_marker_genes: Table2, differential_expression: ArrowLeftRight, find_related_genes: Network,
   aucell_pathway_scoring: Activity, cell_communication: Circle, pathway_enrichment: BarChart2,
   gene_regulatory_network: ScatterChart, gene_annotation: FileText, cell_type_proportions_dct: Box,
@@ -59,7 +58,7 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
 
   // Category mapping for priority testing
   const CATEGORIES: Record<string, { label: string; icon: typeof Sparkles; color: string; skillNames: string[] }> = {
-    core: { label: 'Core Analysis Tools', icon: Sparkles, color: 'blue', skillNames: ['get_data_summary', 'get_gene_expression', 'expression_plot', 'find_marker_genes', 'differential_expression', 'find_related_genes'] },
+    core: { label: 'Core Analysis Tools', icon: Sparkles, color: 'blue', skillNames: ['get_data_summary', 'expression_plot', 'find_marker_genes', 'differential_expression', 'find_related_genes'] },
     omicclaw: { label: 'OmicClaw Advanced Agents', icon: BookOpen, color: 'purple', skillNames: ['aucell_pathway_scoring', 'cell_communication', 'pathway_enrichment', 'gene_regulatory_network', 'gene_annotation', 'cell_type_proportions_dct'] },
     downstream: { label: 'Downstream & Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['trajectory_inference', 'subcluster_annotation', 'perturbation_analysis', 'cell_fate_analysis', 'multiomics_integration', 'statistical_analysis', 'foundation_model', 'custom_visualization', 'export_tables', 'protein_interaction'] },
   }
