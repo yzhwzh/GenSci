@@ -1,0 +1,41 @@
+"""Skill: execute_python — run Python code in OmicVerse environment."""
+from __future__ import annotations
+import sys, os, json, subprocess
+from .. import register_skill, ParamDef
+
+CONDA_PYTHON = '/data/yuanwuzhou/Software/Anaconda/envs/OmicVerse/bin/python3'
+
+
+@register_skill(
+    name='execute_python',
+    description='Run Python analysis code in the OmicVerse environment. '
+                'Use for complex multi-step analysis not covered by single tools '
+                '(trajectory, enrichment, perturbation, GRN, etc.). '
+                'The code has real_path variable. Print output as JSON.',
+    params=[
+        ParamDef(name='code', type='string',
+                 description='Python code to run. real_path is available. Print JSON output.'),
+    ],
+)
+def execute_python(code: str) -> dict:
+    indented = '\n'.join('    ' + line for line in code.split('\n'))
+    wrapped = (
+        "import sys, json, numpy as np, pandas as pd, anndata\n"
+        f"real_path = ''\n"
+        "try:\n" + indented + "\n"
+        "except Exception as e:\n"
+        "    import traceback; print(json.dumps({'error': str(e), 'tb': traceback.format_exc()}))\n"
+    )
+    try:
+        r = subprocess.run([CONDA_PYTHON, '-c', wrapped],
+                           capture_output=True, text=True, timeout=300,
+                           env={**os.environ, 'HDF5_USE_FILE_LOCKING': 'FALSE'})
+        out, err = r.stdout.strip(), r.stderr.strip()
+        if out:
+            try: return json.loads(out)
+            except: return {'output': out[:5000], 'stderr': err[:1000] if err else ''}
+        return {'error': err[:2000]} if err else {'output': 'No output'}
+    except subprocess.TimeoutExpired:
+        return {'error': 'Timed out (>300s)'}
+    except Exception as e:
+        return {'error': str(e)}
