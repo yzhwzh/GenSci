@@ -57,11 +57,10 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
       .finally(() => setLoading(false))
   }, [])
 
-  // Category mapping for priority testing
   const CATEGORIES: Record<string, { label: string; icon: typeof Sparkles; color: string; skillNames: string[] }> = {
-    core: { label: 'Core Analysis Tools', icon: Sparkles, color: 'blue', skillNames: ['get_data_summary', 'expression_plot', 'find_marker_genes', 'differential_expression', 'find_related_genes'] },
-    omicclaw: { label: 'OmicClaw Advanced Agents', icon: BookOpen, color: 'purple', skillNames: ['aucell_pathway_scoring', 'cell_communication', 'pathway_enrichment', 'gene_regulatory_network', 'gene_annotation', 'cell_type_proportions_dct'] },
-    downstream: { label: 'Downstream & Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['trajectory_inference', 'subcluster_annotation', 'perturbation_analysis', 'cell_fate_analysis', 'multiomics_integration', 'statistical_analysis', 'foundation_model', 'custom_visualization', 'export_tables', 'protein_interaction'] },
+    core: { label: 'Core Analysis', icon: Sparkles, color: 'blue', skillNames: ['get_data_summary', 'expression_plot', 'find_marker_genes', 'differential_expression', 'find_related_genes'] },
+    utility: { label: 'Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['statistical_analysis', 'export_tables', 'protein_interaction', 'custom_visualization', 'foundation_model'] },
+    execute: { label: 'Code Execution', icon: Sparkles, color: 'green', skillNames: ['execute_python'] },
   }
 
   if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 text-blue-400 animate-spin" /></div>

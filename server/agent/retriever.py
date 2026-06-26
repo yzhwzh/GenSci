@@ -50,13 +50,6 @@ class SkillRetriever:
             'marker': ['find_marker_genes'],
             'deg': ['differential_expression'],
             'related_genes': ['find_related_genes'],
-            'pathway': ['pathway_enrichment'],
-            'communication': ['cell_communication'],
-            'trajectory': ['trajectory_inference'],
-            'annotation': ['gene_annotation', 'subcluster_annotation'],
-            'perturbation': ['perturbation_analysis'],
-            'regulatory_network': ['gene_regulatory_network'],
-            'subcluster': ['subcluster_annotation'],
         }
         query_tokens = self._tokenize(query)
         scored = []
