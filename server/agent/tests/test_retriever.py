@@ -49,7 +49,7 @@ def test_retriever_excludes_irrelevant_skills():
 def test_retriever_built_from_live_registry():
     r = setup()
     assert r.index_size > 0
-    assert r.index_size >= 10  # number of registered tool skills
+    assert r.index_size >= 8  # number of registered tool skills
 
 if __name__ == '__main__':
     tests = [fn for fn in dir() if fn.startswith('test_')]

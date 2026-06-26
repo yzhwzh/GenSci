@@ -60,7 +60,7 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
 
   const CATEGORIES: Record<string, { label: string; icon: typeof Sparkles; color: string; skillNames: string[] }> = {
     core: { label: 'Core Analysis', icon: Sparkles, color: 'blue', skillNames: ['get_data_summary', 'expression_plot', 'find_marker_genes', 'differential_expression', 'find_related_genes'] },
-    utility: { label: 'Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['statistical_analysis', 'export_tables', 'protein_interaction', 'custom_visualization'] },
+    utility: { label: 'Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['statistical_analysis', 'export_tables'] },
     execute: { label: 'Code Execution', icon: Sparkles, color: 'green', skillNames: ['execute_python'] },
   }
 
