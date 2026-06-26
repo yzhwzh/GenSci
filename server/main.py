@@ -16,7 +16,7 @@ import sys
 from http.server import ThreadingHTTPServer
 from threading import Thread
 
-from config import HOST, API_PORT, DATA_DIRS, SCAN_INTERVAL
+from config import HOST, API_PORT, DATA_DIRS, SCAN_INTERVAL, ALLOWED_ORIGINS
 from scanner import scan_datasets, scanner_loop, datasets
 from handler import APIHandler
 
@@ -44,6 +44,9 @@ def main():
 
     # Start background scanner
     Thread(target=scanner_loop, daemon=True).start()
+
+    # Inject CORS allowed origins into handler
+    APIHandler._allowed_origins = ALLOWED_ORIGINS
 
     # Start HTTP server (serves both API and frontend)
     server = ThreadingHTTPServer((HOST, API_PORT), APIHandler)

@@ -34,7 +34,12 @@ class _NumpyEncoder(json.JSONEncoder):
 class APIHandler(BaseHTTPRequestHandler):
 
     def _cors(self):
-        self.send_header('Access-Control-Allow-Origin', '*')
+        origin = self.headers.get('Origin', '')
+        allowed = getattr(self, '_allowed_origins', [])
+        if origin in allowed:
+            self.send_header('Access-Control-Allow-Origin', origin)
+        else:
+            self.send_header('Access-Control-Allow-Origin', '')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type')
 

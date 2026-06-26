@@ -1,0 +1,46 @@
+digraph GenSciV4 {
+    rankdir=TB; label="GenSci V4 — Agent Architecture Overview";
+    labelloc=t; fontsize=18; fontname="Arial"; bgcolor="white";
+    pad=0.5; compound=true; splines=ortho; nodesep=0.3; ranksep=0.5;
+    node [shape=box, style="rounded,filled", fontname="Arial", fontsize=11, penwidth=1.5];
+
+    User [label="User Input", fillcolor="#E69F00", fontcolor="white", width=1.6, height=0.4];
+
+    subgraph cluster_pipeline {
+        label="Agent Pipeline"; style="filled"; fillcolor="#F7F7F7"; color="#CCCCCC"; fontsize=13;
+        Intent [label="Intent\nClassifier", fillcolor="#56B4E9", fontcolor="white", width=1.4, height=0.6];
+        Retriever [label="Skill\nRetriever\n(TF-IDF)", fillcolor="#009E73", fontcolor="white", width=1.4, height=0.7];
+        Planner [label="Task\nPlanner", fillcolor="#009E73", fontcolor="white", width=1.4, height=0.6];
+        Prompt [label="Dynamic\nPrompt\n~13KB", fillcolor="#56B4E9", fontcolor="white", width=1.4, height=0.7];
+        LLM [label="LLM\nOrchestrator\n(DeepSeek)", fillcolor="#E69F00", fontcolor="white", width=1.4, height=0.7];
+        Memory [label="Memory\nManager", fillcolor="#CC79A7", fontcolor="white", width=1.4, height=0.6];
+    }
+
+    subgraph cluster_tools {
+        label="Skill Executor (22 Tools)"; style="filled"; fillcolor="#F0FFF0"; color="#009E73"; fontsize=13;
+        node [width=1.2, height=0.35, fontsize=9];
+        T1 [label="get_data_summary", fillcolor="#E8F5E9"];
+        T2 [label="get_gene_expression", fillcolor="#E8F5E9"];
+        T3 [label="expression_plot", fillcolor="#E8F5E9"];
+        Tdot [label="... 19 more", fillcolor="#F5F5F5", fontstyle="italic"];
+    }
+
+    SQLite [label="SQLite\nLong-term Memory", fillcolor="#CC79A7", fontcolor="white", width=1.6, height=0.6, shape=cylinder];
+
+    User -> Intent [penwidth=2, color="#333333"];
+    Intent -> Retriever [penwidth=1.5, color="#009E73"];
+    Intent -> Planner [penwidth=1.5, color="#009E73"];
+    Retriever -> Prompt [penwidth=1.5, color="#009E73", label="Top-7"];
+    Planner -> Prompt [penwidth=1.5, color="#009E73", style=dashed];
+    Prompt -> LLM [penwidth=2, color="#E69F00", label="13KB prompt"];
+    LLM -> T1 [penwidth=1.5, color="#E69F00", style=dashed, label="tool_call"];
+    LLM -> T2 [penwidth=1.5, color="#E69F00", style=dashed];
+    LLM -> T3 [penwidth=1.5, color="#E69F00", style=dashed];
+    T1 -> LLM [penwidth=1.5, color="#009E73", style=dashed, label="result"];
+    T2 -> LLM [penwidth=1.5, color="#009E73", style=dashed];
+    T3 -> LLM [penwidth=1.5, color="#009E73", style=dashed];
+    LLM -> Memory [penwidth=1.5, color="#CC79A7"];
+    Memory -> SQLite [penwidth=1.5, color="#CC79A7", style=dashed, label="store"];
+    SQLite -> Memory [penwidth=1.5, color="#CC79A7", style=dashed, label="recall"];
+    Memory -> Prompt [penwidth=1.5, color="#CC79A7", style=dotted, label="memory"];
+}

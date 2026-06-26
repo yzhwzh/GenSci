@@ -1,6 +1,6 @@
 ---
 name: expression_plot
-description: ""
+description: "Publication-quality per-sample boxplot or aggregate barplot of gene expression by cell type, grouped by condition."
 title: "Expression Plot"
 ---
 
@@ -8,10 +8,47 @@ title: "Expression Plot"
 
 ## Overview
 
-This skill is registered as a callable tool that you can invoke directly.
-Provide the required parameters and the tool will return JSON results.
+Generates the same plots as the website's BoxPlot (Tab 2) and AggregateBarPlot (Tab 3). For a single gene, plots expression % or mean expression across cell types, with samples grouped by a condition column (typically Group).
 
-## Usage
+**Key difference from `get_gene_expression`**: This skill shows **per-sample scatter points** (each dot = one sample's value in that cell type), plus boxplot overlay. `get_gene_expression` with `group_by='both'` shows a grouped bar chart (aggregated mean, no per-sample dots).
 
-Invoke this tool with the appropriate parameters when the user's request
-matches this analysis capability.
+## Parameters
+
+| Parameter | Required | Values | Description |
+|-----------|----------|--------|-------------|
+| `gene` | Yes | string | Gene name (case-insensitive) |
+| `plot_type` | No | `boxplot` / `barplot` | `boxplot` = per-sample+boxplot, `barplot` = aggregate bar (default: `boxplot`) |
+| `condition_col` | No | string | Column name for condition/group (default: `Group`) |
+| `metric` | No | `expression_pct` / `mean_expression` | What to plot on y-axis (default: `expression_pct`) |
+| `min_cells` | No | integer | Minimum cells per (sample, cell_type) pair (default: 10) |
+
+## plot_type modes
+
+### `plot_type='boxplot'` (default)
+**Per-sample boxplot + scatter stripplot.**
+- x-axis: CellType
+- Each dot = one sample's expression in that cell type
+- Hue/color = condition (Group: Disease vs Control)
+- Shows distribution and individual sample values
+- **This is the chart to use for "per sample per cell type grouped by Group"**
+
+### `plot_type='barplot'`
+**Aggregate bar chart.**
+- x-axis: CellType
+- Bar height = aggregate expression across ALL cells in that cell type
+- Hue = condition (Group)
+- No per-sample dots; shows overall expression per group
+
+## Common Query → Parameter Mapping
+
+| User says | Parameters |
+|-----------|-----------|
+| "Per-sample boxplot of ACE2 by cell type" | `gene=ACE2, plot_type=boxplot` |
+| "ACE2 expression percentage per sample per cell type grouped by Group" | `gene=ACE2, plot_type=boxplot, metric=expression_pct, condition_col=Group` |
+| "Barplot of VWF by Group" | `gene=VWF, plot_type=barplot, condition_col=Group` |
+| "Boxplot of FAP expression_pct min_cells=10" | `gene=FAP, plot_type=boxplot, metric=expression_pct, min_cells=10` |
+| "Show ACE2 per sample per cell type" | `gene=ACE2, plot_type=boxplot` |
+
+## Output
+
+Returns `{'image': base64_png, 'width': w, 'height': h}` or `{'error': 'message'}`.

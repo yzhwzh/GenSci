@@ -1,0 +1,40 @@
+digraph GenSciCompare {
+    rankdir=TB; label="GenSci V3 vs V4 — Architecture Comparison";
+    labelloc=t; fontsize=18; fontname="Arial"; bgcolor="white";
+    pad=0.5; compound=true; splines=ortho; nodesep=0.3; ranksep=0.3;
+    node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10, penwidth=1.5];
+
+    subgraph cluster_v3 {
+        label="V3 (Old)"; style="filled"; fillcolor="#FFF0F0"; color="#D55E00"; fontsize=15;
+        V3User [label="User Input", fillcolor="#D55E00", fontcolor="white", width=1.4, height=0.35];
+        V3LLM [label="LLM (DeepSeek)\n22 tools exposed\n67KB prompt", fillcolor="#E69F00", fontcolor="white", width=1.8, height=0.7];
+        V3Tool [label="Skill Function", fillcolor="#D55E00", fontcolor="white", width=1.4, height=0.35];
+        V3Out [label="Result", fillcolor="#CC79A7", fontcolor="white", width=1.4, height=0.35];
+        V3User -> V3LLM; V3LLM -> V3Tool [style=dashed]; V3Tool -> V3LLM [style=dashed]; V3LLM -> V3Out;
+        V3Prob1 [label="❌ No intent classification", shape=note, fillcolor="#FFF0F0", fontcolor="#D55E00", fontsize=9];
+        V3Prob2 [label="❌ All 22 tools exposed", shape=note, fillcolor="#FFF0F0", fontcolor="#D55E00", fontsize=9];
+        V3Prob3 [label="❌ 67KB prompt (full dump)", shape=note, fillcolor="#FFF0F0", fontcolor="#D55E00", fontsize=9];
+        V3Prob4 [label="❌ No long-term memory", shape=note, fillcolor="#FFF0F0", fontcolor="#D55E00", fontsize=9];
+    }
+
+    subgraph cluster_v4 {
+        label="V4 (New)"; style="filled"; fillcolor="#F0FFF0"; color="#009E73"; fontsize=15;
+        V4User [label="User Input", fillcolor="#009E73", fontcolor="white", width=1.4, height=0.35];
+        V4Intent [label="Intent Classifier\n12 intent types", fillcolor="#56B4E9", fontcolor="white", width=1.6, height=0.5];
+        V4Retrieve [label="Skill Retriever\nTF-IDF Top-7", fillcolor="#009E73", fontcolor="white", width=1.6, height=0.5];
+        V4Prompt [label="Dynamic Prompt\n~13KB", fillcolor="#56B4E9", fontcolor="white", width=1.6, height=0.5];
+        V4LLM [label="LLM (DeepSeek)\n7 relevant tools", fillcolor="#E69F00", fontcolor="white", width=1.6, height=0.5];
+        V4Tool [label="Skill Function", fillcolor="#D55E00", fontcolor="white", width=1.6, height=0.6];
+        V4Memory [label="Memory Manager\nSQLite", fillcolor="#CC79A7", fontcolor="white", width=1.6, height=0.5];
+        V4Out [label="Result + Memory", fillcolor="#CC79A7", fontcolor="white", width=1.6, height=0.35];
+        V4User -> V4Intent; V4Intent -> V4Retrieve; V4Retrieve -> V4Prompt;
+        V4Prompt -> V4LLM; V4LLM -> V4Tool [style=dashed]; V4Tool -> V4LLM [style=dashed];
+        V4LLM -> V4Memory; V4Memory -> V4Out; V4Memory -> V4Prompt [style=dotted, label="recall"];
+        V4Impr1 [label="✅ Intent classification", shape=note, fillcolor="#F0FFF0", fontcolor="#009E73", fontsize=9];
+        V4Impr2 [label="✅ Top-7 skill retriever", shape=note, fillcolor="#F0FFF0", fontcolor="#009E73", fontsize=9];
+        V4Impr3 [label="✅ Dynamic ~13KB prompt", shape=note, fillcolor="#F0FFF0", fontcolor="#009E73", fontsize=9];
+        V4Impr4 [label="✅ SQLite long-term memory", shape=note, fillcolor="#F0FFF0", fontcolor="#009E73", fontsize=9];
+    }
+
+    edge [style=invis, weight=10]; V3Prob1 -> V4Impr1;
+}

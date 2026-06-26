@@ -10,7 +10,7 @@ from .._base import _read_adata, _img_to_base64, _ensure_log1p, _gpu_init, _init
 
 @register_skill(
     name='get_data_summary',
-    description='Get a comprehensive summary of the single-cell dataset: number of cells, genes, cell types, groups, samples, patients, and available obs columns.',
+    description='ONLY call when the user EXPLICITLY asks for a dataset summary, overview, or what cell types exist. Do NOT call as a prerequisite for other tools. Returns cell counts, genes, cell types, groups, samples.',
     params=[
         ParamDef(name='real_path', type='string', description='Path to the .h5ad file'),
     ],

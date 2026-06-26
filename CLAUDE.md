@@ -1,5 +1,106 @@
 # CLAUDE.md — GenSci v3
 
+## Mandatory Development Workflow
+
+**Every new feature MUST follow this workflow. Do NOT skip stages.** V1/V2/V3 violated this — going forward it's enforced.
+
+```
+Phase 0: Research & Reuse      gh search / docs-lookup / Explore
+  ↓ (approve)
+Phase 1: Architecture & Plan    architect / code-architect / planner
+  ↓ (approve)
+Phase 2: TDD - RED              tdd-guide → write tests → run → FAIL
+  ↓ (approve)
+Phase 3: TDD - GREEN            implement → run tests → PASS
+  ↓
+Phase 4: Code Review            code-reviewer + language-specific reviewer
+  ↓
+Phase 5: Security Review        security-reviewer (if auth/input/API)
+  ↓
+Phase 6: Build Check            build-error-resolver (if build fails)
+  ↓
+Phase 7: Coverage Check         npm run test:coverage ≥ 80%
+```
+
+### Phase 0 — Research & Reuse
+Before writing any code, search for existing solutions:
+- `gh search repos` / `gh search code` — find templates, skeletons, reference implementations
+- `ecc:docs-lookup` — library API docs (Context7)
+- `Explore` agent — sweep codebase for patterns
+- `WebSearch` / `Exa` — broader web research
+
+**Gate**: produce a summary of what exists and what we'll reuse.
+
+### Phase 1 — Architecture & Planning
+For features touching 3+ files or involving architectural decisions:
+- `ecc:architect` — system design, tech choices, data flow diagrams
+- `ecc:code-architect` — concrete file list, interfaces, build order
+- `ecc:planner` or `Plan` agent — phased implementation plan, task breakdown
+
+**Gate**: produce a plan file. Do NOT start coding without an approved plan.
+
+### Phase 2 — TDD: RED
+- `ecc:tdd-guide` — write tests first (unit + integration)
+- Run `npm test` — tests MUST fail (RED)
+- If modifying an existing feature, add regression tests that fail for the bug
+
+**Gate**: test output showing RED. Create git checkpoint commit.
+
+### Phase 3 — TDD: GREEN
+- Write minimal implementation to pass tests
+- Run `npm test` — all tests MUST pass (GREEN)
+
+**Gate**: test output showing GREEN. Create git checkpoint commit.
+
+### Phase 4 — Code Review
+- `ecc:code-reviewer` — general code quality
+- Language-specific reviewer:
+  - Frontend/TS → `ecc:typescript-reviewer`
+  - Python → `ecc:python-reviewer`
+  - Rust → `ecc:rust-reviewer`
+  - (see full agent list below)
+
+**Gate**: all CRITICAL/HIGH issues addressed. No silent error swallowing.
+
+### Phase 5 — Security Review
+Mandatory when the feature involves:
+- Authentication/authorization
+- User input → SQL/filesystem
+- External API calls
+- Cryptography
+
+Use `ecc:security-reviewer`.
+
+**Gate**: no CRITICAL security issues.
+
+### Phase 6 — Build Check
+If build fails at any point:
+- `ecc:build-error-resolver` — TS/JS build errors
+- Or language-specific build resolver (Python, Rust, Go, etc.)
+
+### Phase 7 — Coverage Verification
+```bash
+npm run test:coverage
+```
+Target: **≥ 80%** coverage (lines, branches, functions, statements).
+
+### Full Agent Reference
+
+| Stage | Agent | When |
+|-------|-------|------|
+| Research | `gh search`, `Explore`, `docs-lookup` | Every new feature |
+| Architecture | `ecc:architect`, `ecc:code-architect`, `ecc:planner` | 3+ files or design decisions |
+| TDD | `ecc:tdd-guide`, `/ecc:tdd-workflow` | Every code change |
+| E2E | `ecc:e2e-runner` | Critical user flows |
+| Code Review | `ecc:code-reviewer` | After every implementation |
+| TS/JS Review | `ecc:typescript-reviewer` | TypeScript changes |
+| Python Review | `ecc:python-reviewer` | Python changes |
+| Security | `ecc:security-reviewer` | Auth/input/API/database |
+| Build Fix | `ecc:build-error-resolver` | Build fails |
+| Performance | `ecc:performance-optimizer` | Slow code, large data |
+| Dead Code | `ecc:refactor-cleaner` | Maintenance |
+| Docs | `ecc:doc-updater` | Updating CLAUDE.md, README |
+
 ## Commands
 
 ```bash
@@ -16,6 +117,11 @@ npx tsc --noEmit               # Type-check only
 
 # Lint
 npm run lint
+
+# Test
+npm test                      # vitest run
+npm run test:watch            # vitest watch mode
+npm run test:coverage         # vitest with coverage report
 
 # HDF5 file locking is auto-disabled in server/main.py via os.environ.
 # No manual flag needed. Prevents concurrent .h5ad read hangs.

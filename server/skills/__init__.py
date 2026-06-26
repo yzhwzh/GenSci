@@ -10,10 +10,7 @@ import re
 import importlib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, ParamSpec, TypeVar
-
-P = ParamSpec('P')
-R = TypeVar('R')
+from typing import Any, Callable
 
 
 @dataclass
@@ -83,24 +80,6 @@ def get_openai_tools() -> list[dict]:
     return [s.to_openai_tool() for s in SKILL_REGISTRY.values() if s.to_openai_tool() is not None]
 
 
-def get_all_skill_metas() -> list[dict]:
-    """Return metadata for ALL skills (with or without registered functions)."""
-    result = []
-    for s in SKILL_REGISTRY.values():
-        meta = {'name': s.name, 'description': s.description, 'has_tool': s.func is not None}
-        # Check for SKILL.md content
-        skill_path = _skills_path / s.name / 'SKILL.md'
-        if skill_path.exists():
-            meta['has_skill_md'] = True
-            front = _parse_frontmatter(skill_path.read_text())
-            meta['title'] = front.get('title', '')
-            meta['summary'] = front.get('summary', '')
-        else:
-            meta['has_skill_md'] = False
-        result.append(meta)
-    return result
-
-
 def get_skill_content(name: str) -> str | None:
     """Read SKILL.md content (minus frontmatter) for LLM reference."""
     _path = _skills_path / name / 'SKILL.md'
@@ -109,12 +88,6 @@ def get_skill_content(name: str) -> str | None:
         text = re.sub(r'^---.*?---\s*', '', text, flags=re.DOTALL)
         return text.strip()
     return None
-
-
-def get_skill_md_path(name: str) -> str | None:
-    """Get the SKILL.md file path for a skill."""
-    _path = _skills_path / name / 'SKILL.md'
-    return str(_path) if _path.exists() else None
 
 
 _skills_path = Path(__file__).parent
@@ -164,3 +137,37 @@ for _entry in sorted(os.listdir(_skills_path)):
             )
         except Exception:
             pass
+
+
+# ── Resource discovery (scripts/ references/ assets/) ────────
+
+@dataclass
+class SkillResources:
+    """Bundled resources for a skill (skill-creator standard)."""
+    scripts_dir: str | None = None
+    references_dir: str | None = None
+    assets_dir: str | None = None
+
+
+def get_skill_resources(name: str) -> SkillResources:
+    _dir = _skills_path / name
+    if not _dir.is_dir():
+        return SkillResources()
+    return SkillResources(
+        scripts_dir=str(_dir / 'scripts') if (_dir / 'scripts').is_dir() else None,
+        references_dir=str(_dir / 'references') if (_dir / 'references').is_dir() else None,
+        assets_dir=str(_dir / 'assets') if (_dir / 'assets').is_dir() else None,
+    )
+
+
+def list_skill_resources() -> list[dict]:
+    result = []
+    for name in SKILL_REGISTRY:
+        res = get_skill_resources(name)
+        result.append({
+            'name': name,
+            'has_scripts': res.scripts_dir is not None,
+            'has_references': res.references_dir is not None,
+            'has_assets': res.assets_dir is not None,
+        })
+    return result

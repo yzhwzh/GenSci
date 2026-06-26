@@ -101,6 +101,8 @@ export default function ExpressionChartContainer({
           <input type="text" value={geneSearchInput}
             onChange={(e) => { setGeneSearchInput(e.target.value); setShowSuggestions(false) }}
             onFocus={() => { if (geneSuggestions.length) setShowSuggestions(true) }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && geneSearchInput.trim()) { setSelectedGene(geneSearchInput.trim()); setGeneSearchInput(''); setShowSuggestions(false) } }}
+            onBlur={() => { if (geneSearchInput.trim()) { setSelectedGene(geneSearchInput.trim()); setGeneSearchInput('') } }}
             placeholder={selectedGene || 'Search gene...'}
             className="text-xs border border-gray-200 rounded px-2 py-0.5 bg-white text-gray-700 outline-none focus:border-blue-400 w-24" />
           {showSuggestions && geneSuggestions.length > 0 && (

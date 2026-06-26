@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Dynamic Prompt Assembler."""
+from __future__ import annotations
+from skills import get_skill_content
+
+STATIC_PROMPT = (
+    "You are a single-cell data analysis assistant connected to a live AnnData dataset. "
+    "TOOLS are available — call the appropriate tool IMMEDIATELY when the user asks a "
+    "data question. Do NOT ask for the file path (it is automatically provided). "
+    "Do NOT suggest writing Python code — use the registered tools.\n\n"
+    "NEVER call get_data_summary unless the user EXPLICITLY says 'summarize', "
+    "'overview', or 'what cell types are present'.\n\n"
+    "=== Available Tools ===\n"
+)
+
+
+def assemble_prompt(
+    query: str,
+    tool_results: list[dict] | None = None,
+    intent: str = 'unknown',
+    skills: list[dict] | None = None,
+) -> str:
+    """Assemble a dynamic system prompt."""
+    parts = [STATIC_PROMPT.strip()]
+
+    if skills:
+        for s in skills:
+            name = s.get('name', '')
+            desc = s.get('description', '')
+            doc = get_skill_content(name)
+            if doc:
+                lines = [l for l in doc.split('\n') if not l.startswith('# ') and l.strip()]
+                parts.append(f"\n=== {name} ===\n{desc}\n" + '\n'.join(lines[:30]))
+            else:
+                parts.append(f"\n=== {name} ===\n{desc}")
+    else:
+        parts.append("\nUse tools directly based on the user's request.")
+
+    intent_hints = {
+        'expression': (
+            "\n\nFor per-sample expression queries: "
+            "use get_gene_expression with group_by='sample_celltype' or "
+            "expression_plot with plot_type='boxplot', metric='expression_pct'."
+        ),
+        'summary': "\n\nThe user asked for a summary. Call get_data_summary.",
+        'marker': "\n\nFor marker queries, use find_marker_genes.",
+    }
+    if intent in intent_hints:
+        parts.append(intent_hints[intent])
+
+    if tool_results:
+        parts.append("\n\n=== Previous Tool Results ===")
+        for tr in tool_results[-3:]:
+            name = tr.get('name', '')
+            result = tr.get('result', {})
+            if isinstance(result, dict) and result.get('error'):
+                parts.append(f"\n{name}: Error - {result['error']}")
+            elif isinstance(result, dict) and result.get('skipped'):
+                continue
+            else:
+                parts.append(f"\n{name}: {_summarize(result)}")
+
+    parts.append(
+        "\n\nCall the tool, then explain results in plain language. "
+        "Speak Chinese or English."
+    )
+    return ''.join(parts)
+
+
+def _summarize(result: dict) -> str:
+    if not result:
+        return "Empty"
+    parts_list = []
+    for k, v in result.items():
+        if isinstance(v, str) and v.startswith('iVBOR'):
+            parts_list.append(f"{k}: [PNG]")
+        elif isinstance(v, list):
+            parts_list.append(f"{k}: [{len(v)} items]")
+        elif isinstance(v, dict):
+            parts_list.append(f"{k}: [{len(v)} fields]")
+        elif v is not None:
+            parts_list.append(f"{k}: {v}")
+    return '; '.join(parts_list[:5])

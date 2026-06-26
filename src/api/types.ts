@@ -226,6 +226,7 @@ export interface ChatMessage {
   content: string
   tool_calls?: ToolCall[]
   tool_call_id?: string
+  tool_results?: ToolResult[]
 }
 
 export interface ToolCall {

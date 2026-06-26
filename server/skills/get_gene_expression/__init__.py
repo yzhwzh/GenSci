@@ -10,12 +10,12 @@ from .._base import _read_adata, _img_to_base64, _ensure_log1p, _gpu_init, _init
 
 @register_skill(
     name='get_gene_expression',
-    description='Get expression of a gene. group_by can be CellType, Group, Sample, or any obs column. Use "both" for CellType+Group grouped bar. Use "sample" for per-sample boxplot. Add min_cells to filter small groups.',
+    description='Get expression stats + bar chart for one gene. group_by options: CellType (default), Group, Sample, "both" (CellType x-axis + Group hue aggregated bar), "sample_celltype" (per-sample boxplot: x=CellType, y=expression_pct, hue=Group, each dot=one sample). For per-sample boxplot with condition coloring, use group_by="sample_celltype". For aggregate grouped bar, use group_by="both".',
     params=[
         ParamDef(name='real_path', type='string', description='Path to the .h5ad file'),
         ParamDef(name='gene', type='string', description='Gene name'),
-        ParamDef(name='group_by', type='string', description='Grouping: CellType (default), Group, Sample, both, or any obs column', required=False),
-        ParamDef(name='min_cells', type='integer', description='Minimum cells per group to include (default: 0)', required=False),
+        ParamDef(name='group_by', type='string', description='Grouping: CellType (default), Group, Sample, both (CellType+Group bar), sample_celltype (per-sample per-cell-type boxplot+stripplot with Group hue), or any obs column name', required=False),
+        ParamDef(name='min_cells', type='integer', description='Minimum cells per group to include (default: 0, use 10 for cleaner data)', required=False),
     ],
 )
 def get_gene_expression(real_path: str, gene: str, group_by: str = 'CellType', min_cells: int = 0) -> dict:
@@ -122,7 +122,16 @@ def get_gene_expression(real_path: str, gene: str, group_by: str = 'CellType', m
         adata.file.close()
         return result
 
-    # Case 3: single grouping
+    # Case 3: per-sample per cell type → boxplot + stripplot (reuses analysis/plots.py)
+    if group_by == 'sample_celltype':
+        import sys as _sys, os as _os
+        _sys.path.insert(0, _os.path.join(_os.path.dirname(__file__), '..', '..'))
+        from analysis.plots import _generate_plot as _gp
+        adata.file.close()
+        return _gp(real_path, gene, condition_col='Group', metric='expression_pct',
+                   plot_type='boxplot', min_cells=min_cells)
+
+    # Case 4: single grouping
     col = group_by if group_by in ['CellType', 'Group'] and group_by in adata.obs.columns else ('CellType' if has_ct else ('Group' if has_grp else None))
     if not col:
         result.update({'global_mean': float(np.mean(expr)), 'global_pct': float(np.mean(expr > 0) * 100)})

@@ -15,8 +15,14 @@ for d in ['Mouse', 'Monkey']:
         DATA_DIRS.append(p)
 
 # ─── Server ───────────────────────────────────────────────────
-HOST = '0.0.0.0'
+HOST = '127.0.0.1'  # bind to localhost; use reverse proxy for external
 API_PORT = int(sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == '--port' else 6000)
+
+# ─── CORS allowed origins ────────────────────────────────────
+ALLOWED_ORIGINS = [
+    'http://127.0.0.1:5173', 'http://127.0.0.1:5174',
+    'http://localhost:5173',  'http://localhost:5174',
+]
 
 # ─── Scanning ─────────────────────────────────────────────────
 SCAN_INTERVAL = 30  # seconds

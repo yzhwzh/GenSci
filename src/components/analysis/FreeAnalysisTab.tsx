@@ -4,7 +4,7 @@ import LLMConfigPanel from './LLMConfigPanel'
 import ChatPanel from './ChatPanel'
 import SkillCards from './SkillCards'
 import DragHandle from './DragHandle'
-import { sendChatMessage } from '../../api/analysis'
+import { sendChatMessageStreaming } from '../../api/analysis'
 import type { ChatMessage, LLMConfig, ToolResult } from '../../api/types'
 
 const DEFAULT_CONFIG: LLMConfig = {
@@ -29,7 +29,6 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [toolResults, setToolResults] = useState<ToolResult[]>([])
   const [skillsH, setSkillsH] = useState(280)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -48,17 +47,39 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
     setLoading(true)
     setError(null)
 
-    const controller = new AbortController()
-    abortRef.current = controller
+    // Add placeholder assistant message for streaming
+    setMessages(prev => [...prev, { role: 'assistant', content: '', tool_results: [] }])
+
+    const toolResults: ToolResult[] = []
 
     try {
-      const response = await sendChatMessage(updatedMessages, realPath, config)
-      if ('error' in response && response.error) {
-        setError(response.error)
-      } else {
-        setMessages(prev => [...prev, { role: 'assistant', content: response.content || '' }])
-        if (response.tool_results) setToolResults(response.tool_results)
-      }
+      await sendChatMessageStreaming(updatedMessages, realPath, config, (event, data) => {
+        if (event === 'message') {
+          const d = data as { content: string }
+          setMessages(prev => {
+            const next = [...prev]
+            const last = next[next.length - 1]
+            if (last && last.role === 'assistant') {
+              next[next.length - 1] = { ...last, content: last.content + d.content }
+            }
+            return next
+          })
+        } else if (event === 'tool_result') {
+          const d = data as ToolResult
+          toolResults.push(d)
+          setMessages(prev => {
+            const next = [...prev]
+            const last = next[next.length - 1]
+            if (last && last.role === 'assistant') {
+              next[next.length - 1] = { ...last, tool_results: [...toolResults] }
+            }
+            return next
+          })
+        } else if (event === 'error') {
+          const d = data as { error: string }
+          setError(d.error)
+        }
+      })
     } catch (err: unknown) {
       if (err instanceof Error && err.name !== 'AbortError') setError(err.message)
     } finally {
@@ -70,7 +91,7 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
   const handleStop = useCallback(() => { abortRef.current?.abort(); setLoading(false) }, [])
 
   const handleClear = useCallback(() => {
-    setMessages([]); setToolResults([]); setError(null)
+    setMessages([]); setError(null)
   }, [])
 
   const handleInputSend = () => {
@@ -88,7 +109,6 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
 
   return (
     <div className="h-full flex flex-col bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-      {/* Toolbar */}
       <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-100 shrink-0">
         <div className="flex items-center gap-2">
           <button onClick={() => setShowConfig(!showConfig)}
@@ -107,7 +127,6 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
         <div className="text-[10px] text-gray-400 font-mono">{config.model}</div>
       </div>
 
-      {/* Config Panel */}
       {showConfig && (
         <div className="shrink-0 border-b border-gray-100 px-3 py-2 bg-gray-50/50">
           <LLMConfigPanel config={config} onChange={saveConfig} />
@@ -118,33 +137,28 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
         <div className="flex-1 flex items-center justify-center text-sm text-gray-400">Select a dataset to begin analysis.</div>
       ) : (
         <div className="flex-1 min-h-0 flex flex-col">
-          {/* Skills — always visible, resizable */}
           <div className="overflow-y-auto shrink-0" style={{ height: hasChat ? skillsH : '100%' }}>
             <div className="px-3 py-3">
               <SkillCards onSelectExample={(ex) => { handleSend(ex); setInput('') }} />
             </div>
           </div>
 
-          {/* Drag handle — only when chat exists */}
           {hasChat && (
             <DragHandle onDrag={(d) => setSkillsH(prev => Math.max(120, Math.min(window.innerHeight * 0.7, prev + d)))} />
           )}
 
-          {/* Chat — only when there are messages */}
           {hasChat && (
             <div className="flex-1 min-h-0">
-              <ChatPanel messages={messages} loading={loading} error={error} toolResults={toolResults} />
+              <ChatPanel messages={messages} loading={loading} error={error} />
             </div>
           )}
         </div>
       )}
 
-      {/* Input bar */}
       <div className="shrink-0 border-t border-gray-200 bg-white px-3 py-2">
         <div className="flex items-end gap-2">
           <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown}
-            placeholder="Ask a question about your data..."
-            rows={1}
+            placeholder="Ask a question about your data..." rows={1}
             className="flex-1 text-xs border border-gray-200 rounded-lg px-3 py-2 outline-none focus:border-blue-400 resize-none placeholder:text-gray-300 max-h-20" />
           {loading ? (
             <button onClick={handleStop}

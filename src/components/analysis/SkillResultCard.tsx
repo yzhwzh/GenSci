@@ -1,7 +1,7 @@
 import ZoomableImage from './ZoomableImage'
 import type { ToolResult } from '../../api/types'
 
-export default function SkillResultCard({ result }: { result: ToolResult }) {
+export default function SkillResultCard({ result, showDownload }: { result: ToolResult; showDownload?: boolean }) {
   const data = result.result as Record<string, unknown> | undefined
   const error = result.error
 
@@ -18,22 +18,48 @@ export default function SkillResultCard({ result }: { result: ToolResult }) {
 
   return (
     <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-      <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 py-1.5 bg-gray-50 border-b border-gray-100">
-        {result.name}
+      <div className="flex items-center justify-between px-3 py-1.5 bg-gray-50 border-b border-gray-100">
+        <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{result.name}</span>
+        {showDownload && (
+          <DownloadButton data={data} name={result.name} />
+        )}
       </div>
       <div className="p-3 space-y-2 max-h-96 overflow-y-auto">
-        <DataView data={data} name={result.name} />
+        <DataView data={data} name={result.name} showDownload={showDownload} />
       </div>
     </div>
   )
 }
 
-function DataView({ data, name }: { data: Record<string, unknown>; name: string }) {
+function DownloadButton({ data, name }: { data: Record<string, unknown>; name: string }) {
+  const plotKey = Object.keys(data).find(k => typeof data[k] === 'string' && (data[k] as string).startsWith('iVBOR'))
+  if (!plotKey) return null
+  const base64 = data[plotKey] as string
+  return (
+    <a
+      href={`data:image/png;base64,${base64}`}
+      download={`${name}.png`}
+      className="text-[9px] text-blue-500 hover:text-blue-700 hover:underline flex items-center gap-1"
+      onClick={e => e.stopPropagation()}
+    >
+      ⬇ Download
+    </a>
+  )
+}
+
+function DataView({ data, name, showDownload }: { data: Record<string, unknown>; name: string; showDownload?: boolean }) {
   const plotKey = Object.keys(data).find(k => typeof data[k] === 'string' && (data[k] as string).startsWith('iVBOR'))
   if (plotKey) {
+    const base64 = data[plotKey] as string
     return (
       <div className="flex flex-col items-center">
-        <ZoomableImage src={`data:image/png;base64,${data[plotKey]}`} alt={name} className="max-w-full max-h-64 object-contain" />
+        <ZoomableImage src={`data:image/png;base64,${base64}`} alt={name} className="max-w-full max-h-64 object-contain" />
+        {showDownload && (
+          <a href={`data:image/png;base64,${base64}`} download={`${name}.png`}
+            className="text-[9px] text-blue-500 hover:text-blue-700 mt-1 flex items-center gap-1">
+            ⬇ Download PNG
+          </a>
+        )}
       </div>
     )
   }

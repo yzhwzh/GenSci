@@ -1,22 +1,11 @@
 #!/usr/bin/env python3
-"""LLM proxy for GenSci v3.
+"""LLM Proxy — thin wrapper around the Agent Engine.
 
-Forwards chat requests to OpenAI-compatible APIs (DeepSeek, OpenAI, etc.)
-with tool/function calling support. Handles the full tool-calling loop:
-  1. Send user message + tool definitions to LLM
-  2. If LLM calls a tool → execute skill on the .h5ad data
-  3. Send tool result back to LLM
-  4. Return final response (sync or streaming)
+Compatibility shim: maintains the same API contract as V3,
+but delegates all logic to the agent pipeline.
 """
-
 from __future__ import annotations
-
-import json
-import traceback
-from typing import Any
-
-from skills import get_skill, get_openai_tools
-
+from agent import process_chat as _agent_process_chat
 
 DEFAULT_BASE_URL = 'https://api.deepseek.com'
 DEFAULT_MODEL = 'deepseek-chat'
@@ -24,308 +13,115 @@ DEFAULT_TEMPERATURE = 0.7
 MAX_TOOL_ITERATIONS = 5
 
 
-def _call_llm_sync(
-    base_url: str,
-    model: str,
-    api_key: str,
-    messages: list[dict],
-    tools: list[dict] | None = None,
-    temperature: float = DEFAULT_TEMPERATURE,
-) -> dict:
-    """Synchronous call to an OpenAI-compatible chat API."""
-    from urllib.request import Request, urlopen
-    from urllib.error import URLError
-
-    url = f"{base_url.rstrip('/')}/chat/completions"
-    body = {
-        'model': model,
-        'messages': messages,
-        'temperature': temperature,
-    }
-    if tools:
-        body['tools'] = tools
-        body['tool_choice'] = 'auto'
-
-    req = Request(
-        url,
-        data=json.dumps(body).encode(),
-        headers={
-            'Content-Type': 'application/json',
-            'Authorization': f'Bearer {api_key}',
-        },
-        method='POST',
+def process_chat(messages, real_path, api_key, model=DEFAULT_MODEL,
+                 base_url=DEFAULT_BASE_URL, temperature=DEFAULT_TEMPERATURE):
+    """Process a chat request. Delegates to Agent Engine."""
+    return _agent_process_chat(
+        messages=messages, real_path=real_path, api_key=api_key,
+        model=model, base_url=base_url, temperature=temperature,
+        max_iterations=MAX_TOOL_ITERATIONS,
     )
-    try:
-        with urlopen(req, timeout=120) as resp:
-            return json.loads(resp.read())
-    except URLError as e:
-        error_body = e.read().decode() if hasattr(e, 'read') else str(e)
-        return {'error': f'LLM API error: {error_body}'}
-    except Exception as e:
-        return {'error': f'Request failed: {str(e)}'}
 
 
-def _extract_tool_calls(response: dict) -> list[dict]:
-    """Extract tool calls from an LLM response."""
-    choices = response.get('choices', [])
-    if not choices:
-        return []
-    msg = choices[0].get('message', {})
-    return msg.get('tool_calls', []) or []
+def process_chat_streaming(messages, real_path, api_key, model=DEFAULT_MODEL,
+                            base_url=DEFAULT_BASE_URL, temperature=DEFAULT_TEMPERATURE):
+    """Streaming chat with intent-based skill retrieval. (Inline implementation.)"""
+    import json, urllib.request, urllib.error
+    from skills import get_openai_tools, SKILL_REGISTRY, get_skill
+    from agent.intent import classify
+    from agent.retriever import SkillRetriever
+    from agent.prompt import assemble_prompt
 
+    user_msg = ''
+    for msg in reversed(messages):
+        if msg.get('role') == 'user':
+            user_msg = msg.get('content', ''); break
+    intent_result = classify(user_msg)
+    intent = intent_result['intent']
 
-def _execute_tool(tool_call: dict, real_path: str) -> dict:
-    """Execute a tool call using the skill registry."""
-    func_info = tool_call.get('function', {})
-    name = func_info.get('name', '')
-    try:
-        args = json.loads(func_info.get('arguments', '{}'))
-    except json.JSONDecodeError:
-        args = {}
+    retriever = SkillRetriever()
+    retriever.build_index(SKILL_REGISTRY)
+    relevant_skills = retriever.retrieve(user_msg, intent=intent, top_n=7)
+    system_prompt = assemble_prompt(user_msg, intent=intent, skills=relevant_skills)
 
-    skill = get_skill(name)
-    if not skill:
-        return {'name': name, 'error': f'Unknown skill: {name}', 'result': None}
+    all_tools = get_openai_tools()
+    retrieved_names = {s['name'] for s in relevant_skills}
+    tools = [t for t in all_tools if t['function']['name'] in retrieved_names]
 
-    # Always use the request's real_path — never trust LLM-hallucinated paths
-    if 'real_path' in {p.name for p in skill.params}:
-        args['real_path'] = real_path
-
-    try:
-        result = skill.func(**args)
-        return {'name': name, 'args': args, 'result': result, 'error': None}
-    except Exception as e:
-        traceback.print_exc()
-        return {'name': name, 'args': args, 'result': None, 'error': str(e)}
-
-
-def _inject_system_prompt(messages: list[dict]) -> list[dict]:
-    """Ensure messages start with a system prompt."""
-    system_prompt = (
-        "You are a single-cell data analysis assistant connected to a live AnnData dataset. "
-        "TOOLS are available — call the appropriate tool IMMEDIATELY when the user asks a "
-        "data question. Do NOT ask for the file path (it is automatically provided). "
-        "Do NOT suggest writing Python code — use the registered tools.\n\n"
-        "Available tools: get_data_summary, search_genes, get_gene_expression, "
-        "find_marker_genes, differential_expression, find_related_genes, "
-        "plus 16 more (trajectory, perturbation, enrichment, annotation, etc.).\n\n"
-        "Call the tool, then explain the numeric results in plain language. "
-        "Speak Chinese or English as preferred."
-    )
-    msgs = list(messages)
-    if not msgs or msgs[0].get('role') != 'system':
-        msgs.insert(0, {'role': 'system', 'content': system_prompt})
-    return msgs
-
-
-def process_chat(
-    messages: list[dict],
-    real_path: str,
-    api_key: str,
-    model: str = DEFAULT_MODEL,
-    base_url: str = DEFAULT_BASE_URL,
-    temperature: float = DEFAULT_TEMPERATURE,
-) -> dict:
-    """Process a chat request with tool calling (synchronous).
-
-    Returns final LLM response + tool results.
-    """
-    tools = get_openai_tools()
-    all_tool_results = []
-    working_messages = _inject_system_prompt(messages)
-
-    for iteration in range(MAX_TOOL_ITERATIONS):
-        response = _call_llm_sync(base_url, model, api_key, working_messages, tools, temperature)
-
-        if 'error' in response:
-            return {'error': response['error'], 'tool_results': all_tool_results}
-
-        choices = response.get('choices', [])
-        if not choices:
-            continue
-
-        choice = choices[0]
-        msg = choice.get('message', {})
-        content = msg.get('content', '')
-        tool_calls = msg.get('tool_calls', [])
-
-        assistant_msg = {'role': 'assistant', 'content': content}
-        if tool_calls:
-            assistant_msg['tool_calls'] = [
-                {
-                    'id': tc.get('id', f'call_{i}'),
-                    'type': 'function',
-                    'function': {
-                        'name': tc['function']['name'],
-                        'arguments': tc['function']['arguments'],
-                    },
-                }
-                for i, tc in enumerate(tool_calls)
-            ]
-        working_messages.append(assistant_msg)
-
-        if not tool_calls:
-            return {
-                'content': content or '',
-                'tool_results': all_tool_results,
-                'iterations': iteration + 1,
-            }
-
-        for tc in tool_calls:
-            tool_result = _execute_tool(tc, real_path)
-            all_tool_results.append(tool_result)
-            tool_call_id = tc.get('id', f'call_{len(all_tool_results)-1}')
-            result_content = json.dumps(tool_result.get('result', {}), ensure_ascii=False, default=str)
-            if tool_result.get('error'):
-                result_content = f'Error: {tool_result["error"]}'
-            working_messages.append({
-                'role': 'tool',
-                'tool_call_id': tool_call_id,
-                'content': result_content[:50000],
-            })
-
-    return {
-        'content': 'Analysis reached maximum iteration limit. Try a more specific question.',
-        'tool_results': all_tool_results,
-        'iterations': MAX_TOOL_ITERATIONS,
-    }
-
-
-def process_chat_streaming(
-    messages: list[dict],
-    real_path: str,
-    api_key: str,
-    model: str = DEFAULT_MODEL,
-    base_url: str = DEFAULT_BASE_URL,
-    temperature: float = DEFAULT_TEMPERATURE,
-):
-    """Generator that yields SSE events for streaming chat with tool calling."""
-    import urllib.request
-
-    tools = get_openai_tools()
-    working_messages = _inject_system_prompt(messages)
+    working_messages = list(messages)
+    if not working_messages or working_messages[0].get('role') != 'system':
+        working_messages.insert(0, {'role': 'system', 'content': system_prompt})
+    else:
+        working_messages[0] = {'role': 'system', 'content': system_prompt}
 
     for iteration in range(MAX_TOOL_ITERATIONS):
         url = f"{base_url.rstrip('/')}/chat/completions"
-        body = {
-            'model': model,
-            'messages': working_messages,
-            'temperature': temperature,
-            'stream': True,
-        }
+        body = {'model': model, 'messages': working_messages, 'temperature': temperature, 'stream': True}
         if tools:
-            body['tools'] = tools
-            body['tool_choice'] = 'auto'
+            body['tools'] = tools; body['tool_choice'] = 'auto'
 
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(body).encode(),
-            headers={
-                'Content-Type': 'application/json',
-                'Authorization': f'Bearer {api_key}',
-            },
-            method='POST',
-        )
+        req = urllib.request.Request(url, data=json.dumps(body).encode(),
+            headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'}, method='POST')
 
         collected_content = ''
-        collected_tool_calls: dict[int, dict] = {}
-
+        collected_tc: dict[int, dict] = {}
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
-                buffer = ''
+                buf = ''
                 while True:
-                    chunk = resp.read(1).decode()
-                    if not chunk:
-                        break
-                    buffer += chunk
-                    if buffer.endswith('\n\n'):
-                        for line in buffer.strip().split('\n'):
-                            if not line.startswith('data: '):
-                                continue
-                            data_str = line[6:]
-                            if data_str.strip() == '[DONE]':
-                                break
-                            try:
-                                data = json.loads(data_str)
-                            except json.JSONDecodeError:
-                                continue
+                    c = resp.read(1).decode()
+                    if not c: break
+                    buf += c
+                    if buf.endswith('\n\n'):
+                        for line in buf.strip().split('\n'):
+                            if not line.startswith('data: '): continue
+                            ds = line[6:]
+                            if ds.strip() == '[DONE]': break
+                            try: data = json.loads(ds)
+                            except: continue
                             delta = data.get('choices', [{}])[0].get('delta', {})
                             if delta.get('content'):
                                 collected_content += delta['content']
                                 yield {'event': 'message', 'data': json.dumps({'content': delta['content']})}
                             if delta.get('tool_calls'):
-                                for tc_delta in delta['tool_calls']:
-                                    idx = tc_delta.get('index', 0)
-                                    if idx not in collected_tool_calls:
-                                        collected_tool_calls[idx] = {
-                                            'id': tc_delta.get('id', ''),
-                                            'function': {'name': '', 'arguments': ''},
-                                        }
-                                    tc_entry = collected_tool_calls[idx]
-                                    if tc_delta.get('id'):
-                                        tc_entry['id'] = tc_delta['id']
-                                    if tc_delta.get('function', {}).get('name'):
-                                        tc_entry['function']['name'] += tc_delta['function']['name']
-                                    if tc_delta.get('function', {}).get('arguments'):
-                                        tc_entry['function']['arguments'] += tc_delta['function']['arguments']
-                        buffer = ''
+                                for td in delta['tool_calls']:
+                                    idx = td.get('index', 0)
+                                    if idx not in collected_tc:
+                                        collected_tc[idx] = {'id': '', 'function': {'name': '', 'arguments': ''}}
+                                    e = collected_tc[idx]
+                                    if td.get('id'): e['id'] = td['id']
+                                    if td.get('function', {}).get('name'): e['function']['name'] += td['function']['name']
+                                    if td.get('function', {}).get('arguments'): e['function']['arguments'] += td['function']['arguments']
+                        buf = ''
         except urllib.error.URLError as e:
-            error_body = e.read().decode() if hasattr(e, 'read') else str(e)
-            yield {'event': 'error', 'data': json.dumps({'error': f'LLM API error: {error_body}'})}
-            return
+            yield {'event': 'error', 'data': json.dumps({'error': f'LLM API error: {e.read().decode() if hasattr(e,"read") else e}'})}; return
         except Exception as e:
-            yield {'event': 'error', 'data': json.dumps({'error': f'Request failed: {str(e)}'})}
-            return
+            yield {'event': 'error', 'data': json.dumps({'error': f'Request failed: {e}'})}; return
 
         yield {'event': 'turn_complete', 'data': json.dumps({'content': collected_content})}
+        tcl = list(collected_tc.values())
+        if not tcl:
+            yield {'event': 'done', 'data': json.dumps({'final': True})}; return
 
-        tool_calls_list = list(collected_tool_calls.values())
-        if not tool_calls_list:
-            yield {'event': 'done', 'data': json.dumps({'final': True})}
-            return
+        working_messages.append({'role': 'assistant', 'content': collected_content,
+            'tool_calls': [{'id': t.get('id', f'c_{i}'), 'type': 'function',
+                'function': {'name': t['function'].get('name', ''), 'arguments': t['function'].get('arguments', '{}')}}
+                for i, t in enumerate(tcl)]})
 
-        assistant_msg = {'role': 'assistant', 'content': collected_content}
-        assistant_msg['tool_calls'] = [
-            {
-                'id': tc.get('id', f'call_{i}'),
-                'type': 'function',
-                'function': {
-                    'name': tc['function'].get('name', ''),
-                    'arguments': tc['function'].get('arguments', '{}'),
-                },
-            }
-            for i, tc in enumerate(tool_calls_list)
-        ]
-        working_messages.append(assistant_msg)
-
-        for i, tc in enumerate(tool_calls_list):
-            func_name = tc.get('function', {}).get('name', '')
-            yield {'event': 'tool_call', 'data': json.dumps({'name': func_name, 'args': tc.get('function', {}).get('arguments', '{}')})}
-            tool_call_for_exec = {
-                'id': tc.get('id', f'call_{i}'),
-                'type': 'function',
-                'function': {
-                    'name': func_name,
-                    'arguments': tc.get('function', {}).get('arguments', '{}'),
-                },
-            }
-            tool_result = _execute_tool(tool_call_for_exec, real_path)
-            yield {'event': 'tool_result', 'data': json.dumps({
-                'name': func_name,
-                'result': tool_result.get('result', {}),
-                'error': tool_result.get('error'),
-            }, default=str, ensure_ascii=False)}
-            tool_call_id = tc.get('id', f'call_{i}')
-            result_content = json.dumps(tool_result.get('result', {}), ensure_ascii=False, default=str)
-            if tool_result.get('error'):
-                result_content = f'Error: {tool_result["error"]}'
-            working_messages.append({
-                'role': 'tool',
-                'tool_call_id': tool_call_id,
-                'content': result_content[:50000],
-            })
-
-        collected_content = ''
-        collected_tool_calls = {}
+        for i, t in enumerate(tcl):
+            fn = t.get('function', {}).get('name', '')
+            yield {'event': 'tool_call', 'data': json.dumps({'name': fn, 'args': t.get('function', {}).get('arguments', '{}')})}
+            skill = get_skill(fn)
+            args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
+            if skill and 'real_path' in {p.name for p in skill.params}:
+                args['real_path'] = real_path
+            try:
+                result = skill.func(**args) if skill else None
+                yield {'event': 'tool_result', 'data': json.dumps({'name': fn, 'result': result, 'error': None}, default=str, ensure_ascii=False)}
+                rc = json.dumps(result, ensure_ascii=False, default=str)
+            except Exception as e:
+                yield {'event': 'tool_result', 'data': json.dumps({'name': fn, 'result': None, 'error': str(e)}, default=str, ensure_ascii=False)}
+                rc = f'Error: {e}'
+            working_messages.append({'role': 'tool', 'tool_call_id': t.get('id', f'c_{i}'), 'content': rc[:50000]})
 
     yield {'event': 'done', 'data': json.dumps({'final': True, 'warning': 'Max iterations reached'})}

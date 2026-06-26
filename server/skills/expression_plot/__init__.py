@@ -7,14 +7,14 @@ from .. import register_skill, ParamDef
 
 @register_skill(
     name='expression_plot',
-    description='Generate Per-Sample BoxPlot or Aggregate BarPlot (same as website tabs 2 & 3). Shows gene expression across cell types, grouped by condition. Use plot_type="boxplot" for per-sample boxplot+strip, "barplot" for aggregate bar chart.',
+    description='Per-sample boxplot or aggregate barplot of gene expression by cell type, colored by condition. BEST for "per sample per cell type grouped by Group": use plot_type="boxplot", metric="expression_pct", condition_col="Group" → each dot=one sample, x=CellType, hue=Group. Use plot_type="barplot" for aggregate bars (no per-sample dots). Boxplot shows individual sample distribution + scatter; barplot shows aggregated mean across all cells.',
     params=[
         ParamDef(name='real_path', type='string', description='Path to the .h5ad file'),
         ParamDef(name='gene', type='string', description='Gene name'),
-        ParamDef(name='plot_type', type='string', description='boxplot or barplot', enum=['boxplot', 'barplot'], required=False),
-        ParamDef(name='condition_col', type='string', description='Condition column (default: Group)', required=False),
-        ParamDef(name='metric', type='string', description='expression_pct or mean_expression', enum=['expression_pct', 'mean_expression'], required=False),
-        ParamDef(name='min_cells', type='integer', description='Min cells per combo (default: 10)', required=False),
+        ParamDef(name='plot_type', type='string', description='boxplot (per-sample boxplot+stripplot, each dot=one sample) or barplot (aggregate bar, all cells combined)', enum=['boxplot', 'barplot'], required=False),
+        ParamDef(name='condition_col', type='string', description='Condition/group column for hue coloring (default: Group)', required=False),
+        ParamDef(name='metric', type='string', description='expression_pct (expression percentage, default) or mean_expression', enum=['expression_pct', 'mean_expression'], required=False),
+        ParamDef(name='min_cells', type='integer', description='Min cells per (sample, cell_type) combine (default: 10)', required=False),
     ],
 )
 def expression_plot(real_path: str, gene: str, plot_type: str = 'boxplot',
