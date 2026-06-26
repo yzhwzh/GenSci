@@ -20,7 +20,7 @@ Generates the same plots as the website's BoxPlot (Tab 2) and AggregateBarPlot (
 | `plot_type` | No | `boxplot` / `barplot` | `boxplot` = per-sample+boxplot, `barplot` = aggregate bar (default: `boxplot`) |
 | `condition_col` | No | string | Column name for condition/group (default: `Group`) |
 | `metric` | No | `expression_pct` / `mean_expression` | What to plot on y-axis (default: `expression_pct`) |
-| `min_cells` | No | integer | Minimum cells per (sample, cell_type) pair (default: 10) |
+| `min_cells` | No | integer | Minimum cells per group. Groups below this are excluded to avoid unreliable ratios (default: 10). Lower = include more but less reliable. |
 
 ## plot_type modes
 

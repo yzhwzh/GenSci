@@ -15,10 +15,10 @@ from .._base import _read_adata, _img_to_base64, _init_publication_style
 
 @register_skill(
     name='expression_plot',
-    description='Gene expression visualization: boxplot (per-sample, per-cell-type), barplot (aggregate), '
-                'grouped_bar (CellType x Group bar), simple_bar (single grouping). '
-                'CRITICAL: "expression ratio", "expression percentage", "表达比例" → metric="expression_pct". '
-                'metric defaults to "expression_pct". Use condition_col for group hue.',
+    description='Gene expression visualization: boxplot (per-sample), barplot (aggregate), '
+                'grouped_bar (CellType x Group). '
+                'CRITICAL: "expression ratio", "expression percentage", "表达比例" → metric="expression_pct" (default). '
+                'Filters groups with <10 cells by default (min_cells) to avoid unreliable ratios.',
     params=[
         ParamDef(name='real_path', type='string', description='Path to the .h5ad file'),
         ParamDef(name='gene', type='string', description='Gene name (case-insensitive)'),
@@ -31,7 +31,7 @@ from .._base import _read_adata, _img_to_base64, _init_publication_style
                  description='expression_pct (expression %, default) or mean_expression',
                  enum=['expression_pct', 'mean_expression'], required=False),
         ParamDef(name='min_cells', type='integer',
-                 description='Min cells per (sample, cell_type) pair (default: 2)', required=False),
+                 description='Min cells per group. Groups with fewer cells are excluded to avoid unreliable ratios (default: 10). Lower = include more but less reliable.', required=False),
         ParamDef(name='group_by', type='string',
                  description='DEPRECATED: use plot_type instead. CellType, Group, Sample, both, sample_celltype',
                  required=False),
@@ -39,7 +39,7 @@ from .._base import _read_adata, _img_to_base64, _init_publication_style
 )
 def expression_plot(real_path: str, gene: str, plot_type: str = 'boxplot',
                     condition_col: str = 'Group', metric: str = 'expression_pct',
-                    min_cells: int = 2, group_by: str = '') -> dict:
+                    min_cells: int = 10, group_by: str = '') -> dict:
     """Unified gene expression plot. Handles group_by backward compat."""
     # ── Backward compat: map old group_by to new plot_type ──
     if group_by and not plot_type:
