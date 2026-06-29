@@ -74,7 +74,7 @@ export default function TissueAtlas() {
           <div className="relative w-[280px] shrink-0">
             <svg viewBox={
               species === 'Mouse' ? '0 0 85 160' :
-              species === 'Monkey' ? '0 0 600 1450' :
+              species === 'Monkey' ? '0 0 145 125' :
               '0 0 1000 1500'
             } className="w-full h-auto block">
               <image href={BASE_BG} x="0" y="0" width="100%" height="100%" opacity="0.4" preserveAspectRatio="xMinYMin meet" />
