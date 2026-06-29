@@ -9,15 +9,24 @@ interface TissueDiseaseMap {
   [tissue: string]: { name: string; count: number }[]
 }
 
-const SPECIES_BG: Record<string, string> = {
-  Human: '/shape-body.png',
-  Mouse: '/assets/mouse_female.svg',
-  Monkey: '/assets/monkey.svg',
-}
+// Body outlines embedded from EBI SVGs for coordinate alignment
+const MOUSE_OUTLINE = 'M 14.23559,156.43978 C 14.091693,156.05186 14.548878,155.4643 15.58594,154.7044 16.104368,154.32453 17.437759,153.44937 18.549492,152.75648 19.661249,152.0636 20.943574,151.45046 21.399206,151.39118 21.854857,151.3319 22.21181,151.44857 22.19245,151.65049 22.173086,151.8524 21.04794,152.20997 19.694942,152.44523 18.341952,152.6805 17.029639,152.94732 16.377777,153.13966 15.7259,153.33201 14.711142,154.36998 14.425334,154.92526 13.303336,157.08067 14.23559,156.43978 Z'
 
 function getOrganShapes(species: string) {
   if (species === 'Human') return ORGAN_SHAPES
   return SPECIES_ORGANS[species] || []
+}
+
+function getViewBox(species: string) {
+  if (species === 'Mouse') return '0 0 85 160'
+  if (species === 'Monkey') return '0 0 145 125'
+  return '0 0 1000 1500'
+}
+
+function getBodyOutline(species: string) {
+  if (species === 'Human') return ''
+  if (species === 'Mouse') return MOUSE_OUTLINE
+  return ''
 }
 
 export default function TissueAtlas() {
@@ -26,10 +35,6 @@ export default function TissueAtlas() {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
   const [tissueDiseases, setTissueDiseases] = useState<TissueDiseaseMap>({})
   const [species, setSpecies] = useState('Human')
-
-  const SPECIES_LIST = ['Human', 'Mouse', 'Monkey']
-  const organShapes = getOrganShapes(species)
-  const BASE_BG = SPECIES_BG[species]
 
   useEffect(() => {
     const loadData = () => {
@@ -50,6 +55,8 @@ export default function TissueAtlas() {
     return () => clearInterval(i)
   }, [])
 
+  const organShapes = getOrganShapes(species)
+  const bodyOutline = getBodyOutline(species)
   const hovered = hoveredSlug ? organShapes.find(o => o.slug === hoveredSlug) : null
   const liveDiseases = hoveredSlug ? (tissueDiseases[hoveredSlug] ?? []) : []
 
@@ -72,12 +79,14 @@ export default function TissueAtlas() {
           setMousePos({ x: e.clientX - r.left, y: e.clientY - r.top })
         }}>
           <div className="relative w-[280px] shrink-0">
-            <svg viewBox={
-              species === 'Mouse' ? '0 0 85 160' :
-              species === 'Monkey' ? '0 0 145 125' :
-              '0 0 1000 1500'
-            } className="w-full h-auto block">
-              <image href={BASE_BG} x="0" y="0" width="100%" height="100%" opacity="0.4" preserveAspectRatio="xMinYMin meet" />
+            <svg viewBox={getViewBox(species)} className="w-full h-auto block">
+              {species === 'Human' ? (
+                <>
+                  <image href="/shape-body.png" x="0" y="0" width="100%" height="100%" opacity="0.4" preserveAspectRatio="xMinYMin meet" />
+                </>
+              ) : (
+                <path d={bodyOutline} fill="rgba(200,200,210,0.2)" stroke="rgba(59, 68, 172, 0.15)" strokeWidth="1" />
+              )}
               {organShapes.map(organ => {
                 const isHovered = hoveredSlug === organ.slug
                 return (
