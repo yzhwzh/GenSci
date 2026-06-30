@@ -20,18 +20,29 @@ from .._base import _read_adata, _img_to_base64, _ensure_log1p, _gpu_init, _init
         ParamDef(name='celltype', type='string', description='Optional: restrict to a specific cell type', required=False),
     ],
 )
+def _match_name(name: str, candidates: list[str]) -> str | None:
+    nl = name.lower()
+    for c in candidates:
+        cl = str(c).lower()
+        if cl == nl or cl.startswith(nl) or nl.startswith(cl):
+            return str(c)
+    return None
+
 def differential_expression(real_path: str, condition: str, ctrl_group: str, test_group: str, method: str = 'wilcoxon', celltype: str | None = None) -> dict:
     import omicverse as ov
     adata = _read_adata(real_path)
     if condition not in adata.obs.columns:
         adata.file.close()
-        return {'error': f'Condition column "{condition}" not found'}
-    if ctrl_group not in adata.obs[condition].unique():
+        return {'error': f'Column "{condition}" not found. Available: {list(adata.obs.columns[:20])}'}
+    available = [str(x) for x in adata.obs[condition].unique()]
+    ctrl_group = _match_name(ctrl_group, available) or ctrl_group
+    test_group = _match_name(test_group, available) or test_group
+    if ctrl_group not in available:
         adata.file.close()
-        return {'error': f'Control group "{ctrl_group}" not found in {condition}'}
-    if test_group not in adata.obs[condition].unique():
+        return {'error': f'Group "{ctrl_group}" not found. Available: {available}'}
+    if test_group not in available:
         adata.file.close()
-        return {'error': f'Test group "{test_group}" not found in {condition}'}
+        return {'error': f'Group "{test_group}" not found. Available: {available}'}
 
     _ensure_log1p(adata)
     deg = ov.single.DEG(adata, condition=condition, ctrl_group=ctrl_group, test_group=test_group, method=method)
