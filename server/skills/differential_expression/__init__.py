@@ -42,10 +42,12 @@ def differential_expression(real_path: str, condition: str, ctrl_group: str, tes
     test_group = _match_name(test_group, available) or test_group
     if ctrl_group not in available:
         adata.file.close()
-        return {'error': f'Group "{ctrl_group}" not found. Available: {available}'}
+        return {'status': 'need_input', 'message': f'Available groups: {available}. Which two would you like to compare?',
+                'available_groups': available, 'condition_col': condition}
     if test_group not in available:
         adata.file.close()
-        return {'error': f'Group "{test_group}" not found. Available: {available}'}
+        return {'status': 'need_input', 'message': f'Available groups: {available}. Which two would you like to compare?',
+                'available_groups': available, 'condition_col': condition}
     _ensure_log1p(adata)
     deg = ov.single.DEG(adata, condition=condition, ctrl_group=ctrl_group, test_group=test_group, method=method)
     if celltype and 'CellType' in adata.obs.columns:

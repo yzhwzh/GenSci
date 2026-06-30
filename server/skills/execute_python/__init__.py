@@ -11,10 +11,10 @@ CONDA_PYTHON = '/data/yuanwuzhou/Software/Anaconda/envs/OmicVerse/bin/python3'
     description='Run Python analysis code in the OmicVerse environment. '
                 'Use for complex multi-step analysis not covered by single tools '
                 '(trajectory, enrichment, perturbation, GRN, etc.). '
-                'The code has real_path variable. Print output as JSON.',
+                'The code has _rp (file path) and adata (loaded AnnData). Print JSON output.',
     params=[
         ParamDef(name='code', type='string',
-                 description='Python code to run. real_path is available. Print JSON output.'),
+                 description='Python code. _rp = .h5ad path, adata = pre-loaded AnnData. Print JSON.'),
     ],
 )
 def execute_python(code: str, real_path: str = '') -> dict:
@@ -22,7 +22,8 @@ def execute_python(code: str, real_path: str = '') -> dict:
     indented = '\n'.join('    ' + line for line in code.split('\n'))
     wrapped = (
         "import sys, json, numpy as np, pandas as pd, anndata\n"
-        f"real_path = '{rp}'\n"
+        f"_rp = '{rp}'\n"
+        "adata = anndata.read_h5ad(_rp, backed='r') if _rp else None\n"
         "try:\n" + indented + "\n"
         "except Exception as e:\n"
         "    import traceback; print(json.dumps({'error': str(e), 'tb': traceback.format_exc()}))\n"
