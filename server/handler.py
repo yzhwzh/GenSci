@@ -14,7 +14,7 @@ DATA_DIRS = None
 
 # ─── Rate limiting ──────────────────────────────────────────
 _RATE_WINDOW = 60
-_RATE_MAX = 30
+_RATE_MAX = 100
 _rates: dict[str, list[float]] = defaultdict(list)
 
 def _rate_allowed(ip: str) -> bool:

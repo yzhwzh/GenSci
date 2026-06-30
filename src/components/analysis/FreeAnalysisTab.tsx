@@ -77,7 +77,7 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
           })
         } else if (event === 'error') {
           const d = data as { error: string }
-          setError(d.error)
+          setError(d.error || 'An error occurred')
         }
       })
     } catch (err: unknown) {
