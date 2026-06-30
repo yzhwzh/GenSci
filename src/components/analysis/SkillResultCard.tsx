@@ -101,11 +101,15 @@ function DataView({ data, name, showDownload }: { data: Record<string, unknown>;
 function MarkersTable({ data }: { data: Record<string, unknown> }) {
   const names = data.names as Record<string, string[]> | undefined
   const scores = data.scores as Record<string, number[]> | undefined
-  const group = data.group as string[] | undefined
+  const rawGroup = data.group
 
   if (!names) return <pre className="text-[10px] text-gray-600">{JSON.stringify(data, null, 2)}</pre>
 
-  const groups = group || Object.keys(names)
+  const groups: string[] = Array.isArray(rawGroup)
+    ? rawGroup
+    : rawGroup && typeof rawGroup === 'object'
+      ? Object.values(rawGroup as Record<string, string>)
+      : Object.keys(names)
   return (
     <table className="w-full text-[10px]">
       <thead>
