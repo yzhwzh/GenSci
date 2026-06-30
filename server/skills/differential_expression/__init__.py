@@ -8,18 +8,7 @@ import pandas as pd
 from .. import register_skill, ParamDef
 from .._base import _read_adata, _img_to_base64, _ensure_log1p, _gpu_init, _init_publication_style
 
-@register_skill(
-    name='differential_expression',
-    description='Perform differential expression analysis between two groups (e.g. Disease vs Control) using Wilcoxon or t-test.',
-    params=[
-        ParamDef(name='real_path', type='string', description='Path to the .h5ad file'),
-        ParamDef(name='condition', type='string', description='Column in obs that defines the condition (e.g. Group)'),
-        ParamDef(name='ctrl_group', type='string', description='Control group name'),
-        ParamDef(name='test_group', type='string', description='Test group name'),
-        ParamDef(name='method', type='string', description='Statistical method', enum=['wilcoxon', 't-test'], required=False),
-        ParamDef(name='celltype', type='string', description='Optional: restrict to a specific cell type', required=False),
-    ],
-)
+
 def _match_name(name: str, candidates: list[str]) -> str | None:
     nl = name.lower()
     for c in candidates:
@@ -28,7 +17,21 @@ def _match_name(name: str, candidates: list[str]) -> str | None:
             return str(c)
     return None
 
-def differential_expression(real_path: str, condition: str, ctrl_group: str, test_group: str, method: str = 'wilcoxon', celltype: str | None = None) -> dict:
+
+@register_skill(
+    name='differential_expression',
+    description='DEG between two groups (e.g. Disease vs Control) using Wilcoxon. Shows available groups if not found.',
+    params=[
+        ParamDef(name='real_path', type='string', description='Path to the .h5ad file'),
+        ParamDef(name='condition', type='string', description='Column in obs (e.g. Group)'),
+        ParamDef(name='ctrl_group', type='string', description='Control group name'),
+        ParamDef(name='test_group', type='string', description='Test group name'),
+        ParamDef(name='method', type='string', description='wilcoxon or t-test', enum=['wilcoxon', 't-test'], required=False),
+        ParamDef(name='celltype', type='string', description='Restrict to cell type', required=False),
+    ],
+)
+def differential_expression(real_path: str, condition: str, ctrl_group: str, test_group: str,
+                            method: str = 'wilcoxon', celltype: str | None = None) -> dict:
     import omicverse as ov
     adata = _read_adata(real_path)
     if condition not in adata.obs.columns:
@@ -43,28 +46,18 @@ def differential_expression(real_path: str, condition: str, ctrl_group: str, tes
     if test_group not in available:
         adata.file.close()
         return {'error': f'Group "{test_group}" not found. Available: {available}'}
-
     _ensure_log1p(adata)
     deg = ov.single.DEG(adata, condition=condition, ctrl_group=ctrl_group, test_group=test_group, method=method)
-
     if celltype and 'CellType' in adata.obs.columns:
         deg.run(celltype_key='CellType', celltype_group=[celltype])
     else:
         deg.run(celltype_key='CellType' if 'CellType' in adata.obs.columns else None, celltype_group=None)
-
-    result = {
-        'condition': condition,
-        'ctrl_group': ctrl_group,
-        'test_group': test_group,
-        'method': method,
-        'celltype': celltype if celltype and 'CellType' in adata.obs.columns else 'all',
-        'degs': [],
-    }
+    result = {'condition': condition, 'ctrl_group': ctrl_group, 'test_group': test_group,
+              'method': method, 'celltype': celltype or 'all', 'degs': []}
     if hasattr(deg, 'result') and deg.result is not None:
         df = deg.result
-        if hasattr(df, 'to_dict'):
-            records = df.head(50).to_dict('records') if hasattr(df, 'head') else []
-            for r in records:
+        if hasattr(df, 'head'):
+            for r in df.head(50).to_dict('records'):
                 result['degs'].append({
                     'gene': str(r.get('gene', r.get('index', ''))),
                     'log2fc': float(r.get('log2fc', r.get('log2FoldChange', 0))),
@@ -73,6 +66,3 @@ def differential_expression(real_path: str, condition: str, ctrl_group: str, tes
                 })
     adata.file.close()
     return result
-
-
-# ── Skill 6: find_related_genes ──────────────────────────────────
