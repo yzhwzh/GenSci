@@ -99,17 +99,28 @@ function DataView({ data, name, showDownload }: { data: Record<string, unknown>;
 }
 
 function MarkersTable({ data }: { data: Record<string, unknown> }) {
-  const names = data.names as Record<string, string[]> | undefined
-  const scores = data.scores as Record<string, number[]> | undefined
-  const rawGroup = data.group
+  const names = data.names as Record<string, string> | undefined
+  const scores = data.scores as Record<string, number> | undefined
+  const rawGroup = data.group as Record<string, string> | string[] | undefined
 
-  if (!names) return <pre className="text-[10px] text-gray-600">{JSON.stringify(data, null, 2)}</pre>
+  if (!names || !rawGroup) return <pre className="text-[10px] text-gray-600">{JSON.stringify(data, null, 2)}</pre>
 
-  const groups: string[] = Array.isArray(rawGroup)
-    ? rawGroup
-    : rawGroup && typeof rawGroup === 'object'
-      ? Object.values(rawGroup as Record<string, string>)
-      : Object.keys(names)
+  // OV format: names={'0':'SCARA5', '1':'SFRP2'}, group={'0':'ATI','1':'ATI'}
+  const groupArr: string[] = Array.isArray(rawGroup) ? rawGroup : Object.values(rawGroup)
+  const uniqueGroups = [...new Set(groupArr)]
+
+  // Build {cellType: [{gene, score}]}
+  const byGroup: Record<string, { gene: string; score: number | null }[]> = {}
+  const keys = Object.keys(names)
+  for (let i = 0; i < keys.length; i++) {
+    const ct = groupArr[i] || 'Unknown'
+    if (!byGroup[ct]) byGroup[ct] = []
+    byGroup[ct].push({
+      gene: names[keys[i]] || '',
+      score: scores ? (scores[keys[i]] ?? null) : null,
+    })
+  }
+
   return (
     <table className="w-full text-[10px]">
       <thead>
@@ -120,14 +131,13 @@ function MarkersTable({ data }: { data: Record<string, unknown> }) {
         </tr>
       </thead>
       <tbody>
-        {groups.slice(0, 10).map((g, gi) => {
-          const geneNames = names[g] || []
-          const geneScores = scores?.[g] || []
+        {uniqueGroups.slice(0, 10).map((g) => {
+          const items = byGroup[g] || []
           return (
             <tr key={g} className="border-b border-gray-50 hover:bg-gray-50">
               <td className="px-1 py-0.5 font-medium text-gray-700">{g}</td>
-              <td className="px-1 py-0.5 text-gray-600">{geneNames.slice(0, 5).join(', ')}</td>
-              <td className="px-1 py-0.5 text-right text-gray-500 font-mono">{geneScores[0]?.toFixed(3) ?? '-'}</td>
+              <td className="px-1 py-0.5 text-gray-600">{items.slice(0, 5).map(i => i.gene).join(', ')}</td>
+              <td className="px-1 py-0.5 text-right text-gray-500 font-mono">{items[0]?.score?.toFixed(3) ?? '-'}</td>
             </tr>
           )
         })}
