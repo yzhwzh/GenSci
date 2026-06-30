@@ -14,11 +14,24 @@ STATIC_PROMPT = (
 )
 
 
+def _format_memory(memory: list[dict]) -> str:
+    if not memory: return ''
+    parts = ["\n\n=== Previous Session Context ==="]
+    for m in memory[-3:]:
+        items = []
+        if m.get('gene'): items.append(f"gene: {m['gene']}")
+        if m.get('celltype'): items.append(f"cell_type: {m['celltype']}")
+        if m.get('intent'): items.append(f"analysis: {m['intent']}")
+        if items: parts.append('  ' + ' | '.join(items))
+    return '\n'.join(parts)
+
+
 def assemble_prompt(
     query: str,
     tool_results: list[dict] | None = None,
     intent: str = 'unknown',
     skills: list[dict] | None = None,
+    memory: list[dict] | None = None,
 ) -> str:
     """Assemble a dynamic system prompt."""
     parts = [STATIC_PROMPT.strip()]
@@ -49,6 +62,10 @@ def assemble_prompt(
     }
     if intent in intent_hints:
         parts.append(intent_hints[intent])
+
+    # Inject past memory
+    if memory:
+        parts.append(_format_memory(memory))
 
     if tool_results:
         parts.append("\n\n=== Previous Tool Results ===")

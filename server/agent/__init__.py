@@ -9,6 +9,7 @@ import traceback
 from .intent import classify
 from .retriever import SkillRetriever
 from .prompt import assemble_prompt
+from .memory import AgentMemory
 from skills import get_skill, get_openai_tools, SKILL_REGISTRY
 
 # Global retriever (built once)
@@ -32,10 +33,12 @@ def process_chat(
     temperature: float = 0.7,
     max_iterations: int = 5,
 ) -> dict:
-    """Process a chat request with the full agent pipeline.
+    """Process a chat request with the full agent pipeline + memory."""
+    # 0. Memory setup (use real_path as session_id)
+    memory = AgentMemory()
+    session_id = real_path if real_path else 'default'
+    past_facts = memory.recall(session_id, max_results=5)
 
-    Returns {'content': str, 'tool_results': list, 'iterations': int, 'intent': str}
-    """
     # 1. Get the user's latest message
     user_msg = ''
     for msg in reversed(messages):
@@ -52,8 +55,8 @@ def process_chat(
     retriever = _ensure_retriever()
     relevant_skills = retriever.retrieve(user_msg, intent=intent, top_n=7)
 
-    # 4. Build dynamic prompt
-    system_prompt = assemble_prompt(user_msg, intent=intent, skills=relevant_skills)
+    # 4. Build dynamic prompt (with memory)
+    system_prompt = assemble_prompt(user_msg, intent=intent, skills=relevant_skills, memory=past_facts)
 
     # 5. Prepare working messages
     working_messages = list(messages)
@@ -101,6 +104,8 @@ def process_chat(
         working_messages.append(assistant_msg)
 
         if not tool_calls:
+            # Store conversation facts
+            memory.extract_and_store(session_id, working_messages)
             return {
                 'content': content or '',
                 'tool_results': all_tool_results,
@@ -135,6 +140,7 @@ def process_chat(
                 'content': result_content[:50000],
             })
 
+    memory.extract_and_store(session_id, working_messages)
     return {
         'content': 'Analysis reached maximum iteration limit.',
         'tool_results': all_tool_results,
