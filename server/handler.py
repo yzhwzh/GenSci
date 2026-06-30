@@ -1,20 +1,31 @@
 #!/usr/bin/env python3
 """HTTP request handler for the GenSci API."""
 
-import json
-import sys
+import json, sys, time
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
-
-import mimetypes
-import os
+from collections import defaultdict
+import mimetypes, os
 from pathlib import Path
 import numpy as np
-
 from routes import ROUTES
 
-# ─── Constants (matching original) ──────────────────────────
-DATA_DIRS = None  # Will be imported from routes at use
+DATA_DIRS = None
+
+# ─── Rate limiting ──────────────────────────────────────────
+_RATE_WINDOW = 60
+_RATE_MAX = 30
+_rates: dict[str, list[float]] = defaultdict(list)
+
+def _rate_allowed(ip: str) -> bool:
+    now = time.time()
+    w = _rates[ip]
+    while w and w[0] < now - _RATE_WINDOW:
+        w.pop(0)
+    if len(w) >= _RATE_MAX:
+        return False
+    w.append(now)
+    return True
 
 
 class _NumpyEncoder(json.JSONEncoder):
@@ -83,16 +94,31 @@ class APIHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _log_request(self, status: int):
+        ip = self.client_address[0]
+        path = self.path
+        print(f'[GenSci] {ip} {self.command} {path} -> {status}', file=sys.stderr)
+
     def do_GET(self):
+        client_ip = self.client_address[0]
+        if not _rate_allowed(client_ip):
+            self._json({'error': 'Rate limit exceeded'}, 429)
+            self._log_request(429)
+            return
         parsed = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(parsed.query).items()}
         handler = ROUTES.get(('GET', parsed.path))
         if handler:
+            self._log_request(200)
             return handler(self, q)
-        # Fallback: serve static frontend
         self._serve_static(parsed.path)
 
     def do_POST(self):
+        client_ip = self.client_address[0]
+        if not _rate_allowed(client_ip):
+            self._json({'error': 'Rate limit exceeded'}, 429)
+            self._log_request(429)
+            return
         parsed = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(parsed.query).items()}
         length = int(self.headers.get('Content-Length', 0))
@@ -100,14 +126,13 @@ class APIHandler(BaseHTTPRequestHandler):
         try:
             data = json.loads(raw) if raw else {}
         except json.JSONDecodeError:
+            self._log_request(400)
             return self._json({'error': 'Invalid JSON'}, 400)
 
         handler = ROUTES.get(('POST', parsed.path))
         if handler:
-            # Pass JSON body for chat endpoints, query params for others
             is_json_body = parsed.path.startswith('/api/llm/') or parsed.path == '/api/milestone'
+            self._log_request(200)
             return handler(self, data if is_json_body else q)
+        self._log_request(404)
         self._json({'error': 'Not found'}, 404)
-
-    def log_message(self, format, *args):
-        pass  # quiet

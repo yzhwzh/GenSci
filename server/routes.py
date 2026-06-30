@@ -331,11 +331,14 @@ def handle_skills_list(handler, q):
 
 
 def handle_skill_content(handler, q):
-    """GET /api/skills/content?name=xxx — get SKILL.md content for a skill."""
     name = q.get('name', '')
     if not name:
-        handler._send_error('name parameter required')
-        return
+        handler._send_error('name parameter required'); return
+    if '/' in name or '\\' in name or '..' in name:
+        handler._send_error('Invalid skill name', 400); return
+    from skills import SKILL_REGISTRY
+    if name not in SKILL_REGISTRY:
+        handler._send_error('Skill not found', 404); return
     content = get_skill_content(name)
     if content is None:
         handler._send_error('Skill not found or has no SKILL.md')
@@ -399,12 +402,14 @@ def handle_llm_chat_stream(handler, data):
         for event in process_chat_streaming(messages, real_path, api_key, model, base_url, temperature):
             ev_name = event.get('event', '')
             ev_data = event.get('data', '')
-            handler.wfile.write(f"event: {ev_name}\ndata: {ev_data}\n\n".encode())
-            handler.wfile.flush()
+            try:
+                handler.wfile.write(f"event: {ev_name}\ndata: {ev_data}\n\n".encode())
+                handler.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                break  # client disconnected
     except Exception as e:
         try:
-            handler.wfile.write(f"event: error\ndata: {json.dumps({'error': str(e)})}\n\n".encode())
-            handler.wfile.flush()
+            handler.wfile.write(f"event: error\ndata: {json.dumps({'error': str(e)[:200]})}\n\n".encode())
         except Exception:
             pass
 
