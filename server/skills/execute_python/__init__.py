@@ -17,11 +17,12 @@ CONDA_PYTHON = '/data/yuanwuzhou/Software/Anaconda/envs/OmicVerse/bin/python3'
                  description='Python code to run. real_path is available. Print JSON output.'),
     ],
 )
-def execute_python(code: str) -> dict:
+def execute_python(code: str, real_path: str = '') -> dict:
+    rp = real_path or ''
     indented = '\n'.join('    ' + line for line in code.split('\n'))
     wrapped = (
         "import sys, json, numpy as np, pandas as pd, anndata\n"
-        f"real_path = ''\n"
+        f"real_path = '{rp}'\n"
         "try:\n" + indented + "\n"
         "except Exception as e:\n"
         "    import traceback; print(json.dumps({'error': str(e), 'tb': traceback.format_exc()}))\n"
