@@ -49,11 +49,16 @@ def differential_expression(real_path: str, condition: str, ctrl_group: str, tes
         return {'status': 'need_input', 'message': f'Available groups: {available}. Which two would you like to compare?',
                 'available_groups': available, 'condition_col': condition}
     _ensure_log1p(adata)
+    import concurrent.futures
     deg = ov.single.DEG(adata, condition=condition, ctrl_group=ctrl_group, test_group=test_group, method=method)
-    if celltype and 'CellType' in adata.obs.columns:
-        deg.run(celltype_key='CellType', celltype_group=[celltype])
-    else:
-        deg.run(celltype_key='CellType' if 'CellType' in adata.obs.columns else None, celltype_group=None)
+    with concurrent.futures.ThreadPoolExecutor() as ex:
+        fut = ex.submit(deg.run, celltype_key='CellType' if 'CellType' in adata.obs.columns else None,
+                        celltype_group=[celltype] if celltype and 'CellType' in adata.obs.columns else None)
+        try:
+            fut.result(timeout=120)
+        except concurrent.futures.TimeoutError:
+            adata.file.close()
+            return {'error': 'DEG analysis timed out (>120s). Try a smaller dataset or fewer cells.'}
     result = {'condition': condition, 'ctrl_group': ctrl_group, 'test_group': test_group,
               'method': method, 'celltype': celltype or 'all', 'degs': []}
     if hasattr(deg, 'result') and deg.result is not None:
