@@ -51,12 +51,10 @@ def differential_expression(real_path: str, condition: str, ctrl_group: str, tes
     _ensure_log1p(adata)
     # Run DEG. Only specify celltype if user explicitly provided one.
     deg = ov.single.DEG(adata, condition=condition, ctrl_group=ctrl_group, test_group=test_group, method=method)
-    kwargs = {}
-    if celltype and 'CellType' in adata.obs.columns:
-        kwargs = {'celltype_key': 'CellType', 'celltype_group': [celltype]}
     import concurrent.futures
     with concurrent.futures.ThreadPoolExecutor() as ex:
-        fut = ex.submit(deg.run, **kwargs)
+        fut = ex.submit(deg.run, celltype_key=None if not celltype else 'CellType',
+                        celltype_group=[celltype] if celltype and 'CellType' in adata.obs.columns else None)
         try:
             fut.result(timeout=120)
         except concurrent.futures.TimeoutError:
