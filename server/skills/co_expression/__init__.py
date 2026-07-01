@@ -59,9 +59,10 @@ def _upset(sets: dict, total: int) -> bytes:
     params=[
         ParamDef(name='real_path', type='string', description='Path to .h5ad file'),
         ParamDef(name='genes', type='string', description='Comma-separated genes (e.g. EGFR,PD1,PSMA)'),
+        ParamDef(name='celltype', type='string', description='Cell type to subset (e.g. T Cell). Leave empty for all cells.', required=False),
     ],
 )
-def co_expression(real_path: str, genes: str) -> dict:
+def co_expression(real_path: str, genes: str, celltype: str = '') -> dict:
     gene_list = [g.strip() for g in genes.split(',') if g.strip()]
     if len(gene_list) < 2: return {'error': 'Need ≥2 genes'}
 
@@ -71,7 +72,13 @@ def co_expression(real_path: str, genes: str) -> dict:
     if not valid: return {'error': f'No genes found: {errors}'}
 
     adata = _read_adata(real_path)
-    X = adata.X; var_names = list(adata.var_names)
+    # Filter by cell type if specified
+    if celltype and 'CellType' in adata.obs.columns:
+        mask = adata.obs['CellType'].astype(str).str.contains(celltype, case=False, na=False)
+        if mask.any():
+            adata = adata[mask].copy()
+    X = adata.X if hasattr(adata, 'X') else adata.X
+    var_names = list(adata.var_names)
     sets = {}
     for g in valid:
         if g not in var_names: continue
