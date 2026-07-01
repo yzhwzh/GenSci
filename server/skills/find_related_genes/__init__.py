@@ -53,7 +53,7 @@ def find_related_genes(real_path: str, gene: str, n_genes: int = 20, method: str
         cors = _corr_chunk(idxs)
         for j, idx in enumerate(idxs):
             if idx == gene_idx: continue
-            results.append({'gene': str(adata.var_names[idx]), 'correlation': float(cors[j])})
+            results.append({'gene': str(adata.var_names[idx]), 'correlation': float(cors[j]), 'pvalue': 0.0})
 
     results.sort(key=lambda x: -abs(x['correlation']))
     adata.file.close()

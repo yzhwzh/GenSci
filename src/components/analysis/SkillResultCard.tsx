@@ -196,13 +196,13 @@ function RelatedGenesTable({ genes }: { genes: Array<Record<string, unknown>> })
       <tbody>
         {genes.slice(0, 20).map((g) => {
           const corr = g.correlation as number
-          const pval = g.pvalue as number
+          const pval = (g.pvalue as number) ?? 1
           const strong = Math.abs(corr) > 0.3
           return (
             <tr key={g.gene as string} className={`border-b border-gray-50 hover:bg-gray-50 ${strong ? 'bg-blue-50/50' : ''}`}>
               <td className="px-1 py-0.5 font-medium text-gray-700">{g.gene as string}</td>
               <td className={`px-1 py-0.5 text-right font-mono ${strong ? 'text-blue-600 font-semibold' : 'text-gray-500'}`}>
-                {corr.toFixed(4)}
+                {corr?.toFixed(4) ?? '-'}
               </td>
               <td className="px-1 py-0.5 text-right font-mono text-gray-500">{pval < 0.001 ? '<0.001' : pval.toFixed(4)}</td>
             </tr>
