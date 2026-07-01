@@ -198,6 +198,61 @@ export async function sendChatMessageStreaming(
   }
 }
 
+export async function sendLiteratureMessageStreaming(
+  messages: ChatMessage[],
+  config: LLMConfig,
+  context: string,
+  onEvent: (event: string, data: unknown) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await fetch('/api/llm/literature/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal,
+    body: JSON.stringify({
+      messages,
+      api_key: config.apiKey,
+      model: config.model,
+      base_url: config.baseUrl,
+      temperature: config.temperature,
+      context,
+    }),
+  })
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    throw new Error(body.error || `HTTP ${response.status}`)
+  }
+
+  const reader = response.body?.getReader()
+  if (!reader) throw new Error('No response body')
+
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n\n')
+    buffer = lines.pop() || ''
+
+    for (const block of lines) {
+      const eventMatch = block.match(/^event: (.+)$/m)
+      const dataMatch = block.match(/^data: (.+)$/m)
+      if (eventMatch && dataMatch) {
+        try {
+          const data = JSON.parse(dataMatch[1])
+          onEvent(eventMatch[1], data)
+        } catch {
+          // skip parse errors
+        }
+      }
+    }
+  }
+}
+
 export async function fetchUmapRatioPlots(
   realPath: string,
   groupVar = 'Group',

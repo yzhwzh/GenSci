@@ -1,0 +1,260 @@
+import { useState, useCallback, useRef } from 'react'
+import { BookOpen, Settings2, Trash2, Send, StopCircle, Search, FileText, Network, BarChart3, Lightbulb, ExternalLink } from 'lucide-react'
+import LLMConfigPanel from './LLMConfigPanel'
+import ChatPanel from './ChatPanel'
+import DragHandle from './DragHandle'
+import { sendLiteratureMessageStreaming } from '../../api/analysis'
+import type { ChatMessage, LLMConfig, ToolResult } from '../../api/types'
+
+const DEFAULT_CONFIG: LLMConfig = {
+  model: 'deepseek-chat',
+  apiKey: '',
+  baseUrl: 'https://api.deepseek.com',
+  temperature: 0.7,
+}
+
+function loadConfig(): LLMConfig {
+  try {
+    const saved = localStorage.getItem('gensci_lit_config')
+    if (saved) return { ...DEFAULT_CONFIG, ...JSON.parse(saved) }
+  } catch { /* ignore */ }
+  return DEFAULT_CONFIG
+}
+
+const EXAMPLE_PROMPTS = [
+  'What research has been done on this tissue/disease?',
+  'Find publicly available single-cell datasets for this disease',
+  'Compare the key findings from recent studies',
+  'Which datasets are NOT on our platform? I want to request new data',
+  'Give me a comprehensive literature review with comparative conclusions',
+]
+
+const FEATURES = [
+  { icon: Search, text: 'Search PubMed, Crossref, arXiv simultaneously' },
+  { icon: FileText, text: 'Find downloadable datasets (GEO, ArrayExpress)' },
+  { icon: Network, text: 'Identify research gaps & data not on GenSci' },
+  { icon: BarChart3, text: 'Generate comparative reviews & conclusions' },
+  { icon: Lightbulb, text: 'Request new data: chenyunqin01@genscigroup.com' },
+]
+
+export default function LiteratureTab({ context }: { context: string }) {
+  const [config, setConfig] = useState<LLMConfig>(loadConfig)
+  const [showConfig, setShowConfig] = useState(false)
+  const [input, setInput] = useState('')
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [skillsH, setSkillsH] = useState(280)
+  const abortRef = useRef<AbortController | null>(null)
+
+  const saveConfig = useCallback((c: LLMConfig) => {
+    setConfig(c)
+    try { localStorage.setItem('gensci_lit_config', JSON.stringify(c)) } catch { /* ignore */ }
+  }, [])
+
+  const handleSend = useCallback(async (text: string) => {
+    if (loading) return
+    if (!config.apiKey) { setError('Please configure your API key in LLM Settings.'); return }
+
+    const userMsg: ChatMessage = { role: 'user', content: text }
+    const updatedMessages = [...messages, userMsg]
+    setMessages(updatedMessages)
+    setLoading(true)
+    setError(null)
+
+    // Add placeholder assistant message for streaming
+    setMessages(prev => [...prev, { role: 'assistant', content: '', tool_results: [] }])
+
+    const toolResults: ToolResult[] = []
+    const abortController = new AbortController()
+    abortRef.current = abortController
+
+    try {
+      await sendLiteratureMessageStreaming(updatedMessages, config, context, (event, data) => {
+        if (event === 'message') {
+          const d = data as { content: string }
+          setMessages(prev => {
+            const next = [...prev]
+            const last = next[next.length - 1]
+            if (last && last.role === 'assistant') {
+              next[next.length - 1] = { ...last, content: last.content + d.content }
+            }
+            return next
+          })
+        } else if (event === 'tool_result') {
+          const d = data as ToolResult
+          toolResults.push(d)
+          setMessages(prev => {
+            const next = [...prev]
+            const last = next[next.length - 1]
+            if (last && last.role === 'assistant') {
+              next[next.length - 1] = { ...last, tool_results: [...toolResults] }
+            }
+            return next
+          })
+        } else if (event === 'error') {
+          const d = data as { error: string }
+          setError(d.error || 'An error occurred')
+        }
+      }, abortController.signal)
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name !== 'AbortError') setError(err.message)
+    } finally {
+      setLoading(false)
+      abortRef.current = null
+    }
+  }, [context, config, messages, loading])
+
+  const handleStop = useCallback(() => { abortRef.current?.abort(); setLoading(false) }, [])
+
+  const handleClear = useCallback(() => {
+    setMessages([]); setError(null)
+  }, [])
+
+  const handleInputSend = () => {
+    const msg = input.trim()
+    if (!msg || loading) return
+    handleSend(msg)
+    setInput('')
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleInputSend() }
+  }
+
+  const hasChat = messages.length > 0
+  const cardH = hasChat ? skillsH : '100%'
+
+  return (
+    <div className="h-full flex flex-col bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      {/* Top bar */}
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-100 shrink-0">
+        <div className="flex items-center gap-2">
+          <button onClick={() => setShowConfig(!showConfig)}
+            className={`flex items-center gap-1 text-[10px] px-2 py-1 rounded transition-colors ${
+              showConfig ? 'bg-emerald-50 text-emerald-600' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'
+            }`}>
+            <Settings2 className="w-3 h-3" />{showConfig ? 'Hide Config' : 'LLM Settings'}
+          </button>
+          {hasChat && (
+            <button onClick={handleClear}
+              className="flex items-center gap-1 text-[10px] text-gray-400 hover:text-red-500 px-2 py-1 rounded hover:bg-gray-50 transition-colors">
+              <Trash2 className="w-3 h-3" />Clear
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <BookOpen className="w-3 h-3 text-emerald-500" />
+          <span className="text-[10px] text-emerald-600 font-medium">Tissue Workspace</span>
+          <span className="text-[9px] text-gray-400 font-mono">{config.model}</span>
+        </div>
+      </div>
+
+      {/* Config panel */}
+      {showConfig && (
+        <div className="shrink-0 border-b border-gray-100 px-3 py-2 bg-gray-50/50">
+          <LLMConfigPanel config={config} onChange={saveConfig} />
+        </div>
+      )}
+
+      {/* Content area */}
+      <div className="flex-1 min-h-0 flex flex-col">
+        {/* Card area — always visible */}
+        <div className="overflow-y-auto shrink-0" style={{ height: typeof cardH === 'number' ? cardH : cardH }}>
+          <div className="px-3 py-3 space-y-3">
+            {/* Context badge */}
+            <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 rounded-lg border border-emerald-200">
+              <BookOpen className="w-4 h-4 text-emerald-500 shrink-0" />
+              <span className="text-[11px] text-emerald-700 font-medium">Current context: {context}</span>
+            </div>
+
+            {/* Main card */}
+            <div className="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-100 to-teal-100 flex items-center justify-center ring-1 ring-emerald-200">
+                  <BookOpen className="w-4 h-4 text-emerald-600" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-gray-800">Tissue Workspace</h2>
+                  <p className="text-[9px] text-gray-400 font-mono">light-literature-search · multi-source</p>
+                </div>
+              </div>
+              <p className="text-[11px] text-gray-600 leading-relaxed mb-3">
+                Search biomedical literature across multiple databases (PubMed/Crossref/arXiv),
+                discover downloadable datasets, and get comprehensive research summaries.
+              </p>
+
+              {/* Feature list */}
+              <div className="space-y-1.5 mb-3">
+                {FEATURES.map((f, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <div className="w-5 h-5 rounded bg-white/80 flex items-center justify-center shrink-0">
+                      <f.icon className="w-3 h-3 text-emerald-500" />
+                    </div>
+                    <span className="text-[10px] text-gray-600">{f.text}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Example prompts */}
+              <div>
+                <div className="text-[9px] text-emerald-500 font-medium mb-1.5">Example prompts</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {EXAMPLE_PROMPTS.map((ex, i) => (
+                    <button key={i} onClick={() => handleSend(ex)}
+                      className="text-[10px] bg-white text-gray-500 hover:text-emerald-600 hover:border-emerald-300 border border-gray-200 px-2 py-1 rounded-lg transition-colors">
+                      💡 {ex}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Data request info */}
+            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+              <div className="flex items-center gap-2 mb-1">
+                <ExternalLink className="w-3.5 h-3.5 text-amber-500" />
+                <span className="text-[11px] font-semibold text-amber-700">Need data not on GenSci?</span>
+              </div>
+              <p className="text-[10px] text-amber-600 leading-relaxed">
+                If you find publicly available datasets that are not yet on our platform,
+                email us at <strong className="text-amber-800">chenyunqin01@genscigroup.com</strong> or <strong className="text-amber-800">yuanwuzhou@genscigroup.com</strong> with the details.
+                Our team will process, clean, and upload the data for analysis.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Drag handle — only when chat exists */}
+        {hasChat && (
+          <DragHandle onDrag={(d) => setSkillsH(prev => Math.max(160, Math.min(window.innerHeight * 0.6, prev + d)))} />
+        )}
+
+        {/* Chat area — always there, shows empty state or conversation */}
+        <div className={hasChat ? 'flex-1 min-h-0' : 'hidden'}>
+          <ChatPanel messages={messages} loading={loading} error={error} />
+        </div>
+      </div>
+
+      {/* Input bar */}
+      <div className="shrink-0 border-t border-gray-200 bg-white px-3 py-2">
+        <div className="flex items-end gap-2">
+          <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown}
+            placeholder="Search literature or ask about research..." rows={1}
+            className="flex-1 text-xs border border-gray-200 rounded-lg px-3 py-2 outline-none focus:border-emerald-400 resize-none placeholder:text-gray-300 max-h-20" />
+          {loading ? (
+            <button onClick={handleStop}
+              className="flex items-center gap-1 text-[10px] bg-red-50 text-red-500 px-2.5 py-2 rounded-lg hover:bg-red-100 transition-colors shrink-0">
+              <StopCircle className="w-3.5 h-3.5" /> Stop
+            </button>
+          ) : (
+            <button onClick={handleInputSend} disabled={!input.trim()}
+              className="flex items-center gap-1 text-[10px] bg-emerald-500 text-white px-2.5 py-2 rounded-lg hover:bg-emerald-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors shrink-0">
+              <Send className="w-3.5 h-3.5" /> Send
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

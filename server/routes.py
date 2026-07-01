@@ -19,7 +19,7 @@ from analysis.stats import _get_per_sample_table, _get_per_sample_mutest, _get_a
 from analysis.plots import _generate_plot, _generate_cell_ratio_plot, _generate_umap_ratio_plots
 from analysis.utils import CATEGORICAL_PALETTE_MAP
 from search import _get_genes
-from llm_proxy import process_chat, process_chat_streaming
+from llm_proxy import process_chat, process_chat_streaming, process_literature_chat_streaming
 from skills import list_skills, get_skill_content
 
 
@@ -414,6 +414,58 @@ def handle_llm_chat_stream(handler, data):
             pass
 
 
+def handle_llm_literature_stream(handler, data):
+    """POST /api/llm/literature/stream — literature research chat with streaming SSE.
+
+    Unlike the general LLM chat, literature mode:
+    - Only exposes web_search + gene_info tools
+    - Uses a specialized system prompt focused on literature research
+    - Does NOT require real_path (literature search is dataset-independent)
+    - Connects to the memory system
+    """
+    messages = data.get('messages', [])
+    api_key = data.get('api_key', '')
+    model = data.get('model', 'deepseek-chat')
+    base_url = data.get('base_url', 'https://api.deepseek.com')
+    temperature = float(data.get('temperature', 0.7))
+    context = data.get('context', '')  # tissue/disease context from the page
+
+    if not messages:
+        handler._send_error('messages required')
+        return
+    if not api_key:
+        handler._send_error('api_key required')
+        return
+
+    # Send SSE headers
+    handler.send_response(200)
+    handler.send_header('Content-Type', 'text/event-stream')
+    handler.send_header('Cache-Control', 'no-cache')
+    handler.send_header('Connection', 'close')
+    origin = handler.headers.get('Origin', '')
+    allowed = getattr(handler, '_allowed_origins', [])
+    handler.send_header('Access-Control-Allow-Origin', origin if origin in allowed else '')
+    handler.end_headers()
+
+    try:
+        for event in process_literature_chat_streaming(
+            messages, api_key, context=context,
+            model=model, base_url=base_url, temperature=temperature,
+        ):
+            ev_name = event.get('event', '')
+            ev_data = event.get('data', '')
+            try:
+                handler.wfile.write(f"event: {ev_name}\ndata: {ev_data}\n\n".encode())
+                handler.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                break
+    except Exception as e:
+        try:
+            handler.wfile.write(f"event: error\ndata: {json.dumps({'error': str(e)[:200]})}\n\n".encode())
+        except Exception:
+            pass
+
+
 # ─── Route table ──────────────────────────────────────────────
 ROUTES = {
     ('GET', '/api/datasets'): handle_datasets,
@@ -435,5 +487,6 @@ ROUTES = {
     ('GET', '/api/skills/content'): handle_skill_content,
     ('POST', '/api/llm/chat'): handle_llm_chat,
     ('POST', '/api/llm/chat/stream'): handle_llm_chat_stream,
+    ('POST', '/api/llm/literature/stream'): handle_llm_literature_stream,
     ('POST', '/api/milestone'): handle_milestone,
 }

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Download, ExternalLink, HardDrive, Loader2, XCircle } from 'lucide-react'
+import { ArrowLeft, Download, ExternalLink, HardDrive, Loader2, XCircle, BookOpen } from 'lucide-react'
 import { fetchDatasets } from '../api/datasets'
 import { ORGANS } from '../data/mockData'
 import { useTableFilter } from '../hooks/useTableFilter'
 import FilterDropdown from '../components/FilterDropdown'
+import { LiteratureTab } from '../components/analysis'
 import type { DatasetInfo } from '../api/types'
 
 const FILTERABLE_COLS: { key: string; label: string }[] = [
@@ -18,6 +19,7 @@ export default function TissuePage() {
   const navigate = useNavigate()
   const [rows, setRows] = useState<DatasetInfo[]>([])
   const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState<'datasets' | 'literature'>('datasets')
   const {
     filteredRows, getUniqueValues, toggleFilter, clearFilter, clearAllFilters, isFilterActive, filters,
   } = useTableFilter(rows as unknown as Record<string, unknown>[])
@@ -76,9 +78,9 @@ export default function TissuePage() {
   }, [slug, loading, rows])
 
   return (
-    <div className="min-h-screen bg-gray-50/50">
+    <div className="h-screen flex flex-col bg-gray-50/50">
       {/* Top bar */}
-      <div className="bg-white border-b border-gray-200">
+      <div className="bg-white border-b border-gray-200 shrink-0">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <button
             onClick={() => navigate('/')}
@@ -103,8 +105,32 @@ export default function TissuePage() {
         </div>
       </div>
 
-      {/* Content */}
-      <div className="max-w-7xl mx-auto px-6 py-6">
+      {/* Tab bar */}
+      <div className="border-b border-gray-200 bg-white">
+        <div className="max-w-7xl mx-auto px-6 flex gap-0">
+          <button onClick={() => setActiveTab('datasets')}
+            className={`flex items-center gap-1.5 text-[11px] font-medium px-4 py-2 border-b-2 transition-colors ${
+              activeTab === 'datasets' ? 'text-blue-600 border-blue-500' : 'text-gray-400 border-transparent hover:text-gray-600'
+            }`}>
+            <HardDrive className="w-3.5 h-3.5" />
+            Datasets
+          </button>
+          <button onClick={() => setActiveTab('literature')}
+            className={`flex items-center gap-1.5 text-[11px] font-medium px-4 py-2 border-b-2 transition-colors ${
+              activeTab === 'literature' ? 'text-emerald-600 border-emerald-500' : 'text-gray-400 border-transparent hover:text-gray-600'
+            }`}>
+            <BookOpen className="w-3.5 h-3.5" />
+            Tissue Workspace
+          </button>
+        </div>
+      </div>
+
+      {/* Content — both tabs always mounted, hidden via CSS to preserve state */}
+      <div className={`flex-1 min-h-0 px-6 py-4 max-w-7xl mx-auto w-full ${activeTab !== 'literature' ? 'hidden' : ''}`}>
+        <LiteratureTab context={`${tissueName} — ${[...new Set(rows.map(r => r.disease))].join(', ')}`} />
+      </div>
+
+      <div className={`max-w-7xl mx-auto px-6 py-6 overflow-y-auto ${activeTab !== 'datasets' ? 'hidden' : ''}`}>
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
             <h2 className="text-base font-semibold text-gray-900">
