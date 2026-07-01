@@ -26,11 +26,14 @@ from .._base import _read_adata
         ParamDef(name='method', type='string', description='pearson or spearman (for mode=find)', enum=['pearson', 'spearman'], required=False),
     ],
 )
-def find_related_genes(real_path: str, gene: str = '', genes: str = '', mode: str = 'find',
+def find_related_genes(real_path: str, gene: str = '', genes: str = '', mode: str = '',
                        celltype: str = '', n_genes: int = 20, method: str = 'pearson') -> dict:
-    if mode == 'coexpress':
-        return _coexpress(real_path, genes, celltype)
-    return _find(real_path, gene, celltype, n_genes, method)
+    # Auto-detect mode: multiple comma-separated genes → coexpress
+    if not mode and genes and ',' in genes:
+        mode = 'coexpress'
+    if mode == 'coexpress' or (not mode and ',' in (genes or '')):
+        return _coexpress(real_path, genes or gene, celltype)
+    return _find(real_path, gene or (genes.split(',')[0] if genes else ''), celltype, n_genes, method)
 
 
 # ── Mode: find (single gene correlation) ─────────────────────────
@@ -80,9 +83,15 @@ def _find(real_path, gene, celltype, n_genes, method):
 
 # ── Mode: coexpress (multi-gene Venn/UpSet) ──────────────────────
 
+# Manual alias overrides (MyGene.info sometimes matches wrong gene)
+GENE_ALIASES = {'PD1': 'PDCD1', 'PD-1': 'PDCD1', 'CD279': 'PDCD1'}
+
 def _validate(gene_list):
     results = {}
     for g in gene_list:
+        ug = g.upper()
+        if ug in GENE_ALIASES:
+            results[g] = {'input': g, 'symbol': GENE_ALIASES[ug], 'found': True}; continue
         url = f'https://mygene.info/v3/query?q={g}&fields=symbol&species=human'
         try:
             d = json.loads(urllib.request.urlopen(url, timeout=5).read())
