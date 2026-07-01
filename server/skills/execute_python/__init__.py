@@ -13,6 +13,7 @@ CONDA_PYTHON = '/data/yuanwuzhou/Software/Anaconda/envs/OmicVerse/bin/python3'
                 '(trajectory, enrichment, perturbation, GRN, etc.). '
                 'The code has _rp (file path) and adata (loaded AnnData). Print JSON output.',
     params=[
+        ParamDef(name='real_path', type='string', description='Path to .h5ad file (auto-injected)'),
         ParamDef(name='code', type='string',
                  description='Python code. _rp = .h5ad path, adata = pre-loaded AnnData. Print JSON.'),
     ],
