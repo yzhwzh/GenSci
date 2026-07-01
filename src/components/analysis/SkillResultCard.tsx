@@ -26,6 +26,12 @@ export default function SkillResultCard({ result, showDownload }: { result: Tool
       </div>
       <div className="p-3 space-y-2 max-h-96 overflow-y-auto">
         <DataView data={data} name={result.name} showDownload={showDownload} />
+        {data._generated_code && (
+          <details className="text-[10px]">
+            <summary className="cursor-pointer text-blue-500 hover:text-blue-700 font-medium">View generated code</summary>
+            <pre className="mt-1 bg-gray-50 border border-gray-200 rounded p-2 text-[9px] text-gray-600 overflow-x-auto whitespace-pre-wrap max-h-40 overflow-y-auto">{data._generated_code as string}</pre>
+          </details>
+        )}
       </div>
     </div>
   )

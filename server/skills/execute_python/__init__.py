@@ -34,10 +34,15 @@ def execute_python(code: str, real_path: str = '') -> dict:
                            capture_output=True, text=True, timeout=300,
                            env={**os.environ, 'HDF5_USE_FILE_LOCKING': 'FALSE'})
         out, err = r.stdout.strip(), r.stderr.strip()
+        result = {}
         if out:
-            try: return json.loads(out)
-            except: return {'output': out[:5000], 'stderr': err[:1000] if err else ''}
-        return {'error': err[:2000]} if err else {'output': 'No output'}
+            try: result = json.loads(out)
+            except: result = {'output': out[:5000], 'stderr': err[:1000] if err else ''}
+        elif err:
+            result = {'error': err[:2000]}
+        # Include the generated code for user review
+        result['_generated_code'] = code.strip()[:2000]
+        return result
     except subprocess.TimeoutExpired:
         return {'error': 'Timed out (>300s)'}
     except Exception as e:
