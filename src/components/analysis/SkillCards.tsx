@@ -23,7 +23,7 @@ const EXAMPLES: Record<string, string[]> = {
   multiomics_integration: ['SIMBA batch integration', 'Integrate multiple samples', 'Multi-omics data integration'],
   statistical_analysis: ['t-test between groups for nFeature_RNA', 'Mann-Whitney U test', 'Gene expression stats for ACE2'],
   foundation_model: ['Run Geneformer embeddings', 'scGPT cell embedding', 'UCE cross-species integration'],
-  execute_python: ['Run AUCell pathway scoring', 'PAGA trajectory analysis with palantir', 'SCENIC gene regulatory network'],
+  execute_python: ['Run AUCell pathway scoring', 'PAGA trajectory analysis', 'DEG between two groups', 'SCENIC gene regulatory network'],
   custom_visualization: ['UMAP colored by CellType', 'Violin plot of ACE2 by Group', 'Dotplot of marker genes'],
   export_tables: ['Export cell type counts', 'Export obs metadata', 'Export ACE2 expression values'],
   protein_interaction: ['STRING PPI for ACE2, TMPRSS2', 'Find interaction partners for VWF', 'PPI network of my DEG list'],
@@ -37,13 +37,13 @@ const ICON_MAP: Record<string, typeof Sparkles> = {
   trajectory_inference: ScatterChart, subcluster_annotation: Table2, perturbation_analysis: Activity,
   statistical_analysis: BarChart2, foundation_model: Sparkles, custom_visualization: BarChart3,
   export_tables: FileText, protein_interaction: Network, cell_fate_analysis: Activity,
-  multiomics_integration: Circle, single_annotation: BookOpen,
+  multiomics_integration: Circle, differential_expression: ArrowLeftRight, single_annotation: BookOpen,
 }
 
-// Example prompts for doc-only skills
 const SUGGESTIONS: Record<string, string[]> = {
-  single_annotation: ['Annotate cell types in my data', 'Find markers for each cluster', 'Transfer labels from reference'],
-  foundation_model: ['Generate scGPT embeddings', 'Run Geneformer cell embedding', 'UCE cross-species annotation'],
+  single_annotation: ['Annotate cell types', 'Find markers for each cluster', 'Transfer labels from reference'],
+  foundation_model: ['Generate scGPT embeddings', 'Run Geneformer', 'UCE cross-species annotation'],
+  differential_expression: ['DEG between two groups', 'Disease vs Control comparison', 'Find upregulated genes'],
 }
 
 export default function SkillCards({ onSelectExample }: { onSelectExample?: (text: string) => void }) {
