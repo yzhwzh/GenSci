@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Long-term Memory for GenSci Agent. SQLite-backed."""
+"""Working Memory — short-term conversation facts, SQLite-backed.
+
+Original AgentMemory class. Maintained for backward compatibility.
+Stores user intents, mentioned genes, cell types extracted from messages.
+"""
 from __future__ import annotations
 import json, sqlite3, threading
 from datetime import datetime
@@ -53,7 +57,7 @@ class AgentMemory:
         return results[:max_results]
 
     def extract_and_store(self, session_id: str, messages: list[dict]) -> None:
-        from .intent import classify, GENE_PATTERN, EXCLUDED_WORDS
+        from ..intent import classify, GENE_PATTERN, EXCLUDED_WORDS
         for msg in messages:
             if msg.get('role') != 'user': continue
             content = msg.get('content', '')

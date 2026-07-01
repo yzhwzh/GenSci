@@ -9,7 +9,7 @@ import traceback
 from .intent import classify
 from .retriever import SkillRetriever
 from .prompt import assemble_prompt
-from .memory import AgentMemory
+from .memory import LayeredMemory
 from skills import get_skill, get_openai_tools, SKILL_REGISTRY
 
 # Global retriever (built once)
@@ -34,17 +34,17 @@ def process_chat(
     max_iterations: int = 5,
 ) -> dict:
     """Process a chat request with the full agent pipeline + memory."""
-    # 0. Memory setup (use real_path as session_id)
-    memory = AgentMemory()
-    session_id = real_path if real_path else 'default'
-    past_facts = memory.recall(session_id, max_results=5)
-
-    # 1. Get the user's latest message
+    # 0. Get the user's latest message (for memory recall query)
     user_msg = ''
     for msg in reversed(messages):
         if msg.get('role') == 'user':
             user_msg = msg.get('content', '')
             break
+
+    # 1. Memory setup (use real_path as session_id)
+    memory = LayeredMemory()
+    session_id = real_path if real_path else 'default'
+    past_facts = memory.recall(session_id, max_results=5, query=user_msg)
 
     # 2. Classify intent
     intent_result = classify(user_msg)
@@ -130,6 +130,10 @@ def process_chat(
 
             tool_result = _execute_tool(tc, real_path)
             all_tool_results.append(tool_result)
+            # Zero-cost entity extraction from tool call
+            memory.record_tool_call(session_id, name,
+                                     tool_result.get('args', {}),
+                                     tool_result.get('result'))
             tc_id = tc.get('id', f'call_{len(all_tool_results)-1}')
             result_content = json.dumps(tool_result.get('result', {}), ensure_ascii=False, default=str)
             if tool_result.get('error'):

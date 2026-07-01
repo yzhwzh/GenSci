@@ -69,7 +69,7 @@ def process_chat_streaming(messages, real_path, api_key, model=DEFAULT_MODEL,
     from agent.intent import classify
     from agent.retriever import SkillRetriever
     from agent.prompt import assemble_prompt
-    from agent.memory import AgentMemory
+    from agent.memory import LayeredMemory
 
     user_msg = ''
     for msg in reversed(messages):
@@ -83,9 +83,9 @@ def process_chat_streaming(messages, real_path, api_key, model=DEFAULT_MODEL,
     relevant_skills = retriever.retrieve(user_msg, intent=intent, top_n=7)
 
     # Memory: recall past facts from this dataset session
-    memory = AgentMemory()
+    memory = LayeredMemory()
     session_id = real_path if real_path else 'default'
-    past_facts = memory.recall(session_id, max_results=5)
+    past_facts = memory.recall(session_id, max_results=5, query=user_msg)
 
     system_prompt = assemble_prompt(user_msg, intent=intent, skills=relevant_skills, memory=past_facts)
 
@@ -159,6 +159,7 @@ def process_chat_streaming(messages, real_path, api_key, model=DEFAULT_MODEL,
             fn = t.get('function', {}).get('name', '')
             yield {'event': 'tool_call', 'data': json.dumps({'name': fn, 'args': t.get('function', {}).get('arguments', '{}')})}
             skill = get_skill(fn)
+            result = None
             args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
             if skill and 'real_path' in {p.name for p in skill.params}:
                 args['real_path'] = real_path
@@ -169,6 +170,7 @@ def process_chat_streaming(messages, real_path, api_key, model=DEFAULT_MODEL,
             except Exception as e:
                 yield {'event': 'tool_result', 'data': json.dumps({'name': fn, 'result': None, 'error': str(e)}, default=str, ensure_ascii=False)}
                 rc = f'Error: {e}'
+            memory.record_tool_call(session_id, fn, args, result)
             working_messages.append({'role': 'tool', 'tool_call_id': t.get('id', f'c_{i}'), 'content': rc[:50000]})
 
     memory.extract_and_store(session_id, working_messages)
@@ -185,20 +187,25 @@ def process_literature_chat_streaming(messages, api_key, context='',
     """
     import json, urllib.request, urllib.error
     from skills import get_openai_tools, get_skill, SKILL_REGISTRY
-    from agent.memory import AgentMemory
+    from agent.memory import LayeredMemory
 
     # Build context-aware system prompt
     tissue_context = f'当前组织/疾病上下文: {context}\n\n' if context else ''
     system_prompt = LITERATURE_SYSTEM_PROMPT + '\n\n' + tissue_context
 
+    user_msg = ""
+    for msg in reversed(messages):
+        if msg.get("role") == "user":
+            user_msg = msg.get("content", ""); break
+
     # Memory: store facts about this literature session
-    memory = AgentMemory()
+    memory = LayeredMemory()
     session_id = 'literature-' + (context.replace(' ', '_')[:48] if context else 'default')
-    past_facts = memory.recall(session_id, max_results=5)
-    memory_context = ''
-    if past_facts:
-        memory_context = '## 历史对话中的关键信息\n' + '\n'.join(f'- {f}' for f in past_facts)
-        system_prompt += '\n\n' + memory_context
+    past_facts = memory.recall(session_id, max_results=5, query=user_msg)
+    memory_context = memory.format_for_prompt(past_facts)
+    if memory_context:
+        heading = '\n\n## 历史对话中的关键信息'
+        system_prompt += heading + memory_context
 
     # Only expose web_search tool
     all_tools = get_openai_tools()
@@ -272,6 +279,7 @@ def process_literature_chat_streaming(messages, api_key, context='',
             fn = t.get('function', {}).get('name', '')
             yield {'event': 'tool_call', 'data': json.dumps({'name': fn, 'args': t.get('function', {}).get('arguments', '{}')})}
             skill = get_skill(fn)
+            result = None
             try:
                 args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
                 result = skill.func(**args) if skill else None
@@ -282,6 +290,7 @@ def process_literature_chat_streaming(messages, api_key, context='',
                 rc = f'Error: {e}'
             working_messages.append({'role': 'tool', 'tool_call_id': t.get('id', f'c_{i}'), 'content': rc[:50000]})
 
+            memory.record_tool_call(session_id, fn, args, result)
     # Store conversation facts
     memory.extract_and_store(session_id, working_messages)
     yield {'event': 'done', 'data': json.dumps({'final': True, 'warning': 'Max iterations reached'})}
