@@ -10,6 +10,7 @@ const EXAMPLES: Record<string, string[]> = {
   find_marker_genes: ['Find markers for each cell type', 'Top markers for Epithelial cells', 'Find cell-type-specific markers using COSG'],
   differential_expression: ['DEG between two groups', 'Find upregulated genes in Disease vs Control', 'Differential expression analysis'],
   find_related_genes: ['Genes co-expressed with ACE2', 'Correlated with VWF', 'Find genes like CD79A'],
+  co_expression: ['Co-expression of EGFR, PD1, PSMA', 'Venn of ACE2, TMPRSS2', 'UpSet of 4+ genes'],
   gene_info: ['What does ACE2 do?', 'Function of TMPRSS2, VWF', 'Pathways for TP53'],
   aucell_pathway_scoring: ['Score apoptosis pathway activity', 'Compute AUCell for TNF signaling', 'Pathway activity of cell cycle genes'],
   cell_communication: ['Run cell communication analysis', 'Find ligand-receptor pairs', 'CellPhoneDB analysis'],
@@ -31,7 +32,7 @@ const EXAMPLES: Record<string, string[]> = {
 }
 
 const ICON_MAP: Record<string, typeof Sparkles> = {
-  get_data_summary: Search, expression_plot: BarChart3, gene_info: FileText, execute_python: Sparkles,
+  get_data_summary: Search, expression_plot: BarChart3, co_expression: Activity, gene_info: FileText, execute_python: Sparkles,
   find_marker_genes: Table2, differential_expression: ArrowLeftRight, find_related_genes: Network,
   aucell_pathway_scoring: Activity, cell_communication: Circle, pathway_enrichment: BarChart2,
   gene_regulatory_network: ScatterChart, gene_annotation: FileText, cell_type_proportions_dct: Box,
@@ -60,7 +61,7 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
   }, [])
 
   const CATEGORIES: Record<string, { label: string; icon: typeof Sparkles; color: string; skillNames: string[] }> = {
-    core: { label: 'Core Analysis', icon: Sparkles, color: 'blue', skillNames: ['get_data_summary', 'expression_plot', 'find_marker_genes', 'find_related_genes', 'gene_info'] },
+    core: { label: 'Core Analysis', icon: Sparkles, color: 'blue', skillNames: ['get_data_summary', 'expression_plot', 'find_marker_genes', 'find_related_genes', 'co_expression', 'gene_info'] },
     utility: { label: 'Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['statistical_analysis', 'export_tables'] },
     execute: { label: 'Code Execution', icon: Sparkles, color: 'green', skillNames: ['execute_python'] },
   }
