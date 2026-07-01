@@ -148,8 +148,9 @@ def _coexpress(real_path, genes, celltype):
         sets[g] = set(np.where(expr > 0)[0].tolist())
     adata.file.close()
     if len(sets) < 2: return {'error': 'Too few genes found'}
-
-    img = _venn(sets, adata.n_obs) if len(sets) <= 3 else _upset(sets, adata.n_obs)
+    # Use UpSet if user requested 4+ genes (even if some missing from data)
+    requested_n = len(gene_list)
+    img = _upset(sets, adata.n_obs) if requested_n >= 4 else _venn(sets, adata.n_obs)
     result = {'plot': base64.b64encode(img).decode(), 'mode': 'coexpress',
               'plot_type': 'venn' if len(sets) <= 3 else 'upset',
               'n_genes': len(sets), 'n_cells': adata.n_obs}
