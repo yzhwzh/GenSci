@@ -4,9 +4,10 @@ import json, omicverse as ov, anndata, numpy as np
 # _rp and adata are pre-loaded by execute_python
 # adata has obs columns: Group (ILD/HD/SRC/Other), CellType, etc.
 
-# Run DEG: ILD vs HD
+# Add _all column for global DEG
+adata.obs['_all'] = 'all'
 deg = ov.single.DEG(adata, condition='Group', ctrl_group='HD', test_group='ILD', method='wilcoxon')
-deg.run(celltype_key='_all')  # _all runs on all cells combined
+deg.run(celltype_key='_all')
 
 # Get results
 res = deg.get_results()

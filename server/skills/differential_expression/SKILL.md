@@ -16,7 +16,7 @@ DEG on large datasets (>50K cells) takes 1-5 minutes. Inform the user before run
 
 ```python
 import json, omicverse as ov
-# Adjust group names to your data (e.g. ILD/HD, Disease/Control)
+adata.obs['_all'] = 'all'  # required for global DEG
 deg = ov.single.DEG(adata, condition='Group',
                     ctrl_group='Control', test_group='Disease',
                     method='wilcoxon')

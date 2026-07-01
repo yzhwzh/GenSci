@@ -72,6 +72,20 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
 
   return (
     <div className="space-y-5">
+      {/* Reference skills first */}
+      {docOnly.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-2.5">
+            <BookOpen className="w-3.5 h-3.5 text-amber-500" />
+            <span className="text-[11px] font-semibold text-gray-600">Reference Skills</span>
+            <span className="text-[9px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{docOnly.length}</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {docOnly.map(s => <DocCard key={s.name} skill={s} onSelectExample={onSelectExample} />)}
+          </div>
+        </div>
+      )}
+
       {/* Categorized tool skills */}
       {Object.entries(CATEGORIES).map(([key, cat]) => {
         const catSkills = cat.skillNames.map(n => withTool.find(s => s.name === n)).filter(Boolean) as typeof withTool
@@ -89,18 +103,6 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
           </div>
         )
       })}
-
-      {/* Doc-only skills (from SKILL.md, no registered function) */}
-      {docOnly.length > 0 && (
-        <div>
-          <div className="flex items-center gap-2 mb-2.5">
-            <BookOpen className="w-3.5 h-3.5 text-amber-500" />
-            <span className="text-[11px] font-semibold text-gray-600">Reference Skills</span>
-            <span className="text-[9px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{docOnly.length}</span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            {docOnly.map(s => <DocCard key={s.name} skill={s} onSelectExample={onSelectExample} />)}
-          </div>
         </div>
       )}
     </div>
