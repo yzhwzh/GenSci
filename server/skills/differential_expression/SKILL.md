@@ -15,15 +15,18 @@ DEG on large datasets (>50K cells) takes 1-5 minutes. Inform the user before run
 `_rp` = file path, `adata` = pre-loaded AnnData:
 
 ```python
-import json, omicverse as ov
-adata.obs['_all'] = 'all'  # required for global DEG
-deg = ov.single.DEG(adata, condition='Group',
-                    ctrl_group='Control', test_group='Disease',
-                    method='wilcoxon')
-deg.run(celltype_key='_all')
-res = deg.get_results()
-top = res.head(20).to_dict('records')
-print(json.dumps({'n_deg': len(top), 'results': top}))
+import json, scanpy as sc, numpy as np
+# Fast DEG using scanpy's rank_genes_groups (t-test is faster than wilcoxon)
+sc.tl.rank_genes_groups(adata, groupby='Group', method='t-test',
+                        groups=['Disease'], reference='Control', n_genes=50)
+res = adata.uns['rank_genes_groups']
+genes = res['names']['Disease'][:20]
+scores = res['scores']['Disease'][:20]
+pvals_adj = res['pvals_adj']['Disease'][:20]
+logfc = res['logfoldchanges']['Disease'][:20]
+deg_list = [{'gene': genes[i], 'score': float(scores[i]),
+             'padj': float(pvals_adj[i]), 'log2FC': float(logfc[i])} for i in range(len(genes))]
+print(json.dumps({'n_deg': len(deg_list), 'results': deg_list}, ensure_ascii=False))
 ```
 
 ## Tutorial
