@@ -49,12 +49,16 @@ def differential_expression(real_path: str, condition: str, ctrl_group: str, tes
         return {'status': 'need_input', 'message': f'Available groups: {available}. Which two would you like to compare?',
                 'available_groups': available, 'condition_col': condition}
     _ensure_log1p(adata)
-    # Run DEG. Only specify celltype if user explicitly provided one.
     deg = ov.single.DEG(adata, condition=condition, ctrl_group=ctrl_group, test_group=test_group, method=method)
+    # OV requires celltype_key to be a valid column. Use _all to run on all cells.
+    has_ct = celltype and 'CellType' in adata.obs.columns
+    if not has_ct and '_all' not in adata.obs.columns:
+        adata.obs['_all'] = 'all'
     import concurrent.futures
     with concurrent.futures.ThreadPoolExecutor() as ex:
-        fut = ex.submit(deg.run, celltype_key=None if not celltype else 'CellType',
-                        celltype_group=[celltype] if celltype and 'CellType' in adata.obs.columns else None)
+        fut = ex.submit(deg.run,
+                        celltype_key='CellType' if has_ct else '_all',
+                        celltype_group=[celltype] if has_ct else None)
         try:
             fut.result(timeout=120)
         except concurrent.futures.TimeoutError:
