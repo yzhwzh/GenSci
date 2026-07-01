@@ -8,7 +8,7 @@ const EXAMPLES: Record<string, string[]> = {
   get_data_summary: ['Summarize this dataset', 'How many cells and genes?', 'What cell types are present?'],
   expression_plot: ['Show ACE2 expression by CellType and Group', 'ACE2 expression ratio per sample per cell type grouped by Group', 'Per-sample boxplot of ACE2', 'Aggregate barplot of VWF by Group'],
   find_marker_genes: ['Find markers for each cell type', 'Top markers for Epithelial cells', 'Find cell-type-specific markers using COSG'],
-  differential_expression: ['DEG between Disease and Control', 'ILD vs HD differential expression', 'Find upregulated genes in Treatment'],
+  differential_expression: ['DEG between two groups', 'Find upregulated genes in Disease vs Control', 'Differential expression analysis'],
   find_related_genes: ['Genes co-expressed with ACE2', 'Correlated with VWF', 'Find genes like CD79A'],
   aucell_pathway_scoring: ['Score apoptosis pathway activity', 'Compute AUCell for TNF signaling', 'Pathway activity of cell cycle genes'],
   cell_communication: ['Run cell communication analysis', 'Find ligand-receptor pairs', 'CellPhoneDB analysis'],
