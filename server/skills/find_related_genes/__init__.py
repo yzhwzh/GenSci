@@ -11,10 +11,9 @@ from .._base import _read_adata
 
 @register_skill(
     name='find_related_genes',
-    description='GENE CORRELATION (mode=find): give ONE gene, find its top correlated genes. '
-                'CO-EXPRESSION (mode=coexpress): give 2+ genes (comma-separated), draw Venn/UpSet of how many cells express each combination. '
-                'CRITICAL: If user names multiple genes (e.g. "EGFR, PD1, PSMA"), use mode="coexpress". '
-                'If user names only ONE gene (e.g. "ACE2"), use mode="find".',
+    description='Pass 1 gene → find correlated genes (table). Pass 2+ genes (comma-separated) → draw Venn (2-3) or UpSet (4+) plot. '
+                'Examples: gene="ACE2" → correlation table. genes="EGFR,PD1,PSMA" → co-expression plot. '
+                'Use celltype to filter (e.g. "T Cell").',
     params=[
         ParamDef(name='real_path', type='string', description='Path to .h5ad file'),
         ParamDef(name='gene', type='string', description='Query gene (for mode=find). Single gene name.', required=False),
@@ -28,12 +27,12 @@ from .._base import _read_adata
 )
 def find_related_genes(real_path: str, gene: str = '', genes: str = '', mode: str = '',
                        celltype: str = '', n_genes: int = 20, method: str = 'pearson') -> dict:
-    # Auto-detect mode: multiple comma-separated genes → coexpress
-    if not mode and genes and ',' in genes:
-        mode = 'coexpress'
-    if mode == 'coexpress' or (not mode and ',' in (genes or '')):
-        return _coexpress(real_path, genes or gene, celltype)
-    return _find(real_path, gene or (genes.split(',')[0] if genes else ''), celltype, n_genes, method)
+    # Auto-detect: if ANY gene param has commas → coexpress
+    all_genes = genes or gene or ''
+    if ',' in all_genes:
+        return _coexpress(real_path, all_genes, celltype)
+    g = gene or all_genes
+    return _find(real_path, g, celltype, n_genes, method) if g else {'error': 'Specify a gene'}
 
 
 # ── Mode: find (single gene correlation) ─────────────────────────
