@@ -23,7 +23,7 @@ const EXAMPLES: Record<string, string[]> = {
   multiomics_integration: ['SIMBA batch integration', 'Integrate multiple samples', 'Multi-omics data integration'],
   statistical_analysis: ['t-test between groups for nFeature_RNA', 'Mann-Whitney U test', 'Gene expression stats for ACE2'],
   foundation_model: ['Run Geneformer embeddings', 'scGPT cell embedding', 'UCE cross-species integration'],
-  execute_python: ['Run AUCell pathway scoring', 'PAGA trajectory analysis', 'DEG between two groups', 'SCENIC gene regulatory network'],
+  execute_python: ['Run custom Python code', 'Execute multi-step analysis', 'Reproduce a tutorial result'],
   custom_visualization: ['UMAP colored by CellType', 'Violin plot of ACE2 by Group', 'Dotplot of marker genes'],
   export_tables: ['Export cell type counts', 'Export obs metadata', 'Export ACE2 expression values'],
   protein_interaction: ['STRING PPI for ACE2, TMPRSS2', 'Find interaction partners for VWF', 'PPI network of my DEG list'],
