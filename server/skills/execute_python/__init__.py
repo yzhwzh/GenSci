@@ -25,6 +25,7 @@ def execute_python(code: str, real_path: str = '') -> dict:
         "import sys, json, numpy as np, pandas as pd, anndata\n"
         f"_rp = '{rp}'\n"
         "adata = anndata.read_h5ad(_rp) if _rp else None\n"
+        "if adata is not None: adata._rp = _rp\n"
         "try:\n" + indented + "\n"
         "except Exception as e:\n"
         "    import traceback; print(json.dumps({'error': str(e), 'tb': traceback.format_exc()}))\n"
