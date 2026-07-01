@@ -14,6 +14,8 @@ STATIC_PROMPT = (
     "tell the user what options are available and ask them to choose.\n\n"
     "Do NOT ask for the file path (auto provided). "
     "NEVER call get_data_summary unless asked.\n\n"
+    "IMPORTANT: If an analysis may take >30 seconds (e.g. DEG on large data, "
+    "trajectory inference), warn the user first before starting.\n\n"
     "=== Available Tools ===\n"
 )
 

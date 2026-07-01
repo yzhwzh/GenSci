@@ -10,15 +10,17 @@ Uses OV `ov.single.DEG` to find differentially expressed genes.
 
 ## Usage via execute_python
 
-`_rp` = file path, `adata` = pre-loaded AnnData (change group names as needed):
+DEG on large datasets (>50K cells) takes 1-5 minutes. Inform the user before running.
+
+`_rp` = file path, `adata` = pre-loaded AnnData:
 
 ```python
 import json, omicverse as ov
-# adata.obs['Group'] has: ['ILD','HD','SRC','Other'] — adjust to your data
+# Adjust group names to your data (e.g. ILD/HD, Disease/Control)
 deg = ov.single.DEG(adata, condition='Group',
-                    ctrl_group='ControlName', test_group='DiseaseName',
+                    ctrl_group='Control', test_group='Disease',
                     method='wilcoxon')
-deg.run(celltype_key='_all')  # omit for per-cell-type
+deg.run(celltype_key='_all')
 res = deg.get_results()
 top = res.head(20).to_dict('records')
 print(json.dumps({'n_deg': len(top), 'results': top}))
