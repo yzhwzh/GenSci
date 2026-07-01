@@ -11,8 +11,10 @@ from .._base import _read_adata
 
 @register_skill(
     name='find_related_genes',
-    description='Find genes co-expressed with a gene (mode=find) OR co-expression Venn/UpSet of multiple genes (mode=coexpress). '
-                'mode=find: returns correlated genes. mode=coexpress: returns Venn (2-3 genes) or UpSet (4+) plot.',
+    description='GENE CORRELATION (mode=find): give ONE gene, find its top correlated genes. '
+                'CO-EXPRESSION (mode=coexpress): give 2+ genes (comma-separated), draw Venn/UpSet of how many cells express each combination. '
+                'CRITICAL: If user names multiple genes (e.g. "EGFR, PD1, PSMA"), use mode="coexpress". '
+                'If user names only ONE gene (e.g. "ACE2"), use mode="find".',
     params=[
         ParamDef(name='real_path', type='string', description='Path to .h5ad file'),
         ParamDef(name='gene', type='string', description='Query gene (for mode=find). Single gene name.', required=False),
