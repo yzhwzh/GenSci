@@ -116,14 +116,13 @@ def _venn(sets, total):
 
 
 def _upset(sets, total):
-    from upsetplot import from_contents, plot
-    data = from_contents({k: list(v) for k, v in sets.items()})
-    fig = plt.figure(figsize=(max(8, len(sets)*1.5), 5))
-    plot(data, subset_size='auto', show_counts='%d')
+    from upsetplot import from_contents, plot as uplot
+    data = from_contents({k: set(v) for k, v in sets.items()})
+    uplot(data, subset_size='auto', show_counts='%d')
     plt.suptitle(f'Co-expression UpSet ({total} cells)', fontsize=12, fontweight='bold')
-    plt.tight_layout(); buf = io.BytesIO()
-    fig.savefig(buf, format='png', dpi=200, bbox_inches='tight', facecolor='white')
-    plt.close(fig); return buf.getvalue()
+    buf = io.BytesIO()
+    plt.gcf().savefig(buf, format='png', dpi=200, bbox_inches='tight', facecolor='white')
+    plt.close(); return buf.getvalue()
 
 
 def _coexpress(real_path, genes, celltype):
@@ -149,9 +148,10 @@ def _coexpress(real_path, genes, celltype):
     if len(sets) < 2: return {'error': 'Too few genes found'}
     # Use UpSet if user requested 4+ genes (even if some missing from data)
     requested_n = len(gene_list)
-    img = _upset(sets, adata.n_obs) if requested_n >= 4 else _venn(sets, adata.n_obs)
+    use_upset = requested_n >= 4
+    img = _upset(sets, adata.n_obs) if use_upset else _venn(sets, adata.n_obs)
     result = {'plot': base64.b64encode(img).decode(), 'mode': 'coexpress',
-              'plot_type': 'venn' if len(sets) <= 3 else 'upset',
+              'plot_type': 'upset' if use_upset else 'venn',
               'n_genes': len(sets), 'n_cells': adata.n_obs}
     if errors: result['validation_errors'] = errors; result['used_symbols'] = valid
     return result
