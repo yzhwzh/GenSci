@@ -8,10 +8,10 @@ CONDA_PYTHON = '/data/yuanwuzhou/Software/Anaconda/envs/OmicVerse/bin/python3'
 
 @register_skill(
     name='execute_python',
-    description='Run Python analysis code in the OmicVerse environment. '
-                'Use for complex multi-step analysis not covered by single tools '
-                '(trajectory, enrichment, perturbation, GRN, etc.). '
-                'The code has _rp (file path) and adata (loaded AnnData). Print JSON output.',
+    description='Run Python code in OmicVerse. _rp + adata pre-loaded. '
+                'For complex analysis not covered by single tools. '
+                'Plan the code carefully — avoid trial-and-error. '
+                'Timeout: 120s.',
     params=[
         ParamDef(name='real_path', type='string', description='Path to .h5ad file (auto-injected)'),
         ParamDef(name='code', type='string',
