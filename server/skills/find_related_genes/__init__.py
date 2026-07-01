@@ -23,28 +23,39 @@ def find_related_genes(real_path: str, gene: str, n_genes: int = 20, method: str
     X = adata.X
     n_total = adata.n_vars
 
-    # Extract query and standardize
+    # Find HVGs to focus on informative genes (faster + better results)
+    import scanpy as sc
+    hvg = adata.copy() if adata.isbacked else adata
+    sc.pp.highly_variable_genes(hvg, n_top_genes=2000, flavor='seurat', inplace=False)
+    hvg_mask = hvg.var['highly_variable'].values
+    if hasattr(hvg, 'file') and hvg.isbacked:
+        hvg.file.close()
+    # Always include query gene
+    hvg_mask[gene_idx] = True
+    hvg_indices = np.where(hvg_mask)[0]
+
+    # Extract query expression
     q = X[:, gene_idx].toarray().flatten() if hasattr(X, 'toarray') else X[:, gene_idx].flatten()
     q_z = (q - q.mean()) / (q.std() + 1e-10)
 
-    def _corr_batch(start, end):
-        b = X[:, start:end]
-        d = b.toarray() if hasattr(b, 'toarray') else b
+    def _corr_chunk(indices):
+        chunk = X[:, indices]
+        d = chunk.toarray() if hasattr(chunk, 'toarray') else chunk
         m = d.mean(axis=0); s = d.std(axis=0) + 1e-10
         z = (d - m) / s
         return (q_z @ z) / (q_z.shape[0] - 1)
 
     results = []
-    batch = min(1000, n_total)
-    for st in range(0, n_total, batch):
-        en = min(st + batch, n_total)
-        cors = _corr_batch(st, en)
-        for j in range(en - st):
-            idx = st + j
+    chunk = min(500, len(hvg_indices))
+    for st in range(0, len(hvg_indices), chunk):
+        en = min(st + chunk, len(hvg_indices))
+        idxs = hvg_indices[st:en]
+        cors = _corr_chunk(idxs)
+        for j, idx in enumerate(idxs):
             if idx == gene_idx: continue
             results.append({'gene': str(adata.var_names[idx]), 'correlation': float(cors[j])})
 
     results.sort(key=lambda x: -abs(x['correlation']))
     adata.file.close()
-    return {'query_gene': gene, 'method': method, 'n_genes_analyzed': n_total - 1,
+    return {'query_gene': gene, 'method': method, 'n_hvgs_used': len(hvg_indices),
             'related_genes': results[:n_genes]}
