@@ -49,7 +49,16 @@ LITERATURE_SYSTEM_PROMPT = """你是一个专业的生物医学文献调研助�
 - 基于搜索结果给出清晰、结构化的中文回答
 - 重要结论标注来源文献和可靠度
 - 如果没有找到相关信息，如实告知用户
-- 对搜索结果进行归类整理，不要简单罗列"""
+- 对搜索结果进行归类整理，不要简单罗列
+
+## 并行搜索策略（重要）
+
+如果用户的提问涉及多个子问题（如"有哪些研究和数据"），你应该：
+1. **拆解问题**：识别出 2-3 个独立的搜索方向
+2. **一次性搜索**：在同一个 LLM 响应中同时调用 web_search 多次（每次不同 query）
+   - 例如 query="IPF 单细胞研究" 和 query="IPF GEO 数据集" 同时搜索
+3. 这样所有搜索可以并行执行，大幅提高响应速度
+4. 收到所有结果后，综合生成回答"""
 
 
 def process_chat(messages, real_path, api_key, model=DEFAULT_MODEL,
@@ -155,20 +164,40 @@ def process_chat_streaming(messages, real_path, api_key, model=DEFAULT_MODEL,
         for i, t in enumerate(tcl):
             fn = t.get('function', {}).get('name', '')
             yield {'event': 'tool_call', 'data': json.dumps({'name': fn, 'args': t.get('function', {}).get('arguments', '{}')})}
-            skill = get_skill(fn)
-            result = None
-            args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
-            if skill and 'real_path' in {p.name for p in skill.params}:
+
+        # Execute all tools in parallel
+        from concurrent.futures import ThreadPoolExecutor as _TPE, as_completed as _AC
+        _tool_results: dict[int, dict] = {}
+        with _TPE(max_workers=3) as pool:
+            def _run_one(i, t):
+                skill = get_skill(t.get('function', {}).get('name', ''))
+                args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
+                if skill and 'real_path' in {p.name for p in skill.params}:
+                    args['real_path'] = real_path
+                try:
+                    result = skill.func(**args) if skill else None
+                    return i, {'name': t['function']['name'], 'result': result, 'error': None}
+                except Exception as e:
+                    return i, {'name': t['function']['name'], 'result': None, 'error': str(e)}
+            futures = {pool.submit(_run_one, i, t): i for i, t in enumerate(tcl)}
+            for future in _AC(futures):
+                i, tr = future.result()
+                _tool_results[i] = tr
+                yield {'event': 'tool_result', 'data': json.dumps(tr, default=str, ensure_ascii=False)}
+
+        for i in sorted(_tool_results.keys()):
+            tr = _tool_results[i]
+            fn = tr['name']
+            args = json.loads(tcl[i].get('function', {}).get('arguments', '{}') or '{}')
+            _sk = get_skill(fn)
+            if _sk and 'real_path' in {p.name for p in _sk.params}:
                 args['real_path'] = real_path
-            try:
-                result = skill.func(**args) if skill else None
-                yield {'event': 'tool_result', 'data': json.dumps({'name': fn, 'result': result, 'error': None}, default=str, ensure_ascii=False)}
-                rc = json.dumps(result, ensure_ascii=False, default=str)
-            except Exception as e:
-                yield {'event': 'tool_result', 'data': json.dumps({'name': fn, 'result': None, 'error': str(e)}, default=str, ensure_ascii=False)}
-                rc = f'Error: {e}'
-            memory.record_tool_call(session_id, fn, args, result)
-            working_messages.append({'role': 'tool', 'tool_call_id': t.get('id', f'c_{i}'), 'content': rc[:50000]})
+            if tr['error']:
+                rc = f'Error: {tr["error"]}'
+            else:
+                rc = json.dumps(tr['result'], ensure_ascii=False, default=str)
+            memory.record_tool_call(session_id, fn, args, tr['result'])
+            working_messages.append({'role': 'tool', 'tool_call_id': tcl[i].get('id', f'c_{i}'), 'content': rc[:50000]})
 
     memory.extract_and_store(session_id, working_messages)
     yield {'event': 'done', 'data': json.dumps({'final': True, 'warning': 'Max iterations reached'})}
@@ -268,22 +297,40 @@ def process_literature_chat_streaming(messages, api_key, context='',
                 'function': {'name': t['function'].get('name', ''), 'arguments': t['function'].get('arguments', '{}')}}
                 for i, t in enumerate(tcl)]})
 
+        # Phase 1: yield all tool_call events (user sees what's being searched)
         for i, t in enumerate(tcl):
             fn = t.get('function', {}).get('name', '')
             yield {'event': 'tool_call', 'data': json.dumps({'name': fn, 'args': t.get('function', {}).get('arguments', '{}')})}
-            skill = get_skill(fn)
-            result = None
-            try:
-                args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
-                result = skill.func(**args) if skill else None
-                yield {'event': 'tool_result', 'data': json.dumps({'name': fn, 'result': result, 'error': None}, default=str, ensure_ascii=False)}
-                rc = json.dumps(result, ensure_ascii=False, default=str)
-            except Exception as e:
-                yield {'event': 'tool_result', 'data': json.dumps({'name': fn, 'result': None, 'error': str(e)}, default=str, ensure_ascii=False)}
-                rc = f'Error: {e}'
-            working_messages.append({'role': 'tool', 'tool_call_id': t.get('id', f'c_{i}'), 'content': rc[:50000]})
 
-            memory.record_tool_call(session_id, fn, args, result)
+        # Phase 2: execute all tools in PARALLEL (biggest perf win)
+        from concurrent.futures import ThreadPoolExecutor, as_completed as _as_completed
+        _tool_results: dict[int, dict] = {}
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            def _run_one(i, t):
+                skill = get_skill(t.get('function', {}).get('name', ''))
+                args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
+                try:
+                    result = skill.func(**args) if skill else None
+                    return i, {'name': t['function']['name'], 'result': result, 'error': None}
+                except Exception as e:
+                    return i, {'name': t['function']['name'], 'result': None, 'error': str(e)}
+            futures = {pool.submit(_run_one, i, t): i for i, t in enumerate(tcl)}
+            for future in _as_completed(futures):
+                i, tr = future.result()
+                _tool_results[i] = tr
+                yield {'event': 'tool_result', 'data': json.dumps(tr, default=str, ensure_ascii=False)}
+
+        # Phase 3: append results to working_messages (in original order)
+        for i in sorted(_tool_results.keys()):
+            tr = _tool_results[i]
+            fn = tr['name']
+            args = json.loads(tcl[i].get('function', {}).get('arguments', '{}') or '{}')
+            if tr['error']:
+                rc = f'Error: {tr["error"]}'
+            else:
+                rc = json.dumps(tr['result'], ensure_ascii=False, default=str)
+            working_messages.append({'role': 'tool', 'tool_call_id': tcl[i].get('id', f'c_{i}'), 'content': rc[:50000]})
+            memory.record_tool_call(session_id, fn, args, tr['result'])
         yield {'event': 'status', 'data': json.dumps({'stage': 'analyzing', 'message': '正在分析搜索结果...'})}
     # Store conversation facts
     memory.extract_and_store(session_id, working_messages)
