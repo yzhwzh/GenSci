@@ -339,3 +339,65 @@ server/skills/
 - Function calling via registered tools
 - SSE streaming for real-time responses
 - System prompt auto-injected with tool descriptions
+
+## v4 — Agent Architecture Upgrade (2026-07-02)
+
+### New Components
+
+```
+server/agent/
+├── __init__.py      ← Pipeline orchestrator
+├── intent.py        ← Intent classifier (rule+TF-IDF, 10 intents)
+├── retriever.py     ← Skill retriever (TF-IDF, 22→Top-7)
+├── prompt.py        ← Dynamic prompt assembler
+├── planner.py       ← Task planner (Ollama phi4, decomposes queries)
+├── evaluator.py     ← Result quality evaluator + Monitor (SQLite logging)
+└── memory/
+    ├── __init__.py  ← Package exports
+    ├── working.py   ← Working memory (SQLite facts table + embedding BLOB)
+    ├── entities.py  ← Entity memory (gene/disease/celltype extraction)
+    ├── layered.py   ← LayeredMemory (scored recall + semantic similarity)
+    └── embed.py     ← Ollama embedding client (nomic-embed-text)
+```
+
+### Agent Pipeline (v4)
+
+```
+User Input → Intent Classifier → Skill Retriever → Dynamic Prompt
+                            ↓
+                      Planner (optional task decomposition)
+                            ↓
+                    LLM Orchestrator (ReAct loop)
+                      ↙              ↘
+              Tool Executor       Layered Memory
+              (parallel)          (3-layer SQLite + Ollama embedding)
+                      ↘              ↙
+                  Evaluator → Monitor log → Output
+```
+
+### Memory Architecture (4-layer)
+
+| Layer | Storage | Recall | File |
+|-------|---------|--------|------|
+| Procedural | Skill Registry | TF-IDF keyword | retriever.py |
+| Working | SQLite `facts` | Keyword + recency | working.py |
+| Entity | SQLite `entities` | Entity type match | entities.py |
+| Semantic | SQLite `facts.embedding` BLOB | Cosine similarity (Ollama) | embed.py + layered.py |
+
+### Planner
+- Uses local Ollama `phi4` for task decomposition
+- Triggered after Intent classification, before LLM loop
+- Outputs structured `[{tool, params, depends_on}]` injected into system prompt
+
+### Evaluator + Monitor
+- Evaluator: after each tool result, assesses if info is sufficient
+- If not → auto-generates follow-up query for next LLM iteration
+- Monitor: logs session metrics to SQLite (`sessions` table)
+- Fields: session_id, query, intent, latency_ms, tool_calls, iterations
+
+### API Format Support
+- Auto-detects OpenAI vs Anthropic format via `_api_url(base_url)`
+- OpenAI: `base_url/chat/completions` + `Bearer` auth
+- Anthropic: `base_url/v1/messages` + `x-api-key` auth
+- Detects "anthropic" in base_url → switches format automatically
+- Supports: DeepSeek, OpenAI, Claude, Ollama (Ollama uses OpenAI format)
