@@ -15,10 +15,11 @@ from typing import Any
 
 from .working import AgentMemory
 from .entities import EntityMemory, extract_from_tool
+from .embed import compute_similarity, get_query_embedding
 
 
 class LayeredMemory:
-    """Three-layer memory with scored recall.
+    """Three-layer memory with scored recall + semantic embedding.
 
     Usage:
         memory = LayeredMemory()
@@ -30,42 +31,42 @@ class LayeredMemory:
     def __init__(self, db_path: str = ''):
         self.working = AgentMemory(db_path)
         self.entities = EntityMemory(db_path)
+        self._query_emb: list[float] | None = None
 
     # ── Recall ──────────────────────────────────────────────────
 
     def recall(self, session_id: str, max_results: int = 5,
                query: str = '', gene: str = '', intent: str = '') -> list[dict]:
-        """Scored recall across all memory layers.
+        """Scored + semantic recall across all memory layers."""
+        if query:
+            self._query_emb = get_query_embedding(query)
 
-        1. Get working memory facts (filtered by gene/intent)
-        2. Get entity memory (genes, diseases, cell types)
-        3. Merge, score, return top-N
-        """
         facts = self.working.recall(session_id, gene=gene, intent=intent,
-                                    max_results=max_results * 2)
+                                    max_results=max_results * 3,
+                                    include_embedding=True)
 
-        # Entity memory — get from multiple angles
         entity_results: list[dict] = []
         for etype in ('gene', 'disease', 'celltype', 'comparison'):
             entity_results.extend(self.entities.query(session_id, entity_type=etype, limit=5))
 
-        # Convert entity dicts to fact-like format for ranking
         entity_facts = []
         for e in entity_results:
-            context = e.get('context', '')
-            if context:
+            ctx = e.get('context', '')
+            if ctx:
                 entity_facts.append({
                     'intent': f"entity:{e['entity_type']}",
                     'entity': e['entity_name'],
                     'relation': e['relation'],
                     'target': e['target_name'],
-                    'context': context,
+                    'context': ctx,
                     'importance': e.get('importance', 1),
                     'accessed_count': e.get('accessed_count', 1),
                 })
 
-        # Score and merge
         combined = self._score_and_rank(facts + entity_facts, query)
+        for item in combined:
+            item.pop('_embedding', None)
+        self._query_emb = None
         return combined[:max_results]
 
     def recall_entities(self, session_id: str, entity_type: str = '',
@@ -92,53 +93,57 @@ class LayeredMemory:
     # ── Scoring ─────────────────────────────────────────────────
 
     def _score_and_rank(self, items: list[dict], query: str) -> list[dict]:
-        """Score items by recency, importance, and query relevance."""
+        """Score items by semantic similarity + recency + importance."""
         if not items:
             return []
 
         now = datetime.now(timezone.utc)
         scored: list[tuple[float, dict]] = []
-
         query_upper = query.upper() if query else ''
 
         for item in items:
             score = 0.0
 
-            # 1. Recency (0-0.5)
+            # 1. Semantic similarity (0-0.5) — NEW, highest weight
+            stored_emb = item.get('_embedding')
+            if stored_emb and self._query_emb:
+                sim = compute_similarity(self._query_emb, stored_emb)
+                score += sim * 0.5
+            else:
+                # Fallback: keyword matching gives partial semantic score
+                if query_upper:
+                    for field in ('entity', 'gene', 'target', 'context'):
+                        val = item.get(field, '')
+                        if isinstance(val, str) and query_upper in val.upper():
+                            score += 0.1
+                score += 0.05  # base for no-embedding items
+
+            # 2. Recency (0-0.25)
             ts = item.get('timestamp', '')
             if ts:
                 try:
                     dt = datetime.fromisoformat(ts)
                     hours_ago = (now - dt.replace(tzinfo=timezone.utc)).total_seconds() / 3600
-                    score += max(0, 0.5 - hours_ago * 0.01)
+                    score += max(0, 0.25 - hours_ago * 0.005)
                 except (ValueError, TypeError):
-                    score += 0.1
+                    score += 0.05
             else:
-                score += 0.3  # entity facts (no timestamp) get base
+                score += 0.15  # entity facts (no timestamp)
 
-            # 2. Importance (0-0.3)
+            # 3. Importance (0-0.15)
             importance = item.get('importance', 1)
-            score += min(0.3, importance * 0.06)
+            score += min(0.15, importance * 0.03)
 
-            # 3. Access count (0-0.1)
+            # 4. Access count (0-0.05)
             access_count = item.get('accessed_count', 1)
-            score += min(0.1, access_count * 0.02)
+            score += min(0.05, access_count * 0.01)
 
-            # 4. Query relevance boost (0-0.4)
-            if query_upper:
-                for field in ('entity', 'gene', 'target', 'context'):
-                    val = item.get(field, '')
-                    if isinstance(val, str) and val.upper() in query_upper:
-                        score += 0.1
-                    if isinstance(val, str) and query_upper in val.upper():
-                        score += 0.15
-
-            # 5. Entity type bonus
+            # 5. Entity type bonus (0-0.05)
             etype = item.get('entity_type', item.get('intent', ''))
             if 'gene' in str(etype).lower():
-                score += 0.1
+                score += 0.05
             elif 'disease' in str(etype).lower():
-                score += 0.08
+                score += 0.03
 
             scored.append((min(1.0, score), item))
 

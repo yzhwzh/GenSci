@@ -5,18 +5,29 @@ Single external API timeouts don't block the entire search.
 """
 from __future__ import annotations
 import json, urllib.request, urllib.parse, re, time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as _FutureTimeout
 from .. import register_skill, ParamDef
 
+# Search cache: {(query, mode): (result, timestamp)}
+_search_cache: dict = {}
+_CACHE_TTL = 300  # 5 minutes
+
 PROXY = 'http://10.230.68.120:3128'
-_TIMEOUT = 8  # seconds per external API call
+# Per-request proxy handler (not global — avoids breaking localhost/Ollama calls)
+import urllib.request as _ur
+if PROXY:
+    _proxy_support = urllib.request.ProxyHandler({'http': PROXY, 'https': PROXY})
+    _proxy_opener = urllib.request.build_opener(_proxy_support)
+else:
+    _proxy_opener = urllib.request.build_opener()
+_TIMEOUT = 5  # seconds per external API call (was 8)
 
 
 def _fetch(url: str, timeout: int = _TIMEOUT, retries: int = 1) -> dict:
     attempt = 0
     while attempt <= retries:
         try:
-            r = urllib.request.urlopen(url, timeout=timeout)
+            r = _proxy_opener.open(url, timeout=timeout)
             ct = r.headers.get('Content-Type', '')
             if ct.startswith('application/json') or 'json' in ct:
                 return json.loads(r.read())
@@ -73,7 +84,7 @@ def _search_arxiv(q: str, n: int) -> list[dict]:
     import xml.etree.ElementTree as ET
     url = f'http://export.arxiv.org/api/query?search_query=all:{urllib.parse.quote(q)}&start=0&max_results={n}'
     try:
-        r = urllib.request.urlopen(url, timeout=_TIMEOUT)
+        r = _proxy_opener.open(url, timeout=_TIMEOUT)
         text = r.read().decode('utf-8')
         root = ET.fromstring(text)
         ns = {'a': 'http://www.w3.org/2005/Atom', 'arxiv': 'http://arxiv.org/schemas/atom'}
@@ -125,6 +136,15 @@ def _dedup(results: list[dict]) -> list[dict]:
     ],
 )
 def web_search(query: str, mode: str = 'literature', max_results: int = 5) -> dict:
+    import time as _time
+
+    # Check cache
+    cache_key = (query.strip().lower(), mode)
+    if cache_key in _search_cache:
+        cached = _search_cache[cache_key]
+        if _time.time() - cached[1] < _CACHE_TTL:
+            return cached[0]
+
     n = min(max_results, 10)
     if mode == 'general':
         all_results = _search_ddg(query, n)
@@ -141,15 +161,27 @@ def web_search(query: str, mode: str = 'literature', max_results: int = 5) -> di
         start = time.time()
         with ThreadPoolExecutor(max_workers=3) as pool:
             futures = {pool.submit(fn, *args): name for name, fn, args in sources}
-            for future in as_completed(futures, timeout=_TIMEOUT + 2):
-                name = futures[future]
-                try:
-                    result = future.result()
-                    all_results.extend(result)
-                except Exception:
-                    pass  # source failed, skip
+            try:
+                for future in as_completed(futures, timeout=_TIMEOUT + 1):
+                    name = futures[future]
+                    try:
+                        result = future.result()
+                        all_results.extend(result)
+                    except Exception:
+                        pass
+            except _FutureTimeout:
+                remaining = sum(1 for f in futures if not f.done())
+                if remaining:
+                    print(f'[web_search] {remaining} source(s) timed out')
         elapsed = time.time() - start
         all_results = _dedup(all_results)
         source_desc = f'EuropePMC+Crossref+arXiv ({elapsed:.1f}s)'
-    return {'query': query, 'mode': mode, 'source': source_desc,
-            'results': all_results[:n * 3], 'n_results': len(all_results)}
+    result = {'query': query, 'mode': mode, 'source': source_desc,
+              'results': all_results[:n * 3], 'n_results': len(all_results)}
+    # Cache result
+    _search_cache[cache_key] = (result, _time.time())
+    if len(_search_cache) > 100:
+        # Evict oldest
+        oldest = min(_search_cache.keys(), key=lambda k: _search_cache[k][1])
+        _search_cache.pop(oldest, None)
+    return result

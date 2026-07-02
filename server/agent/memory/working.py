@@ -34,24 +34,41 @@ class AgentMemory:
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             session_id TEXT NOT NULL,
             timestamp TEXT NOT NULL,
-            fact_data TEXT NOT NULL)''')
+            fact_data TEXT NOT NULL,
+            embedding BLOB DEFAULT NULL)''')
         conn.execute('CREATE INDEX IF NOT EXISTS idx_facts_session ON facts(session_id)')
+        # Migration for older DBs without embedding column
+        try:
+            conn.execute('ALTER TABLE facts ADD COLUMN embedding BLOB DEFAULT NULL')
+        except sqlite3.OperationalError:
+            pass  # already exists
         conn.commit(); conn.close()
 
-    def store_fact(self, session_id: str, fact: dict) -> None:
+    def store_fact(self, session_id: str, fact: dict, embedding: bytes | None = None) -> None:
         fact['timestamp'] = datetime.now().isoformat()
-        self._conn.execute('INSERT INTO facts (session_id, timestamp, fact_data) VALUES (?,?,?)',
-                           (session_id, fact['timestamp'], json.dumps(fact)))
+        self._conn.execute(
+            'INSERT INTO facts (session_id, timestamp, fact_data, embedding) VALUES (?,?,?,?)',
+            (session_id, fact['timestamp'], json.dumps(fact), embedding))
         self._conn.commit()
 
     def recall(self, session_id: str, gene: str = '', intent: str = '',
-               max_results: int = 10) -> list[dict]:
-        cursor = self._conn.execute('SELECT fact_data FROM facts WHERE session_id = ?', (session_id,))
+               max_results: int = 10, include_embedding: bool = False) -> list[dict]:
+        cols = 'fact_data' if not include_embedding else 'fact_data, embedding'
+        cursor = self._conn.execute(f'SELECT {cols} FROM facts WHERE session_id = ?', (session_id,))
         results = []
         for row in cursor.fetchall():
             fact = json.loads(row['fact_data'])
             if gene and gene.upper() not in fact.get('gene', '').upper(): continue
             if intent and fact.get('intent', '') != intent: continue
+            if include_embedding:
+                try:
+                    raw = row['embedding']
+                    if raw:
+                        import struct
+                        dim = len(raw) // 4
+                        fact['_embedding'] = list(struct.unpack(f'{dim}f', raw))
+                except (KeyError, IndexError, TypeError):
+                    pass
             results.append(fact)
         results.sort(key=lambda x: x.get('timestamp', ''), reverse=True)
         return results[:max_results]
@@ -71,7 +88,17 @@ class AgentMemory:
                 if len(genes) > 1: fact['genes'] = genes
             if celltype: fact['celltype'] = celltype
             if len(fact) > 1:
-                self.store_fact(session_id, fact)
+                # Compute embedding for semantic retrieval
+                emb: bytes | None = None
+                try:
+                    from .embed import get_fact_embedding
+                    vec = get_fact_embedding(fact)
+                    if vec:
+                        import struct
+                        emb = struct.pack(f'{len(vec)}f', *vec)
+                except Exception:
+                    pass  # embedding failure is non-critical
+                self.store_fact(session_id, fact, embedding=emb)
 
     def clear_session(self, session_id: str) -> None:
         self._conn.execute('DELETE FROM facts WHERE session_id = ?', (session_id,))
