@@ -1,21 +1,34 @@
-"""Tool: web_search — multi-source literature & web search (light-literature-search style)."""
+"""Tool: web_search — multi-source literature & web search (light-literature-search style).
+
+Performance: uses parallel ThreadPoolExecutor for multi-source searches.
+Single external API timeouts don't block the entire search.
+"""
 from __future__ import annotations
-import json, urllib.request, urllib.parse, re
+import json, urllib.request, urllib.parse, re, time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from .. import register_skill, ParamDef
 
 PROXY = 'http://10.230.68.120:3128'
-_SESSION = None  # optional requests session
+_TIMEOUT = 8  # seconds per external API call
 
 
-def _fetch(url: str, timeout: int = 10) -> dict:
-    try:
-        r = urllib.request.urlopen(url, timeout=timeout)
-        return json.loads(r.read()) if r.headers.get('Content-Type', '').startswith('application/json') else {}
-    except: return {}
+def _fetch(url: str, timeout: int = _TIMEOUT, retries: int = 1) -> dict:
+    attempt = 0
+    while attempt <= retries:
+        try:
+            r = urllib.request.urlopen(url, timeout=timeout)
+            ct = r.headers.get('Content-Type', '')
+            if ct.startswith('application/json') or 'json' in ct:
+                return json.loads(r.read())
+            return {}
+        except Exception:
+            attempt += 1
+            if attempt <= retries:
+                time.sleep(0.5)
+    return {}
 
 
 def _search_europepmc(q: str, n: int) -> list[dict]:
-    """Biomedical literature via Europe PMC (free, no key)."""
     url = f'https://www.ebi.ac.uk/europepmc/webservices/rest/search?query={urllib.parse.quote(q)}&pageSize={n}&format=json'
     d = _fetch(url)
     results = []
@@ -37,7 +50,6 @@ def _search_europepmc(q: str, n: int) -> list[dict]:
 
 
 def _search_crossref(q: str, n: int) -> list[dict]:
-    """Academic papers via Crossref (free, no key)."""
     url = f'https://api.crossref.org/works?query={urllib.parse.quote(q)}&rows={n}&sort=relevance&order=desc'
     d = _fetch(url)
     results = []
@@ -58,11 +70,10 @@ def _search_crossref(q: str, n: int) -> list[dict]:
 
 
 def _search_arxiv(q: str, n: int) -> list[dict]:
-    """Preprints via arXiv API (free, no key)."""
-    url = f'http://export.arxiv.org/api/query?search_query=all:{urllib.parse.quote(q)}&start=0&max_results={n}'
     import xml.etree.ElementTree as ET
+    url = f'http://export.arxiv.org/api/query?search_query=all:{urllib.parse.quote(q)}&start=0&max_results={n}'
     try:
-        r = urllib.request.urlopen(url, timeout=10)
+        r = urllib.request.urlopen(url, timeout=_TIMEOUT)
         text = r.read().decode('utf-8')
         root = ET.fromstring(text)
         ns = {'a': 'http://www.w3.org/2005/Atom', 'arxiv': 'http://arxiv.org/schemas/atom'}
@@ -79,17 +90,18 @@ def _search_arxiv(q: str, n: int) -> list[dict]:
                 'hasAbstract': bool(summary), 'arxiv_id': aid,
             })
         return results
-    except: return []
+    except Exception:
+        return []
 
 
 def _search_ddg(q: str, n: int) -> list[dict]:
-    """General web search via DuckDuckGo."""
     try:
         from duckduckgo_search import DDGS
         with DDGS(proxy=PROXY) as ddgs:
             return [{'title': r['title'], 'snippet': r['body'][:400], 'url': r['href'], 'source': 'DuckDuckGo'}
                     for r in ddgs.text(q, max_results=n)]
-    except: return []
+    except Exception:
+        return []
 
 
 def _dedup(results: list[dict]) -> list[dict]:
@@ -118,12 +130,26 @@ def web_search(query: str, mode: str = 'literature', max_results: int = 5) -> di
         all_results = _search_ddg(query, n)
         source_desc = 'DuckDuckGo'
     else:
+        # PARALLEL search across 3 sources — biggest perf win
+        # Each source has an independent timeout; one slow source won't block others
+        sources = [
+            ('EuropePMC', _search_europepmc, (query, n)),
+            ('Crossref', _search_crossref, (query, n)),
+            ('arXiv', _search_arxiv, (query, n)),
+        ]
         all_results = []
-        for src_name, src_fn in [('EuropePMC', _search_europepmc), ('Crossref', _search_crossref), ('arXiv', _search_arxiv)]:
-            try:
-                all_results.extend(src_fn(query, n))
-            except: pass
+        start = time.time()
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            futures = {pool.submit(fn, *args): name for name, fn, args in sources}
+            for future in as_completed(futures, timeout=_TIMEOUT + 2):
+                name = futures[future]
+                try:
+                    result = future.result()
+                    all_results.extend(result)
+                except Exception:
+                    pass  # source failed, skip
+        elapsed = time.time() - start
         all_results = _dedup(all_results)
-        source_desc = 'EuropePMC + Crossref + arXiv'
+        source_desc = f'EuropePMC+Crossref+arXiv ({elapsed:.1f}s)'
     return {'query': query, 'mode': mode, 'source': source_desc,
             'results': all_results[:n * 3], 'n_results': len(all_results)}
