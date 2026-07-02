@@ -11,6 +11,7 @@ DEFAULT_BASE_URL = 'https://api.deepseek.com'
 DEFAULT_MODEL = 'deepseek-chat'
 DEFAULT_TEMPERATURE = 0.7
 MAX_TOOL_ITERATIONS = 5
+MAX_LITERATURE_ITERATIONS = 3
 
 LITERATURE_SYSTEM_PROMPT = """你是一个专业的生物医学文献调研助手，专注于单细胞组学领域的文献检索与分析。
 
@@ -214,7 +215,7 @@ def process_literature_chat_streaming(messages, api_key, context='',
     else:
         working_messages[0] = {'role': 'system', 'content': system_prompt}
 
-    for iteration in range(MAX_TOOL_ITERATIONS):
+    for iteration in range(MAX_LITERATURE_ITERATIONS):
         url = f"{base_url.rstrip('/')}/chat/completions"
         body = {'model': model, 'messages': working_messages, 'temperature': temperature, 'stream': True}
         if tools:
@@ -283,6 +284,7 @@ def process_literature_chat_streaming(messages, api_key, context='',
             working_messages.append({'role': 'tool', 'tool_call_id': t.get('id', f'c_{i}'), 'content': rc[:50000]})
 
             memory.record_tool_call(session_id, fn, args, result)
+        yield {'event': 'status', 'data': json.dumps({'stage': 'analyzing', 'message': '正在分析搜索结果...'})}
     # Store conversation facts
     memory.extract_and_store(session_id, working_messages)
     yield {'event': 'done', 'data': json.dumps({'final': True, 'warning': 'Max iterations reached'})}

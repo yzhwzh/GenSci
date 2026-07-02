@@ -44,6 +44,7 @@ export default function LiteratureTab({ context }: { context: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [skillsH, setSkillsH] = useState(280)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -61,6 +62,7 @@ export default function LiteratureTab({ context }: { context: string }) {
     setMessages(updatedMessages)
     setLoading(true)
     setError(null)
+    setStatusMsg('正在搜索文献...')
 
     // Add placeholder assistant message for streaming
     setMessages(prev => [...prev, { role: 'assistant', content: '', tool_results: [] }])
@@ -72,6 +74,7 @@ export default function LiteratureTab({ context }: { context: string }) {
     try {
       await sendLiteratureMessageStreaming(updatedMessages, config, context, (event, data) => {
         if (event === 'message') {
+          setStatusMsg(null)
           const d = data as { content: string }
           setMessages(prev => {
             const next = [...prev]
@@ -92,6 +95,9 @@ export default function LiteratureTab({ context }: { context: string }) {
             }
             return next
           })
+        } else if (event === 'status') {
+          const d = data as { stage: string; message: string }
+          setStatusMsg(d.message || null)
         } else if (event === 'error') {
           const d = data as { error: string }
           setError(d.error || 'An error occurred')
@@ -108,7 +114,7 @@ export default function LiteratureTab({ context }: { context: string }) {
   const handleStop = useCallback(() => { abortRef.current?.abort(); setLoading(false) }, [])
 
   const handleClear = useCallback(() => {
-    setMessages([]); setError(null)
+    setMessages([]); setError(null); setStatusMsg(null)
   }, [])
 
   const handleInputSend = () => {
