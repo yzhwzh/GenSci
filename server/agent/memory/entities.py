@@ -275,7 +275,7 @@ _GENE_LIKE = re.compile(r'\b[A-Z][A-Z0-9]{2,10}\b')
 
 def _find_gene_terms(text: str) -> list[str]:
     """Find gene-like terms in text (upper case, 3-11 chars)."""
-    from ..intent import EXCLUDED_WORDS
+    from router import EXCLUDED_WORDS
     matches = _GENE_LIKE.findall(text.upper())
     return [m for m in matches if m not in EXCLUDED_WORDS][:5]
 

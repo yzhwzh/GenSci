@@ -74,11 +74,11 @@ class AgentMemory:
         return results[:max_results]
 
     def extract_and_store(self, session_id: str, messages: list[dict]) -> None:
-        from ..intent import classify, GENE_PATTERN, EXCLUDED_WORDS
+        from router import extract_gene, GENE_PATTERN, EXCLUDED_WORDS
         for msg in messages:
             if msg.get('role') != 'user': continue
             content = msg.get('content', '')
-            intent_result = classify(content)
+            intent_result = {"intent": "unknown", "gene": extract_gene(content), "celltype": None}
             matches = GENE_PATTERN.findall(content.upper())
             genes = [m for m in matches if len(m) >= 2 and m not in EXCLUDED_WORDS]
             celltype = intent_result.get('celltype', '')

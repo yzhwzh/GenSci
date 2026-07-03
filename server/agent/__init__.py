@@ -1,30 +1,18 @@
-"""GenSci Agent Engine — orchestrates the LLM agent pipeline.
+"""GenSci Agent Engine — LLM ReAct 循环（简化版）
 
-Flow: classify intent → retrieve relevant skills → assemble prompt → execute
+Flow: ROUTER 命中 → 直接调 skill；未命中 → LLM ReAct 循环
 """
 from __future__ import annotations
 import json
 import time
 import traceback
 
-from .intent import classify
-from .retriever import SkillRetriever
 from .prompt import assemble_prompt
 from .memory import LayeredMemory
 from .planner import plan, format_plan_for_prompt
 from .evaluator import evaluate, log_request
 from skills import get_skill, get_openai_tools, SKILL_REGISTRY
-
-# Global retriever (built once)
-_retriever: SkillRetriever | None = None
-
-
-def _ensure_retriever() -> SkillRetriever:
-    global _retriever
-    if _retriever is None:
-        _retriever = SkillRetriever()
-        _retriever.build_index(SKILL_REGISTRY)
-    return _retriever
+from router import route
 
 
 def process_chat(
@@ -49,34 +37,26 @@ def process_chat(
     session_id = real_path if real_path else 'default'
     past_facts = memory.recall(session_id, max_results=5, query=user_msg)
 
-    # 2. Classify intent
-    intent_result = classify(user_msg)
-    intent = intent_result['intent']
-    user_wants_summary = (intent == 'summary')
+    # 2. Try ROUTER — 关键词匹配直接调 skill
+    routed = route(user_msg)
+    if routed:
+        skill_name, params = routed
+        skill = get_skill(skill_name)
+        if skill:
+            try:
+                result = skill.func(**params)
+                return {'content': '', 'tool_results': [{'name': skill_name, 'result': result, 'error': None}],
+                        'iterations': 1, 'intent': 'routed'}
+            except Exception as e:
+                return {'error': f'{skill_name} failed: {e}', 'tool_results': []}
 
-    # 3. Planner FIRST: decompose query into sub-tasks (before skill retrieval)
-    _plan = plan(user_msg, intent=intent,
-                 tools_available=[s.name for s in SKILL_REGISTRY.values()],
-                 api_key=api_key, base_url=base_url, model=model)
-    _plan_injected = False
-    plan_text = format_plan_for_prompt(_plan) if _plan.get('tasks') else ''
-
-    # 4. Retrieve relevant skills (now with plan context)
-    retriever = _ensure_retriever()
-    relevant_skills = retriever.retrieve(user_msg, intent=intent, top_n=7)
-
-    # 5. Build dynamic prompt (with memory + plan)
-    system_prompt = assemble_prompt(user_msg, intent=intent, skills=relevant_skills, memory=past_facts)
-    if plan_text:
-        system_prompt += '\n\n' + plan_text
-        _plan_injected = True
-
-    # 6. Build tools list
+    # 3. ROUTER 未命中 → LLM ReAct（全部工具可用）
+    system_prompt = assemble_prompt(user_msg, intent='unknown', skills=[], memory=past_facts)
     all_openai_tools = get_openai_tools()
-    retrieved_names = {s['name'] for s in relevant_skills}
-    tools = [t for t in all_openai_tools if t['function']['name'] in retrieved_names]
+    tools = all_openai_tools  # 不限制 skill
+    _plan_injected = False
 
-    # 7. Prepare working messages
+    # 4. Prepare working messages
     working_messages = list(messages)
     if not working_messages or working_messages[0].get('role') != 'system':
         working_messages.insert(0, {'role': 'system', 'content': system_prompt})
@@ -137,18 +117,6 @@ def process_chat(
         # Execute each tool call
         for tc in tool_calls:
             name = tc.get('function', {}).get('name', '')
-            # Server-side skip for get_data_summary
-            if name == 'get_data_summary' and not user_wants_summary:
-                all_tool_results.append({'name': 'get_data_summary', 'args': {},
-                                         'result': {'skipped': True},
-                                         'error': None})
-                working_messages.append({
-                    'role': 'tool',
-                    'tool_call_id': tc.get('id', f'skip_{len(all_tool_results)-1}'),
-                    'content': '{"skipped": true}',
-                })
-                continue
-
             tool_result = _execute_tool(tc, real_path)
             all_tool_results.append(tool_result)
             # Zero-cost entity extraction from tool call
@@ -221,28 +189,28 @@ def process_chat_streaming(
     session_id = real_path if real_path else ('stream-' + (user_msg.replace(' ', '_')[:32] if user_msg else 'default'))
     past_facts = memory.recall(session_id, max_results=5, query=user_msg)
 
-    intent_result = classify(user_msg)
-    intent = intent_result['intent']
+    # Try ROUTER first
+    routed = route(user_msg)
+    if routed:
+        skill_name, params = routed
+        skill = _get_skill(skill_name)
+        if skill:
+            try:
+                result = skill.func(**params)
+                yield {'event': 'status', 'data': {'stage': 'routed', 'message': f'匹配到 {skill_name}，直接执行...'}}
+                yield {'event': 'tool_result', 'data': {'name': skill_name, 'result': result, 'error': None}}
+                yield {'event': 'done', 'data': {'final': True}}
+            except Exception as e:
+                yield {'event': 'error', 'data': {'error': f'{skill_name} failed: {e}'}}
+            return
 
-    # Step 1: Plan FIRST — decompose query into sub-goals (before knowing available skills)
-    _plan = plan(user_msg, intent=intent, tools_available=[s.name for s in _SK_REG.values()])
-    plan_text = format_plan_for_prompt(_plan) if _plan.get('tasks') else ''
-
-    # Step 2: Retrieve skills
-    retriever = _ensure_retriever()
-    relevant_skills = retriever.retrieve(user_msg, intent=intent, top_n=7)
-    if tools_filter:
-        relevant_skills = [s for s in relevant_skills if s['name'] in tools_filter]
-        if not relevant_skills:
-            relevant_skills = [s for s_name, s in _SK_REG.items() if s.name in tools_filter]
-
-    system_prompt = assemble_prompt(user_msg, intent=intent, skills=relevant_skills, memory=past_facts)
-    if plan_text:
-        system_prompt += '\n\n' + plan_text
-
+    # ROUTER 未命中 → LLM ReAct（全部工具可用，不做 skill 过滤）
+    system_prompt = assemble_prompt(user_msg, intent='unknown', skills=[], memory=past_facts)
     all_openai_tools = _get_tools()
-    retrieved_names = {s['name'] for s in relevant_skills} if relevant_skills else set()
-    tools = [t for t in all_openai_tools if t['function']['name'] in retrieved_names]
+    if tools_filter:
+        tools = [t for t in all_openai_tools if t['function']['name'] in tools_filter]
+    else:
+        tools = all_openai_tools
 
     working_messages = list(messages)
     if not working_messages or working_messages[0].get('role') != 'system':
