@@ -466,6 +466,43 @@ def handle_llm_literature_stream(handler, data):
             pass
 
 
+def handle_fetch_llm_models(handler, data):
+    """POST /api/llm/fetch-models — fetch available models from provider."""
+    import subprocess as _sp, json as _json
+    bu = (data.get('base_url') or '').rstrip('/')
+    ak = data.get('api_key', '')
+    models = []
+
+    try:
+        if 'localhost' in bu or '127.0.0.1' in bu:
+            # Use subprocess to isolate from any server env proxy issues
+            raw = _sp.check_output(
+                ['python3', '-c',
+                 'import urllib.request,json,os;'
+                 'os.environ.pop("http_proxy",None);os.environ.pop("https_proxy",None);'
+                 'r=urllib.request.urlopen("http://localhost:11434/api/tags",timeout=5);'
+                 'd=json.loads(r.read());print(json.dumps(d))'],
+                timeout=10, stderr=_sp.DEVNULL)
+            raw_data = _json.loads(raw.decode())
+            for m in raw_data.get('models', []):
+                n = m['name']
+                if any(x in n for x in ('embedding', 'embed', 'mxbai')):
+                    continue
+                models.append({'name': n, 'size_gb': round(m['size']/1024/1024/1024, 1)})
+        elif ak:
+            import urllib.request as _ur
+            is_ant = 'anthropic' in bu
+            url = f'{bu}/v1/models' if is_ant else f'{bu}/models'
+            hdrs = {'x-api-key': ak} if is_ant else {'Authorization': f'Bearer {ak}'}
+            r = _ur.urlopen(_ur.Request(url, headers=hdrs), timeout=10)
+            raw = _json.loads(r.read())
+            for m in raw.get('data', []):
+                models.append({'name': m.get('id', m.get('name', '?'))})
+    except Exception as e:
+        print(f'[fetch-models] {e}')
+    handler._json({'models': models})
+
+
 # ─── Route table ──────────────────────────────────────────────
 ROUTES = {
     ('GET', '/api/datasets'): handle_datasets,
@@ -488,5 +525,6 @@ ROUTES = {
     ('POST', '/api/llm/chat'): handle_llm_chat,
     ('POST', '/api/llm/chat/stream'): handle_llm_chat_stream,
     ('POST', '/api/llm/literature/stream'): handle_llm_literature_stream,
+    ('POST', '/api/llm/fetch-models'): handle_fetch_llm_models,
     ('POST', '/api/milestone'): handle_milestone,
 }

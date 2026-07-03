@@ -7,9 +7,9 @@ import { sendLiteratureMessageStreaming } from '../../api/analysis'
 import type { ChatMessage, LLMConfig, ToolResult } from '../../api/types'
 
 const DEFAULT_CONFIG: LLMConfig = {
-  model: 'deepseek-chat',
+  model: 'deepseek-r1:32b',
   apiKey: '',
-  baseUrl: 'https://api.deepseek.com',
+  baseUrl: 'http://localhost:11434/v1',
   temperature: 0.7,
 }
 
@@ -34,7 +34,7 @@ const FEATURES = [
   { icon: FileText, text: 'Find downloadable datasets (GEO, ArrayExpress)' },
   { icon: Network, text: 'Identify research gaps & data not on GenSci' },
   { icon: BarChart3, text: 'Generate comparative reviews & conclusions' },
-  { icon: Lightbulb, text: 'Request new data: chenyunqin01@genscigroup.com' },
+  { icon: Lightbulb, text: 'Request new data: yuanwuzhou@genscigroup.com' },
 ]
 
 export default function LiteratureTab({ context }: { context: string }) {
@@ -224,7 +224,7 @@ export default function LiteratureTab({ context }: { context: string }) {
               </div>
               <p className="text-[10px] text-amber-600 leading-relaxed">
                 If you find publicly available datasets that are not yet on our platform,
-                email us at <strong className="text-amber-800">chenyunqin01@genscigroup.com</strong> or <strong className="text-amber-800">yuanwuzhou@genscigroup.com</strong> with the details.
+                email us at <strong className="text-amber-800">yuanwuzhou@genscigroup.com</strong> or <strong className="text-amber-800">yuanwuzhou@genscigroup.com</strong> with the details.
                 Our team will process, clean, and upload the data for analysis.
               </p>
             </div>
