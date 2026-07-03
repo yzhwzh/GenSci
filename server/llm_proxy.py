@@ -459,16 +459,6 @@ def process_literature_chat_streaming(messages, api_key, context='',
                     _tool_results[i] = tr
                     yield {'event': 'tool_result', 'data': json.dumps(tr, default=str, ensure_ascii=False)}
 
-        # Track total results across iterations — force conclusion when enough
-        _total_results = 0
-        for tr in _tool_results.values():
-            if tr.get('result') and isinstance(tr['result'], dict):
-                _total_results += len(tr['result'].get('results', []))
-        if _total_results >= 10 and iteration >= 1:
-            working_messages.append({
-                'role': 'user',
-                'content': '搜索结果已足够，请立即综合生成完整分析报告，不要调任何工具。'
-            })
         except Exception as e:
             yield {'event': 'error', 'data': json.dumps({'error': f'Tool exec failed: {str(e)[:200]}'})}
             return
@@ -487,6 +477,18 @@ def process_literature_chat_streaming(messages, api_key, context='',
             except Exception:
                 pass
         yield {'event': 'status', 'data': json.dumps({'stage': 'analyzing', 'message': '正在分析搜索结果...'})}
+
+        # Heuristic evaluator: if enough results collected, force conclusion
+        _total = sum(
+            len(tr.get('result', {}).get('results', []))
+            for tr in _tool_results.values()
+            if isinstance(tr.get('result'), dict)
+        )
+        if _total >= 10 and iteration >= 1:
+            working_messages.append({
+                'role': 'user',
+                'content': '搜索结果已足够，请综合生成完整分析报告，不要再调工具。'
+            })
 
     memory.extract_and_store(session_id, working_messages)
     yield {'event': 'done', 'data': json.dumps({'final': True, 'warning': 'Max iterations reached'})}
