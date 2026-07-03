@@ -5,12 +5,14 @@
 匹配不到 → 走 LLM ReAct 循环
 """
 from __future__ import annotations
+import os
 from typing import Callable
 
 LIGHT_SCRIPT = os.path.join(os.path.dirname(__file__), 'literature_search', 'search_normalize.py')
 
 ROUTER_TABLE: list[tuple[list[str], str]] = [
-    (['文献', '研究', '调研', '论文', '发表', 'dataset', '数据', 'GEO', '数据库', '综述'], 'literature_search'),
+    (['文献', '研究', '调研', '论文', '发表', 'dataset', '数据', 'GEO', '数据库', '综述',
+      'study', 'studies', 'research', 'literature', 'publication', 'review'], 'literature_search'),
     (['marker基因', 'marker gene', 'marker genes', 'top gene', '细胞标记', 'cell marker'], 'find_marker_genes'),
     (['差异表达', '差异基因', 'deg', 'differential expression', '上调基因', '下调基因'], 'differential_expression'),
     (['表达', 'expression', 'boxplot', 'barplot', '表达水平', '表达比例'], 'expression_plot'),
