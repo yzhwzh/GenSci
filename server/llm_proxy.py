@@ -152,9 +152,14 @@ def _stream_sse(messages, tools, api_key, model, base_url, temperature, api_type
             body['tool_choice'] = 'auto'
         headers = {'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'}
 
+    if 'localhost' in url or '127.0.0.1' in url:
+        import urllib.request as _ur2
+        _opener = _ur2.build_opener(_ur2.ProxyHandler({})).open
+    else:
+        _opener = _urlopen
     req = _Req(url, data=json.dumps(body).encode(), headers=headers, method='POST')
     try:
-        with _urlopen(req, timeout=120) as resp:
+        with _opener(req, timeout=120) as resp:
             while True:
                 line = resp.readline()
                 if not line:
