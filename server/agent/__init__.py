@@ -12,7 +12,7 @@ from .memory import LayeredMemory
 from .planner import plan, format_plan_for_prompt
 from .evaluator import evaluate, log_request
 from skills import get_skill, get_openai_tools, SKILL_REGISTRY
-from router import route
+from router import route_and_execute
 
 
 def process_chat(
@@ -37,18 +37,11 @@ def process_chat(
     session_id = real_path if real_path else 'default'
     past_facts = memory.recall(session_id, max_results=5, query=user_msg)
 
-    # 2. Try ROUTER — 关键词匹配直接调 skill
-    routed = route(user_msg)
-    if routed:
-        skill_name, params = routed
-        skill = get_skill(skill_name)
-        if skill:
-            try:
-                result = skill.func(**params)
-                return {'content': '', 'tool_results': [{'name': skill_name, 'result': result, 'error': None}],
-                        'iterations': 1, 'intent': 'routed'}
-            except Exception as e:
-                return {'error': f'{skill_name} failed: {e}', 'tool_results': []}
+    # 2. Try ROUTER — 关键词匹配直接执行
+    routed = route_and_execute(user_msg)
+    if routed.get('routed'):
+        return {'content': '', 'tool_results': [routed.get('result', {})] if routed.get('result') else [],
+                'iterations': 1, 'intent': 'routed', 'action': routed.get('action', '')}
 
     # 3. ROUTER 未命中 → LLM ReAct（全部工具可用）
     system_prompt = assemble_prompt(user_msg, intent='unknown', skills=[], memory=past_facts)
@@ -190,19 +183,13 @@ def process_chat_streaming(
     past_facts = memory.recall(session_id, max_results=5, query=user_msg)
 
     # Try ROUTER first
-    routed = route(user_msg)
-    if routed:
-        skill_name, params = routed
-        skill = _get_skill(skill_name)
-        if skill:
-            try:
-                result = skill.func(**params)
-                yield {'event': 'status', 'data': {'stage': 'routed', 'message': f'匹配到 {skill_name}，直接执行...'}}
-                yield {'event': 'tool_result', 'data': {'name': skill_name, 'result': result, 'error': None}}
-                yield {'event': 'done', 'data': {'final': True}}
-            except Exception as e:
-                yield {'event': 'error', 'data': {'error': f'{skill_name} failed: {e}'}}
-            return
+    routed = route_and_execute(user_msg)
+    if routed.get('routed'):
+        yield {'event': 'status', 'data': {'stage': 'routed', 'message': f'匹配到 {routed.get("action","?")}'}}
+        yield {'event': 'tool_result', 'data': {'name': routed.get('action', ''), 'result': routed.get('result'),
+                                                  'error': routed.get('error')}}
+        yield {'event': 'done', 'data': {'final': True}}
+        return
 
     # ROUTER 未命中 → LLM ReAct（全部工具可用，不做 skill 过滤）
     system_prompt = assemble_prompt(user_msg, intent='unknown', skills=[], memory=past_facts)
