@@ -93,12 +93,12 @@ def _call_llm(messages: list[dict], api_key: str = '',
     if not api_key or not base_url:
         # Fallback: local Ollama via OpenAI-compatible endpoint
         base_url = 'http://localhost:11434/v1'
-        model = model or 'qwen3:30b-a3b-q4_K_M'
+        model = model or 'deepseek-chat'
         api_key = 'ollama'  # non-empty placeholder
 
     url = f"{base_url.rstrip('/')}/chat/completions"
     body = json.dumps({
-        'model': model or 'qwen3:30b-a3b-q4_K_M',
+        'model': model or 'deepseek-chat',
         'messages': messages,
         'temperature': 0.3,
         'max_tokens': 1024,
