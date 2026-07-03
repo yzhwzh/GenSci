@@ -9,7 +9,7 @@ import type { ChatMessage, LLMConfig, ToolResult } from '../../api/types'
 const DEFAULT_CONFIG: LLMConfig = {
   model: 'qwen3:30b-a3b-q4_K_M',
   apiKey: '',
-  baseUrl: 'https://api.deepseek.com',
+  baseUrl: 'http://localhost:11434/v1',
   temperature: 0.7,
 }
 

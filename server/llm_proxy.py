@@ -15,7 +15,7 @@ DEFAULT_BASE_URL = 'https://api.deepseek.com'
 DEFAULT_MODEL = 'deepseek-chat'
 DEFAULT_TEMPERATURE = 0.7
 MAX_TOOL_ITERATIONS = 5
-MAX_LITERATURE_ITERATIONS = 3
+MAX_LITERATURE_ITERATIONS = 6
 
 LITERATURE_SYSTEM_PROMPT = """你是一个专业的生物医学文献调研助手，专注于单细胞组学领域的文献检索与分析。
 
@@ -61,7 +61,12 @@ LITERATURE_SYSTEM_PROMPT = """你是一个专业的生物医学文献调研助�
 如果用户的提问涉及多个子问题（如"有哪些研究和数据"），你应该：
 1. **拆解问题**：识别出 2-3 个独立的搜索方向
 2. **一次性搜索**：在同一个 LLM 响应中同时调用 web_search 多次（每次不同 query）
-3. 收到所有结果后，综合生成回答"""
+3. 收到所有结果后，**综合生成回答**，不要继续搜索
+
+## 迭代次数限制
+- 你最多有 6 轮对话迭代，每轮可调多个工具
+- **至少留 1 轮给最终结论**，不要把所有迭代都用于搜索
+- 搜索 1-2 轮得到足够信息后，立即生成综合分析回答"""
 
 
 # ── API format detection & helpers ─────────────────────────────
