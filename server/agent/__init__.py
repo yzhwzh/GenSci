@@ -75,7 +75,8 @@ def process_chat(
 
     # 7. Planner: decompose complex queries into sub-tasks
     _plan = plan(user_msg, intent=intent,
-                 tools_available=list(retrieved_names))
+                 tools_available=list(retrieved_names),
+                 api_key=api_key, base_url=base_url, model=model)
     _plan_injected = False
     if _plan.get('tasks'):
         system_prompt += format_plan_for_prompt(_plan)

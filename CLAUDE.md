@@ -385,7 +385,7 @@ User Input → Intent Classifier → Skill Retriever → Dynamic Prompt
 | Semantic | SQLite `facts.embedding` BLOB | Cosine similarity (Ollama) | embed.py + layered.py |
 
 ### Planner
-- Uses local Ollama `phi4` for task decomposition
+- Uses the user's configured LLM (same as main chat); falls back to local Ollama if no API key
 - Triggered after Intent classification, before LLM loop
 - Outputs structured `[{tool, params, depends_on}]` injected into system prompt
 

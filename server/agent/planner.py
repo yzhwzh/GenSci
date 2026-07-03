@@ -11,9 +11,6 @@ from typing import Any
 from urllib.request import Request, urlopen
 from urllib.error import URLError
 
-OLLAMA_BASE = 'http://localhost:11434'
-PLANNER_MODEL = 'phi4'  # 8.6GB. Fallback: gemma3:latest
-
 PLANNER_SYSTEM_PROMPT = """You are a task planner for a biomedical data analysis agent.
 Your job is to decompose the user's request into a structured plan.
 
@@ -38,8 +35,10 @@ Output format:
 
 
 def plan(user_query: str, intent: str = '', context: str = '',
-         tools_available: list[str] | None = None) -> dict:
-    """Decompose a user query into structured tasks."""
+         tools_available: list[str] | None = None,
+         api_key: str = '', base_url: str = '', model: str = '') -> dict:
+    """Decompose a user query into structured tasks.
+    Uses the user's configured LLM; falls back to local Ollama if no api_key."""
     parts = [f'User request: {user_query}']
     if intent and intent != 'unknown':
         parts.append(f'Intent: {intent}')
@@ -52,7 +51,7 @@ def plan(user_query: str, intent: str = '', context: str = '',
         {'role': 'user', 'content': prompt_text},
     ]
 
-    result = _call_llm(messages)
+    result = _call_llm(messages, api_key=api_key, base_url=base_url, model=model)
     if not result:
         return {'tasks': [], 'reasoning': 'Planner unavailable'}
 
@@ -86,16 +85,37 @@ def format_plan_for_prompt(plan: dict) -> str:
     return '\n'.join(parts)
 
 
-def _call_llm(messages: list[dict]) -> str:
-    url = f'{OLLAMA_BASE}/api/chat'
-    body = json.dumps({
-        'model': PLANNER_MODEL, 'messages': messages,
-        'stream': False, 'options': {'temperature': 0.3, 'num_predict': 1024},
-    }).encode()
+def _call_llm(messages: list[dict], api_key: str = '',
+              base_url: str = '', model: str = '') -> str:
+    """Call LLM for planning. Uses user's configured LLM if api_key provided,
+    falls back to local Ollama."""
+    if api_key and base_url:
+        # Use user's configured LLM (OpenAI-compatible format)
+        url = f"{base_url.rstrip('/')}/chat/completions"
+        body = json.dumps({
+            'model': model or 'deepseek-chat',
+            'messages': messages,
+            'temperature': 0.3,
+            'max_tokens': 1024,
+        }).encode()
+        headers = {'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'}
+    else:
+        # Fallback: local Ollama
+        url = 'http://localhost:11434/api/chat'
+        body = json.dumps({
+            'model': 'phi4', 'messages': messages,
+            'stream': False, 'options': {'temperature': 0.3, 'num_predict': 1024},
+        }).encode()
+        headers = {'Content-Type': 'application/json'}
+
     try:
-        req = Request(url, data=body, headers={'Content-Type': 'application/json'})
+        req = Request(url, data=body, headers=headers)
         with urlopen(req, timeout=60) as resp:
             data = json.loads(resp.read())
+        if 'choices' in data:
+            # OpenAI format
+            return data['choices'][0]['message']['content']
+        # Ollama format
         return data.get('message', {}).get('content', '')
     except (URLError, json.JSONDecodeError) as e:
         print(f'[planner] Error: {e}')
