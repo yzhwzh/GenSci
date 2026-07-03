@@ -219,5 +219,4 @@ def process_literature_chat_streaming(messages, api_key, context='',
         tools_filter=['web_search', 'gene_info'],
     ):
         yield {'event': event['event'], 'data': json.dumps(event['data'], ensure_ascii=False, default=str)}
-    import json, urllib.request, urllib.error
 
