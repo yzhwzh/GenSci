@@ -56,7 +56,7 @@ def process_chat(
 
     # 3. Planner FIRST: decompose query into sub-tasks (before skill retrieval)
     _plan = plan(user_msg, intent=intent,
-                 tools_available=[s['name'] for s in SKILL_REGISTRY.values()],
+                 tools_available=[s.name for s in SKILL_REGISTRY.values()],
                  api_key=api_key, base_url=base_url, model=model)
     _plan_injected = False
     plan_text = format_plan_for_prompt(_plan) if _plan.get('tasks') else ''
@@ -225,7 +225,7 @@ def process_chat_streaming(
     intent = intent_result['intent']
 
     # Step 1: Plan FIRST — decompose query into sub-goals (before knowing available skills)
-    _plan = plan(user_msg, intent=intent, tools_available=[s['name'] for s in _SK_REG.values()])
+    _plan = plan(user_msg, intent=intent, tools_available=[s.name for s in _SK_REG.values()])
     plan_text = format_plan_for_prompt(_plan) if _plan.get('tasks') else ''
 
     # Step 2: Retrieve skills
