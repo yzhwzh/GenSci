@@ -89,34 +89,27 @@ def _call_llm(messages: list[dict], api_key: str = '',
               base_url: str = '', model: str = '') -> str:
     """Call LLM for planning. Uses user's configured LLM if api_key provided,
     falls back to local Ollama."""
-    if api_key and base_url:
-        # Use user's configured LLM (OpenAI-compatible format)
-        url = f"{base_url.rstrip('/')}/chat/completions"
-        body = json.dumps({
-            'model': model or 'deepseek-chat',
-            'messages': messages,
-            'temperature': 0.3,
-            'max_tokens': 1024,
-        }).encode()
-        headers = {'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'}
-    else:
-        # Fallback: local Ollama
-        url = 'http://localhost:11434/api/chat'
-        body = json.dumps({
-            'model': 'deepseek-r1', 'messages': messages,
-            'stream': False, 'options': {'temperature': 0.3, 'num_predict': 1024},
-        }).encode()
-        headers = {'Content-Type': 'application/json'}
+    # Always use OpenAI-compatible endpoint (/v1/chat/completions)
+    if not api_key or not base_url:
+        # Fallback: local Ollama via OpenAI-compatible endpoint
+        base_url = 'http://localhost:11434/v1'
+        model = model or 'qwen3:30b-a3b-q4_K_M'
+        api_key = 'ollama'  # non-empty placeholder
+
+    url = f"{base_url.rstrip('/')}/chat/completions"
+    body = json.dumps({
+        'model': model or 'qwen3:30b-a3b-q4_K_M',
+        'messages': messages,
+        'temperature': 0.3,
+        'max_tokens': 1024,
+    }).encode()
+    headers = {'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'}
 
     try:
         req = Request(url, data=body, headers=headers)
         with urlopen(req, timeout=60) as resp:
             data = json.loads(resp.read())
-        if 'choices' in data:
-            # OpenAI format
-            return data['choices'][0]['message']['content']
-        # Ollama format
-        return data.get('message', {}).get('content', '')
+        return data.get('choices', [{}])[0].get('message', {}).get('content', '')
     except (URLError, json.JSONDecodeError) as e:
         print(f'[planner] Error: {e}')
         return ''
