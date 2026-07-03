@@ -192,6 +192,165 @@ def process_chat(
     }
 
 
+def process_chat_streaming(
+    messages: list[dict],
+    real_path: str,
+    api_key: str,
+    model: str = 'deepseek-chat',
+    base_url: str = 'https://api.deepseek.com',
+    temperature: float = 0.7,
+    max_iterations: int = 6,
+    tools_filter: list[str] | None = None,
+) -> dict:
+    """Streaming agent pipeline — yields SSE event dicts.
+
+    Same components as process_chat() but streams events in real-time.
+    tools_filter: optional list of tool names to restrict (e.g. ['web_search']).
+    """
+    from llm_proxy import _stream_sse, _api_url as _api_url_proxy
+    from concurrent.futures import ThreadPoolExecutor, as_completed as _ac, TimeoutError as _Timeout
+    from skills import SKILL_REGISTRY as _SK_REG, get_skill as _get_skill, get_openai_tools as _get_tools
+
+    user_msg = ''
+    for msg in reversed(messages):
+        if msg.get('role') == 'user':
+            user_msg = msg.get('content', ''); break
+
+    memory = LayeredMemory()
+    session_id = real_path if real_path else ('stream-' + (user_msg.replace(' ', '_')[:32] if user_msg else 'default'))
+    past_facts = memory.recall(session_id, max_results=5, query=user_msg)
+
+    intent_result = classify(user_msg)
+    intent = intent_result['intent']
+
+    retriever = _ensure_retriever()
+    relevant_skills = retriever.retrieve(user_msg, intent=intent, top_n=7)
+    if tools_filter:
+        relevant_skills = [s for s in relevant_skills if s['name'] in tools_filter]
+        if not relevant_skills:
+            relevant_skills = [s for s_name, s in _SK_REG.items() if s.name in tools_filter]
+
+    system_prompt = assemble_prompt(user_msg, intent=intent, skills=relevant_skills, memory=past_facts)
+
+    all_openai_tools = _get_tools()
+    retrieved_names = {s['name'] for s in relevant_skills} if relevant_skills else set()
+    tools = [t for t in all_openai_tools if t['function']['name'] in retrieved_names]
+
+    _plan = plan(user_msg, intent=intent, tools_available=list(retrieved_names),
+                 api_key=api_key, base_url=base_url, model=model)
+    if _plan.get('tasks'):
+        system_prompt += format_plan_for_prompt(_plan)
+
+    working_messages = list(messages)
+    if not working_messages or working_messages[0].get('role') != 'system':
+        working_messages.insert(0, {'role': 'system', 'content': system_prompt})
+    else:
+        working_messages[0] = {'role': 'system', 'content': system_prompt}
+
+    _, api_type = _api_url_proxy(base_url)
+    all_tool_results = []
+    _start_time = time.time()
+
+    for iteration in range(max_iterations):
+        yield {'event': 'status', 'data': {'stage': 'thinking', 'message': '思考中...'}}
+        collected_content = ''
+        collected_tc: dict[int, dict] = {}
+
+        iter_tools = tools if iteration < max_iterations - 2 else []
+
+        try:
+            for chunk in _stream_sse(working_messages, iter_tools, api_key, model, base_url, temperature, api_type):
+                if 'error' in chunk:
+                    yield {'event': 'error', 'data': {'error': chunk['error']}}; return
+                delta = chunk.get('choices', [{}])[0].get('delta', {})
+                if delta.get('content'):
+                    collected_content += delta['content']
+                    yield {'event': 'message', 'data': {'content': delta['content']}}
+                if delta.get('tool_calls'):
+                    for td in delta['tool_calls']:
+                        idx = td.get('index', 0)
+                        if idx not in collected_tc:
+                            collected_tc[idx] = {'id': '', 'function': {'name': '', 'arguments': ''}}
+                        e = collected_tc[idx]
+                        if td.get('id'): e['id'] = td['id']
+                        if td.get('function', {}).get('name'): e['function']['name'] += td['function']['name']
+                        if td.get('function', {}).get('arguments'): e['function']['arguments'] += td['function']['arguments']
+        except Exception as e:
+            yield {'event': 'error', 'data': {'error': f'API error: {str(e)[:200]}'}}; return
+
+        yield {'event': 'turn_complete', 'data': {'content': collected_content}}
+        tcl = list(collected_tc.values())
+
+        if not tcl:
+            memory.extract_and_store(session_id, working_messages)
+            log_request(session_id, query=user_msg, intent=intent,
+                        tool_calls=len(all_tool_results), iterations=iteration + 1,
+                        latency_ms=(time.time() - _start_time) * 1000)
+            yield {'event': 'done', 'data': {'final': True}}; return
+
+        working_messages.append({
+            'role': 'assistant', 'content': collected_content,
+            'tool_calls': [{'id': t.get('id', f'c_{i}'), 'type': 'function',
+                'function': {'name': t['function'].get('name', ''), 'arguments': t['function'].get('arguments', '{}')}}
+                for i, t in enumerate(tcl)]})
+
+        for i, t in enumerate(tcl):
+            yield {'event': 'tool_call', 'data': {
+                'name': t.get('function', {}).get('name', ''),
+                'args': t.get('function', {}).get('arguments', '{}')}}
+
+        _tool_results: dict[int, dict] = {}
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            def _run_one(i, t):
+                skill = _get_skill(t.get('function', {}).get('name', ''))
+                args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
+                try:
+                    result = skill.func(**args) if skill else None
+                    return i, {'name': t['function']['name'], 'result': result, 'error': None}
+                except Exception as e:
+                    return i, {'name': t['function']['name'], 'result': None, 'error': str(e)}
+            futures = {pool.submit(_run_one, i, t): i for i, t in enumerate(tcl)}
+            for future in _ac(futures):
+                try:
+                    i, tr = future.result(timeout=30)
+                except _Timeout:
+                    i = futures.get(future, -1)
+                    if i >= 0:
+                        tr = {'name': tcl[i].get('function', {}).get('name', ''),
+                              'result': None, 'error': 'tool timeout (30s)'}
+                    else:
+                        continue
+                _tool_results[i] = tr
+                yield {'event': 'tool_result', 'data': tr}
+
+        for i in sorted(_tool_results.keys()):
+            tr = _tool_results[i]
+            t = tcl[i]
+            fn = tr['name']
+            args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
+            if tr['error']:
+                rc = f'Error: {tr["error"]}'
+            else:
+                rc = json.dumps(tr['result'], ensure_ascii=False, default=str)
+            memory.record_tool_call(session_id, fn, args, tr['result'])
+            working_messages.append({'role': 'tool', 'tool_call_id': t.get('id', f'c_{i}'), 'content': rc[:50000]})
+            all_tool_results.append(tr)
+
+        yield {'event': 'status', 'data': {'stage': 'analyzing', 'message': '正在分析搜索结果...'}}
+        _total = sum(len(tr.get('result', {}).get('results', []))
+                      for tr in _tool_results.values() if isinstance(tr.get('result'), dict))
+        if _total >= 5 and iteration >= 1:
+            working_messages.append({
+                'role': 'user',
+                'content': '搜索结果已足够，请综合生成完整分析报告，不要再调工具。'})
+
+    memory.extract_and_store(session_id, working_messages)
+    log_request(session_id, query=user_msg, intent=intent,
+                tool_calls=len(all_tool_results), iterations=max_iterations,
+                latency_ms=(time.time() - _start_time) * 1000, status='max_iterations')
+    yield {'event': 'done', 'data': {'final': True, 'warning': 'Max iterations reached'}}
+
+
 def _execute_tool(tool_call: dict, real_path: str) -> dict:
     """Execute a tool call."""
     func_info = tool_call.get('function', {})

@@ -11,9 +11,6 @@ from typing import Any
 from urllib.request import Request, urlopen
 from urllib.error import URLError
 
-OLLAMA_BASE = 'http://localhost:11434'
-EVAL_MODEL = 'phi4'
-
 # ── Evaluator ──────────────────────────────────────────────────
 
 EVAL_SYSTEM_PROMPT = """You are a quality evaluator for a research agent.
@@ -27,66 +24,74 @@ Output ONLY valid JSON:
 
 
 def evaluate(user_query: str, tool_results: list[dict],
-             context: str = '') -> dict:
+             context: str = '',
+             api_key: str = '', base_url: str = '', model: str = '') -> dict:
     """Evaluate if tool results are sufficient to answer the query.
 
-    Returns:
-        {'sufficient': bool, 'reason': str, 'next_query': str|None}
+    Uses heuristic (count results) by default. Falls back to LLM if api_key provided.
+    Returns: {'sufficient': bool, 'reason': str, 'next_query': str|None}
     """
     if not tool_results:
         return {'sufficient': False, 'reason': 'No results yet',
                 'next_query': user_query[:200]}
 
-    # Summarize results for the evaluator
-    summary_parts = []
-    for tr in tool_results[-3:]:  # Last 3 results only
-        name = tr.get('name', 'unknown')
+    # Heuristic: count total result items
+    total_items = 0
+    for tr in tool_results:
         result = tr.get('result', {})
         if isinstance(result, dict):
-            # Truncate long values
-            flat = {k: (str(v)[:100] if isinstance(v, str) else v)
-                    for k, v in result.items()}
-            summary_parts.append(f'{name}: {json.dumps(flat, ensure_ascii=False)[:500]}')
-        elif isinstance(result, str):
-            summary_parts.append(f'{name}: {result[:300]}')
+            total_items += len(result.get('results', []))
+    if total_items >= 5:
+        return {'sufficient': True, 'reason': f'Collected {total_items} results across {len(tool_results)} searches'}
 
-    if not summary_parts:
-        return {'sufficient': True, 'reason': 'No tool results to evaluate'}
+    # LLM evaluation if api_key provided
+    if api_key and base_url:
+        summary_parts = []
+        for tr in tool_results[-3:]:
+            name = tr.get('name', 'unknown')
+            result = tr.get('result', {})
+            if isinstance(result, dict):
+                flat = {k: (str(v)[:100] if isinstance(v, str) else v)
+                        for k, v in result.items()}
+                summary_parts.append(f'{name}: {json.dumps(flat, ensure_ascii=False)[:500]}')
+            elif isinstance(result, str):
+                summary_parts.append(f'{name}: {result[:300]}')
 
-    prompt = (
-        f'User question: {user_query}\n\n'
-        f'Results obtained:\n' + '\n'.join(summary_parts)
-    )
-    if context:
-        prompt = f'Context: {context}\n\n' + prompt
+        if summary_parts:
+            prompt_text = f'User question: {user_query}\n\nResults obtained:\n' + '\n'.join(summary_parts)
+            if context:
+                prompt_text = f'Context: {context}\n\n' + prompt_text
+            messages = [
+                {'role': 'system', 'content': EVAL_SYSTEM_PROMPT},
+                {'role': 'user', 'content': prompt_text},
+            ]
+            result = _call_eval_llm(messages, api_key, base_url, model)
+            if result:
+                try:
+                    return _parse_eval_json(result)
+                except (json.JSONDecodeError, ValueError):
+                    pass
 
-    messages = [
-        {'role': 'system', 'content': EVAL_SYSTEM_PROMPT},
-        {'role': 'user', 'content': prompt},
-    ]
-
-    result = _call_eval_llm(messages)
-    if not result:
-        # Default: assume sufficient if evaluator unavailable
-        return {'sufficient': True, 'reason': 'Evaluator unavailable'}
-
-    try:
-        return _parse_eval_json(result)
-    except (json.JSONDecodeError, ValueError):
-        return {'sufficient': True, 'reason': 'Evaluation parse failed'}
+    return {'sufficient': total_items >= 3, 'reason': f'Heuristic: {total_items} items from {len(tool_results)} searches'}
 
 
-def _call_eval_llm(messages: list[dict]) -> str:
-    url = f'{OLLAMA_BASE}/api/chat'
+def _call_eval_llm(messages: list[dict],
+                   api_key: str = '', base_url: str = '', model: str = '') -> str:
+    if not api_key or not base_url:
+        return ''
+    url = f"{base_url.rstrip('/')}/chat/completions"
     body = json.dumps({
-        'model': EVAL_MODEL, 'messages': messages,
-        'stream': False, 'options': {'temperature': 0.2, 'num_predict': 256},
+        'model': model or 'deepseek-chat', 'messages': messages,
+        'temperature': 0.2, 'max_tokens': 256,
     }).encode()
     try:
-        req = Request(url, data=body, headers={'Content-Type': 'application/json'})
-        with urlopen(req, timeout=30) as resp:
+        req = Request(url, data=body, headers={
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {api_key}',
+        })
+        with urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read())
-        return data.get('message', {}).get('content', '')
+        return data.get('choices', [{}])[0].get('message', {}).get('content', '')
     except (URLError, json.JSONDecodeError) as e:
         print(f'[evaluator] Error: {e}')
         return ''
