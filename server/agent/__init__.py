@@ -54,33 +54,34 @@ def process_chat(
     intent = intent_result['intent']
     user_wants_summary = (intent == 'summary')
 
-    # 3. Retrieve relevant skills
+    # 3. Planner FIRST: decompose query into sub-tasks (before skill retrieval)
+    _plan = plan(user_msg, intent=intent,
+                 tools_available=[s['name'] for s in SKILL_REGISTRY.values()],
+                 api_key=api_key, base_url=base_url, model=model)
+    _plan_injected = False
+    plan_text = format_plan_for_prompt(_plan) if _plan.get('tasks') else ''
+
+    # 4. Retrieve relevant skills (now with plan context)
     retriever = _ensure_retriever()
     relevant_skills = retriever.retrieve(user_msg, intent=intent, top_n=7)
 
-    # 4. Build dynamic prompt (with memory)
+    # 5. Build dynamic prompt (with memory + plan)
     system_prompt = assemble_prompt(user_msg, intent=intent, skills=relevant_skills, memory=past_facts)
+    if plan_text:
+        system_prompt += '\n\n' + plan_text
+        _plan_injected = True
 
-    # 5. Prepare working messages
+    # 6. Build tools list
+    all_openai_tools = get_openai_tools()
+    retrieved_names = {s['name'] for s in relevant_skills}
+    tools = [t for t in all_openai_tools if t['function']['name'] in retrieved_names]
+
+    # 7. Prepare working messages
     working_messages = list(messages)
     if not working_messages or working_messages[0].get('role') != 'system':
         working_messages.insert(0, {'role': 'system', 'content': system_prompt})
     else:
         working_messages[0] = {'role': 'system', 'content': system_prompt}
-
-    # 6. Build tools list (only from retrieved skills, not all 22)
-    all_openai_tools = get_openai_tools()
-    retrieved_names = {s['name'] for s in relevant_skills}
-    tools = [t for t in all_openai_tools if t['function']['name'] in retrieved_names]
-
-    # 7. Planner: decompose complex queries into sub-tasks
-    _plan = plan(user_msg, intent=intent,
-                 tools_available=list(retrieved_names),
-                 api_key=api_key, base_url=base_url, model=model)
-    _plan_injected = False
-    if _plan.get('tasks'):
-        system_prompt += format_plan_for_prompt(_plan)
-        _plan_injected = True
 
     # 8. Tool-calling loop
     all_tool_results = []
@@ -223,6 +224,11 @@ def process_chat_streaming(
     intent_result = classify(user_msg)
     intent = intent_result['intent']
 
+    # Step 1: Plan FIRST — decompose query into sub-goals (before knowing available skills)
+    _plan = plan(user_msg, intent=intent, tools_available=[s['name'] for s in _SK_REG.values()])
+    plan_text = format_plan_for_prompt(_plan) if _plan.get('tasks') else ''
+
+    # Step 2: Retrieve skills
     retriever = _ensure_retriever()
     relevant_skills = retriever.retrieve(user_msg, intent=intent, top_n=7)
     if tools_filter:
@@ -231,15 +237,12 @@ def process_chat_streaming(
             relevant_skills = [s for s_name, s in _SK_REG.items() if s.name in tools_filter]
 
     system_prompt = assemble_prompt(user_msg, intent=intent, skills=relevant_skills, memory=past_facts)
+    if plan_text:
+        system_prompt += '\n\n' + plan_text
 
     all_openai_tools = _get_tools()
     retrieved_names = {s['name'] for s in relevant_skills} if relevant_skills else set()
     tools = [t for t in all_openai_tools if t['function']['name'] in retrieved_names]
-
-    _plan = plan(user_msg, intent=intent, tools_available=list(retrieved_names),
-                 api_key=api_key, base_url=base_url, model=model)
-    if _plan.get('tasks'):
-        system_prompt += format_plan_for_prompt(_plan)
 
     working_messages = list(messages)
     if not working_messages or working_messages[0].get('role') != 'system':
