@@ -458,6 +458,17 @@ def process_literature_chat_streaming(messages, api_key, context='',
                             continue
                     _tool_results[i] = tr
                     yield {'event': 'tool_result', 'data': json.dumps(tr, default=str, ensure_ascii=False)}
+
+        # Track total results across iterations — force conclusion when enough
+        _total_results = 0
+        for tr in _tool_results.values():
+            if tr.get('result') and isinstance(tr['result'], dict):
+                _total_results += len(tr['result'].get('results', []))
+        if _total_results >= 10 and iteration >= 1:
+            working_messages.append({
+                'role': 'user',
+                'content': '搜索结果已足够，请立即综合生成完整分析报告，不要调任何工具。'
+            })
         except Exception as e:
             yield {'event': 'error', 'data': json.dumps({'error': f'Tool exec failed: {str(e)[:200]}'})}
             return
