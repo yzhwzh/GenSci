@@ -1,0 +1,394 @@
+digraph AgentArch8 {
+    rankdir=TB; splines=polyline; compound=true;
+    fontname="Helvetica,Arial,sans-serif"; fontsize=10;
+    bgcolor="white"; pad=0.3; nodesep=0.3; ranksep=0.4; dpi=150;
+    labeljust=l;
+    edge [fontname="Helvetica,Arial,sans-serif", fontsize=8, arrowsize=0.6];
+    node [fontname="Helvetica,Arial,sans-serif", fontsize=8, penwidth=1.2];
+
+    TITLE [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+            <TR><TD><FONT POINT-SIZE="16"><B>AI Agent Architecture Comparison — 8 Mainstream Patterns (2026)</B></FONT></TD></TR>
+        </TABLE>
+    >, shape=plain];
+
+    subgraph cluster_C0 {
+        label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">
+                <TR><TD><FONT POINT-SIZE="12"><B>1. ReAct</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#666666">Reasoning + Acting Loop</FONT></TD></TR>
+            </TABLE>
+        >;
+        labeljust=l; style=filled; fillcolor="#D6E8F7"; color="#0072B2"; margin=12;
+        C0_n0 [label="User Input", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C0_n1 [label="Thought/Action
+(LLM decides)", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C0_n2 [label="Tool Execute", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C0_n3 [label="Observe/Output", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C0_n0 -> C0_n1 ;
+        C0_n1 -> C0_n2 [color="#E69F00" label=" tool_call"];
+        C0_n2 -> C0_n1 [color="#E69F00" label=" result" constraint=false];
+        C0_n1 -> C0_n3 [label=" reply"];
+        C0_rep [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Representatives</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">OpenAI FC / Claude
+ReAct (Yao ICLR23)</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#0072B2", fontsize=8];
+        C0_pros [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Pros</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Simple, debuggable
+Works out-of-box</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#0072B2", fontsize=8];
+        C0_cons [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Cons</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Serial (slow)
+Error propagates</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#0072B2", fontsize=8];
+        {rank=same; C0_rep; C0_pros; C0_cons}
+    }
+
+    subgraph cluster_C1 {
+        label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">
+                <TR><TD><FONT POINT-SIZE="12"><B>2. Reflection</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#666666">Generate → Critique → Refine</FONT></TD></TR>
+            </TABLE>
+        >;
+        labeljust=l; style=filled; fillcolor="#FCE5C8"; color="#E69F00"; margin=12;
+        C1_n0 [label="User Input", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C1_n1 [label="Generator (LLM)
+initial answer", shape=box, style="rounded,filled", fillcolor="white", color="#E69F00"];
+        C1_n2 [label="Critic (LLM)
+self-evaluate", shape=box, style="rounded,filled", fillcolor="white", color="#E69F00"];
+        C1_n3 [label="Refine", shape=box, style="rounded,filled", fillcolor="white", color="#E69F00"];
+        C1_n4 [label="Output", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C1_n0 -> C1_n1 ;
+        C1_n1 -> C1_n2 ;
+        C1_n2 -> C1_n3 [label=" fix" color="#E69F00"];
+        C1_n3 -> C1_n2 [color="#E69F00" label=" retry" constraint=false];
+        C1_n3 -> C1_n4 ;
+        C1_rep [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Representatives</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Reflexion (Shinn)
+Self-Critique
+Generator-Critic</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#E69F00", fontsize=8];
+        C1_pros [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Pros</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Accuracy boost
+Cuts hallucinations</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#E69F00", fontsize=8];
+        C1_cons [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Cons</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">2x token cost
+Needs verifiable criteria</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#E69F00", fontsize=8];
+        {rank=same; C1_rep; C1_pros; C1_cons}
+    }
+
+    subgraph cluster_C2 {
+        label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">
+                <TR><TD><FONT POINT-SIZE="12"><B>3. Plan-and-Execute</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#666666">Plan First, Then Execute</FONT></TD></TR>
+            </TABLE>
+        >;
+        labeljust=l; style=filled; fillcolor="#C8E6D3"; color="#009E73"; margin=12;
+        C2_n0 [label="User Input", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C2_n1 [label="Planner (LLM)
+task list", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C2_n2 [label="Executor
+sub-task 1", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C2_n3 [label="Executor
+sub-task N", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C2_n4 [label="Aggregator
+Output", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C2_n0 -> C2_n1 ;
+        C2_n1 -> C2_n2 [label=" plan"];
+        C2_n2 -> C2_n3 ;
+        C2_n3 -> C2_n4 ;
+        C2_n4 -> C2_n5 ;
+        C2_rep [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Representatives</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Plan-and-Solve
+BabyAGI
+SWE-agent 5-step</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#009E73", fontsize=8];
+        C2_pros [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Pros</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Long-horizon capable
+Clear task trace</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#009E73", fontsize=8];
+        C2_cons [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Cons</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Plan gets stale
+Upfront LLM cost</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#009E73", fontsize=8];
+        {rank=same; C2_rep; C2_pros; C2_cons}
+    }
+
+    subgraph cluster_C3 {
+        label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">
+                <TR><TD><FONT POINT-SIZE="12"><B>4. Tool Use / FC</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#666666">Function Calling — API Mapping</FONT></TD></TR>
+            </TABLE>
+        >;
+        labeljust=l; style=filled; fillcolor="#F0D5E4"; color="#CC79A7"; margin=12;
+        C3_n0 [label="User Input", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C3_n1 [label="LLM
+(NL→API mapping)", shape=box, style="rounded,filled", fillcolor="white", color="#CC79A7"];
+        C3_n2 [label="External Tools
+CRM/Slack/DB/API", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C3_n3 [label="Output", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C3_n0 -> C3_n1 ;
+        C3_n1 -> C3_n2 [color="#E69F00" label=" call"];
+        C3_n2 -> C3_n1 [color="#E69F00" label=" result" constraint=false];
+        C3_n1 -> C3_n3 ;
+        C3_rep [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Representatives</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">OpenAI FC
+MCP Protocol
+Typed Tools</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#CC79A7", fontsize=8];
+        C3_pros [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Pros</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Cheap, fast
+Highly reliable</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#CC79A7", fontsize=8];
+        C3_cons [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Cons</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Shallow reasoning
+Predefined scope</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#CC79A7", fontsize=8];
+        {rank=same; C3_rep; C3_pros; C3_cons}
+    }
+
+    subgraph cluster_C4 {
+        label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">
+                <TR><TD><FONT POINT-SIZE="12"><B>5. Agentic RAG</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#666666">Active Multi-Round Retrieval</FONT></TD></TR>
+            </TABLE>
+        >;
+        labeljust=l; style=filled; fillcolor="#D4EEF7"; color="#56B4E9"; margin=12;
+        C4_n0 [label="User Input", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C4_n1 [label="Query Rewriter
+(decompose)", shape=box, style="rounded,filled", fillcolor="white", color="#56B4E9"];
+        C4_n2 [label="Retriever
+(vector + keyword)", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C4_n3 [label="Reranker
+(filters)", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C4_n4 [label="LLM + Output", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C4_n0 -> C4_n1 ;
+        C4_n1 -> C4_n2 [label=" sub-queries"];
+        C4_n2 -> C4_n3 ;
+        C4_n3 -> C4_n4 ;
+        C4_n4 -> C4_n5 ;
+        C4_rep [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Representatives</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Self-RAG
+Corrective RAG
+HyDE</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#56B4E9", fontsize=8];
+        C4_pros [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Pros</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Iterative retrieval
+Handles complex queries</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#56B4E9", fontsize=8];
+        C4_cons [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Cons</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Extra latency per round
+Retrieval quality bottleneck</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#56B4E9", fontsize=8];
+        {rank=same; C4_rep; C4_pros; C4_cons}
+    }
+
+    subgraph cluster_C5 {
+        label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">
+                <TR><TD><FONT POINT-SIZE="12"><B>6. CodeAct</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#666666">Code as Action</FONT></TD></TR>
+            </TABLE>
+        >;
+        labeljust=l; style=filled; fillcolor="#FDF6D0"; color="#F0E442"; margin=12;
+        C5_n0 [label="User Input", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C5_n1 [label="Code Generator
+(LLM writes code)", shape=box, style="rounded,filled", fillcolor="white", color="#F0E442"];
+        C5_n2 [label="Sandbox
+(execute code)", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C5_n3 [label="Debug/Observe
+(error→fix)", shape=box, style="rounded,filled", fillcolor="white", color="#E69F00"];
+        C5_n4 [label="Output", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C5_n0 -> C5_n1 ;
+        C5_n1 -> C5_n2 [label=" code"];
+        C5_n2 -> C5_n3 [label=" stdout/stderr"];
+        C5_n3 -> C5_n1 [label=" fix" color="#E69F00" constraint=false];
+        C5_n3 -> C5_n4 [label=" ok"];
+        C5_rep [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Representatives</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">CodeAct (ICML24)
+OpenAI Code Interpreter
+Claude Code</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#F0E442", fontsize=8];
+        C5_pros [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Pros</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">General purpose
+Leverages existing libs</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#F0E442", fontsize=8];
+        C5_cons [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Cons</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Security sandboxing
+Costly failed iterations</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#F0E442", fontsize=8];
+        {rank=same; C5_rep; C5_pros; C5_cons}
+    }
+
+    subgraph cluster_C6 {
+        label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">
+                <TR><TD><FONT POINT-SIZE="12"><B>7. Multi-Agent</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#666666">Coordinator + Specialists</FONT></TD></TR>
+            </TABLE>
+        >;
+        labeljust=l; style=filled; fillcolor="#E8E8E8"; color="#999999"; margin=12;
+        C6_n0 [label="User Input", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C6_n1 [label="Orchestrator
+(host agent)", shape=box, style="rounded,filled", fillcolor="white", color="#999999"];
+        C6_n2 [label="Search Agent
+(web/data)", shape=box, style="rounded,filled", fillcolor="white", color="#999999"];
+        C6_n3 [label="Analysis Agent
+(tools/stats)", shape=box, style="rounded,filled", fillcolor="white", color="#999999"];
+        C6_n4 [label="Viz Agent
+(charts)", shape=box, style="rounded,filled", fillcolor="white", color="#999999"];
+        C6_n5 [label="Output", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C6_n0 -> C6_n1 ;
+        C6_n1 -> C6_n2 [label=" delegate"];
+        C6_n1 -> C6_n3 [label=" delegate"];
+        C6_n1 -> C6_n4 [label=" delegate"];
+        C6_n2 -> C6_n1 [label=" result" constraint=false];
+        C6_n3 -> C6_n1 [label=" result" constraint=false];
+        C6_n4 -> C6_n1 [label=" result" constraint=false];
+        C6_n1 -> C6_n5 ;
+        C6_rep [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Representatives</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">AutoGen (Microsoft)
+CrewAI
+ChatDev</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#999999", fontsize=8];
+        C6_pros [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Pros</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Small focused prompts
+Highly modular</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#999999", fontsize=8];
+        C6_cons [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Cons</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Coordination overhead
+5x token cost</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#999999", fontsize=8];
+        {rank=same; C6_rep; C6_pros; C6_cons}
+    }
+
+    subgraph cluster_C7 {
+        label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">
+                <TR><TD><FONT POINT-SIZE="12"><B>8. ReWOO</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8" COLOR="#666666">Reason Without Observation</FONT></TD></TR>
+            </TABLE>
+        >;
+        labeljust=l; style=filled; fillcolor="#C8E6D3"; color="#009E73"; margin=12;
+        C7_n0 [label="User Input", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C7_n1 [label="Planner
+(all sub-tasks upfront)", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C7_n2 [label="Worker 1", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C7_n3 [label="Worker 2", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C7_n4 [label="Worker 3", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C7_n5 [label="Solver
+(synthesize)", shape=box, style="rounded,filled", fillcolor="white", color="#009E73"];
+        C7_n6 [label="Output", shape=box, style="rounded,filled", fillcolor="white", color="#0072B2"];
+        C7_n0 -> C7_n1 ;
+        C7_n1 -> C7_n2 [label=" plan"];
+        C7_n1 -> C7_n3 [label=" plan"];
+        C7_n1 -> C7_n4 [label=" plan"];
+        C7_n2 -> C7_n5 [label=" results" constraint=false];
+        C7_n3 -> C7_n5 [label=" results" constraint=false];
+        C7_n4 -> C7_n5 [label=" results" constraint=false];
+        C7_n5 -> C7_n6 ;
+        C7_rep [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Representatives</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">ReWOO (Xu et al.)
+Parallel Workers</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#009E73", fontsize=8];
+        C7_pros [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Pros</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Efficient, parallel
+Low cost</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#009E73", fontsize=8];
+        C7_cons [label=<
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+                <TR><TD><FONT POINT-SIZE="9"><B>Cons</B></FONT></TD></TR>
+                <TR><TD><FONT POINT-SIZE="8">Fragile (no mid-run fix)
+Plan errors propagate</FONT></TD></TR>
+            </TABLE>
+        >, shape=box, style="rounded,dashed", fillcolor="white", color="#009E73", fontsize=8];
+        {rank=same; C7_rep; C7_pros; C7_cons}
+    }
+
+    LEGEND [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2">
+            <TR><TD COLSPAN="4"><FONT POINT-SIZE="10"><B>Component Colors</B></FONT></TD></TR>
+            <TR>
+                <TD BGCOLOR="#D6E8F7" WIDTH="70" ALIGN="CENTER"><FONT POINT-SIZE="8">User / I/O</FONT></TD>
+                <TD BGCOLOR="#FCE5C8" WIDTH="70" ALIGN="CENTER"><FONT POINT-SIZE="8">LLM / Reasoning</FONT></TD>
+                <TD BGCOLOR="#C8E6D3" WIDTH="70" ALIGN="CENTER"><FONT POINT-SIZE="8">Tools / Execution</FONT></TD>
+                <TD BGCOLOR="#E8E8E8" WIDTH="70" ALIGN="CENTER"><FONT POINT-SIZE="8">Agent-Specific</FONT></TD>
+            </TR>
+        </TABLE>
+    >, shape=plain];
+}

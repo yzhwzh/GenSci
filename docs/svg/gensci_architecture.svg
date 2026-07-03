@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 620" width="100%" height="100%">
+<rect width="100%" height="100%" fill="#FAFBFE"/>
+<text x="410" y="28" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="15" font-weight="bold" fill="#1a1a2e">GenSci V4 Agent Architecture</text>
+<text x="410" y="44" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#888">ReAct + Memory-Augmented Hybrid  |  Dashed = Missing Components</text>
+<defs>
+<marker id="arr_dn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#0072B2"/></marker>
+<marker id="arr_rt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#0072B2"/></marker>
+<marker id="arr_rd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#D55E00"/></marker>
+</defs>
+<rect x="20" y="62" width="110" height="42" rx="6" ry="6" fill="white" stroke="#0072B2" stroke-width="1.5"/>
+<text x="75" y="86" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#333" font-weight="bold">User Input</text>
+<line x1="130" y1="83" x2="142" y2="83" stroke="#0072B2" stroke-width="1.5" marker-end="url(#arr_rt)"/>
+<rect x="142" y="62" width="110" height="42" rx="6" ry="6" fill="white" stroke="#E69F00" stroke-width="1.5"/>
+<text x="197" y="86" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#333" font-weight="bold">Intent
+Classifier</text>
+<line x1="252" y1="83" x2="264" y2="83" stroke="#E69F00" stroke-width="1.5" marker-end="url(#arr_rt)"/>
+<rect x="264" y="62" width="110" height="42" rx="6" ry="6" fill="white" stroke="#E69F00" stroke-width="1.5"/>
+<text x="319" y="86" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#333" font-weight="bold">Skill
+Retriever</text>
+<line x1="374" y1="83" x2="386" y2="83" stroke="#E69F00" stroke-width="1.5" marker-end="url(#arr_rt)"/>
+<rect x="386" y="62" width="110" height="42" rx="6" ry="6" fill="white" stroke="#009E73" stroke-width="1.5"/>
+<text x="441" y="86" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#333" font-weight="bold">Dynamic
+Prompt</text>
+<line x1="496" y1="83" x2="508" y2="83" stroke="#009E73" stroke-width="1.5" marker-end="url(#arr_rt)"/>
+<rect x="508" y="62" width="110" height="42" rx="6" ry="6" fill="white" stroke="#E69F00" stroke-width="1.5"/>
+<text x="563" y="86" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#333" font-weight="bold">LLM
+Orchestrator</text>
+<line x1="618" y1="83" x2="630" y2="83" stroke="#E69F00" stroke-width="1.5" marker-end="url(#arr_rt)"/>
+<rect x="20" y="144" width="110" height="42" rx="6" ry="6" fill="white" stroke="#009E73" stroke-width="1.5"/>
+<text x="75" y="168" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#333" font-weight="bold">Tool Executor
+(ThreadPool)</text>
+<line x1="130" y1="165" x2="142" y2="165" stroke="#009E73" stroke-width="1.5" marker-end="url(#arr_rt)"/>
+<rect x="142" y="144" width="110" height="42" rx="6" ry="6" fill="white" stroke="#CC79A7" stroke-width="1.5"/>
+<text x="197" y="168" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#333" font-weight="bold">Layered Memory
+(3-layer SQLite)</text>
+<rect x="142" y="198" width="110" height="26" rx="6" ry="6" fill="#F0D5E4" stroke="#CC79A7" stroke-width="1.5"/>
+<text x="197" y="214" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#CC79A7" >SQLite</text>
+<rect x="269" y="152" width="90" height="26" rx="6" ry="6" fill="#D4EEF7" stroke="#56B4E9" stroke-width="1.5"/>
+<text x="314" y="168" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7" fill="#56B4E9" font-weight="bold">Output
+(SSE Stream)</text>
+<line x1="252" y1="165" x2="269" y2="165" stroke="#56B4E9" stroke-width="1.5" marker-end="url(#arr_rt)"/>
+<line x1="441" y1="104" x2="75" y2="144" stroke="#0072B2" stroke-width="1.5" marker-end="url(#arr_dn)"/>
+<text x="258" y="114" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7" fill="#0072B2">tool_call</text>
+<line x1="197" y1="144" x2="319" y2="104" stroke="#CC79A7" stroke-width="1.5" marker-end="url(#arr_dn)" stroke-dasharray="5,3"/>
+<text x="258" y="114" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7" fill="#CC79A7">past facts</text>
+<text x="560" y="57" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold" fill="#D55E00">Missing Components</text>
+<rect x="495" y="67" width="145" height="40" rx="6" ry="6" fill="#FADBD8" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="4,3"/>
+<text x="567" y="90" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7" fill="#D55E00" font-weight="bold">Planner (Task Decomposition)</text>
+<text x="647" y="90" font-family="Helvetica,Arial,sans-serif" font-size="6.5" fill="#555">Auto-split query into sub-tasks</text>
+<rect x="495" y="119" width="145" height="40" rx="6" ry="6" fill="#FADBD8" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="4,3"/>
+<text x="567" y="142" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7" fill="#D55E00" font-weight="bold">Evaluator (Quality Gate)</text>
+<text x="647" y="142" font-family="Helvetica,Arial,sans-serif" font-size="6.5" fill="#555">Judge if results meet requirements</text>
+<rect x="495" y="171" width="145" height="40" rx="6" ry="6" fill="#FADBD8" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="4,3"/>
+<text x="567" y="194" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7" fill="#D55E00" font-weight="bold">Monitor (Metrics)</text>
+<text x="647" y="194" font-family="Helvetica,Arial,sans-serif" font-size="6.5" fill="#555">Latency, token count, success rate</text>
+<rect x="495" y="223" width="145" height="40" rx="6" ry="6" fill="#FADBD8" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="4,3"/>
+<text x="567" y="246" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7" fill="#D55E00" font-weight="bold">Auto-Retry / Fallback</text>
+<text x="647" y="246" font-family="Helvetica,Arial,sans-serif" font-size="6.5" fill="#555">Re-plan on failure instead of crash</text>
+<rect x="495" y="275" width="145" height="40" rx="6" ry="6" fill="#FADBD8" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="4,3"/>
+<text x="567" y="298" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="7" fill="#D55E00" font-weight="bold">Human-in-the-Loop</text>
+<text x="647" y="298" font-family="Helvetica,Arial,sans-serif" font-size="6.5" fill="#555">Request approval on critical steps</text>
+<rect x="20" y="420" width="780" height="185" rx="8" ry="8" fill="white" stroke="#ddd" stroke-width="1"/>
+<text x="410" y="438" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10" font-weight="bold" fill="#333">Current State Assessment</text>
+<text x="30" y="450" font-family="Helvetica,Arial,sans-serif" font-size="8.5" font-weight="bold" fill="#333">Has</text>
+<text x="35" y="468" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#444">✅ <tspan font-weight="bold">ReAct Loop</tspan>  Complete: classify → retrieve → prompt → LLM → tool → memory</text>
+<text x="35" y="484" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#444">✅ <tspan font-weight="bold">Intent Classifier</tspan>  10 intents, rule+TF-IDF, zero LLM cost</text>
+<text x="35" y="500" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#444">✅ <tspan font-weight="bold">Skill Retriever</tspan>  TF-IDF, 22→Top-7, prompt 67KB→13KB</text>
+<text x="35" y="516" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#444">✅ <tspan font-weight="bold">Tool Execution</tspan>  Parallel ThreadPool, ~8s multi-tool</text>
+<text x="35" y="532" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#444">✅ <tspan font-weight="bold">Memory System</tspan>  3-layer SQLite (Procedural+Working+Entity)</text>
+<text x="410" y="450" font-family="Helvetica,Arial,sans-serif" font-size="8.5" font-weight="bold" fill="#333">Missing / Needs Work</text>
+<text x="415" y="468" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#444">❌ <tspan font-weight="bold">Planner</tspan>  No independent planner. Relies on LLM autonomy, no guarantee</text>
+<text x="415" y="484" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#444">❌ <tspan font-weight="bold">Evaluator</tspan>  No evaluation. Result quality depends entirely on LLM</text>
+<text x="415" y="500" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#444">⚠️ <tspan font-weight="bold">Memory Formatting</tspan>  Simple f-string, no re-ranking or filtering</text>
+<text x="415" y="516" font-family="Helvetica,Arial,sans-serif" font-size="7.5" fill="#444">❌ <tspan font-weight="bold">Task Decomposition</tspan>  Depends on system prompt hints, not structured</text>
+</svg>

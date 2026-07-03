@@ -350,7 +350,7 @@ server/agent/
 ├── intent.py        ← Intent classifier (rule+TF-IDF, 10 intents)
 ├── retriever.py     ← Skill retriever (TF-IDF, 22→Top-7)
 ├── prompt.py        ← Dynamic prompt assembler
-├── planner.py       ← Task planner (Ollama phi4, decomposes queries)
+├── planner.py       ← Task planner (Ollama deepseek-r1, decomposes queries)
 ├── evaluator.py     ← Result quality evaluator + Monitor (SQLite logging)
 └── memory/
     ├── __init__.py  ← Package exports

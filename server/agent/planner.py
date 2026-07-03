@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Planner — task decomposition for complex user queries.
 
-Uses local Ollama LLM (phi4/gemma3) to decompose user input into
+Uses local Ollama LLM (deepseek-r1/gemma3) to decompose user input into
 structured sub-tasks with dependencies. Injected into system prompt
 so the LLM follows the plan during its tool-calling loop.
 """
@@ -103,7 +103,7 @@ def _call_llm(messages: list[dict], api_key: str = '',
         # Fallback: local Ollama
         url = 'http://localhost:11434/api/chat'
         body = json.dumps({
-            'model': 'phi4', 'messages': messages,
+            'model': 'deepseek-r1', 'messages': messages,
             'stream': False, 'options': {'temperature': 0.3, 'num_predict': 1024},
         }).encode()
         headers = {'Content-Type': 'application/json'}
