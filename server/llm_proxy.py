@@ -22,9 +22,10 @@ LITERATURE_SYSTEM_PROMPT = """你是一个专业的生物医学文献调研助�
 ## 核心能力
 
 1. **文献检索**：使用 web_search 工具搜索用户指定疾病/组织的研究论文
-   - 对学术文献使用 mode='literature'（自动搜索 EuropePMC + Crossref + arXiv）
-   - 对数据集、项目信息等使用 mode='general'（网络搜索）
-   - 多角度搜索以全面覆盖
+   - 优先使用 mode='literature'（自动搜索 EuropePMC + Crossref + arXiv，涵盖生物医学文献和数据集信息）
+   - mode='general'（DuckDuckGo）在当前网络环境下不可用，不要使用
+   - 所有查询先用 literature 模式，包括找数据集、GEO编号、项目信息等
+   - 多角度搜索以全面覆盖（使用不同关键词调多次 web_search）
 
 2. **数据资源识别**：
    - 搜索公开可下载的数据集（GEO、ArrayExpress 等）

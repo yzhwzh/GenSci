@@ -7,7 +7,7 @@ import { sendLiteratureMessageStreaming } from '../../api/analysis'
 import type { ChatMessage, LLMConfig, ToolResult } from '../../api/types'
 
 const DEFAULT_CONFIG: LLMConfig = {
-  model: 'deepseek-chat',
+  model: 'qwen3:30b-a3b-q4_K_M',
   apiKey: '',
   baseUrl: 'https://api.deepseek.com',
   temperature: 0.7,
