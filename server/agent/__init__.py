@@ -1,6 +1,7 @@
-"""GenSci Agent Engine — LLM ReAct 循环（简化版）
+"""GenSci Agent Engine — Supervisor 模式
 
-Flow: ROUTER 命中 → 直接调 skill；未命中 → LLM ReAct 循环
+LLM 根据 skill description 自己路由（LangGraph Supervisor 风格）。
+复杂任务由 Planner 拆解，Evaluator 评估。
 """
 from __future__ import annotations
 import json
@@ -12,7 +13,7 @@ from .memory import LayeredMemory
 from .planner import plan, format_plan_for_prompt
 from .evaluator import evaluate, log_request
 from skills import get_skill, get_openai_tools, SKILL_REGISTRY
-from router import route_and_execute
+from skills._loader import format_skills_for_prompt, scan_skills
 
 
 def process_chat(
@@ -37,14 +38,12 @@ def process_chat(
     session_id = real_path if real_path else 'default'
     past_facts = memory.recall(session_id, max_results=5, query=user_msg)
 
-    # 2. Try ROUTER — 关键词匹配直接执行
-    routed = route_and_execute(user_msg)
-    if routed.get('routed'):
-        return {'content': '', 'tool_results': [routed.get('result', {})] if routed.get('result') else [],
-                'iterations': 1, 'intent': 'routed', 'action': routed.get('action', '')}
+    # 2. Build supervisor prompt — 列出所有可用 skill，LLM 自己路由
+    md_skills = scan_skills()
+    skill_prompt = format_skills_for_prompt(md_skills)
 
-    # 3. ROUTER 未命中 → LLM ReAct（全部工具可用）
-    system_prompt = assemble_prompt(user_msg, intent='unknown', skills=[], memory=past_facts)
+    # 3. LLM ReAct（LLM 根据 skill description 自己选工具）
+    system_prompt = assemble_prompt(user_msg, intent='unknown', skills=[], memory=past_facts) + skill_prompt
     all_openai_tools = get_openai_tools()
     tools = all_openai_tools  # 不限制 skill
     _plan_injected = False
@@ -182,17 +181,12 @@ def process_chat_streaming(
     session_id = real_path if real_path else ('stream-' + (user_msg.replace(' ', '_')[:32] if user_msg else 'default'))
     past_facts = memory.recall(session_id, max_results=5, query=user_msg)
 
-    # Try ROUTER first
-    routed = route_and_execute(user_msg)
-    if routed.get('routed'):
-        yield {'event': 'status', 'data': {'stage': 'routed', 'message': f'匹配到 {routed.get("action","?")}'}}
-        yield {'event': 'tool_result', 'data': {'name': routed.get('action', ''), 'result': routed.get('result'),
-                                                  'error': routed.get('error')}}
-        yield {'event': 'done', 'data': {'final': True}}
-        return
+    # Build supervisor prompt — 列出所有可用 skill，LLM 自己路由
+    md_skills = scan_skills()
+    skill_prompt = format_skills_for_prompt(md_skills)
 
-    # ROUTER 未命中 → LLM ReAct（全部工具可用，不做 skill 过滤）
-    system_prompt = assemble_prompt(user_msg, intent='unknown', skills=[], memory=past_facts)
+    # LLM ReAct（LLM 根据 skill description 自己选工具）
+    system_prompt = assemble_prompt(user_msg, intent='unknown', skills=[], memory=past_facts) + skill_prompt
     all_openai_tools = _get_tools()
     if tools_filter:
         tools = [t for t in all_openai_tools if t['function']['name'] in tools_filter]
