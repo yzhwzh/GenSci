@@ -5,6 +5,7 @@ Optional __init__.py adds a registered function (tool calling).
 """
 
 from __future__ import annotations
+
 import os
 import re
 import importlib
@@ -104,6 +105,16 @@ def _parse_frontmatter(text: str) -> dict:
             meta[key.strip()] = value.strip().strip('"\'')
     return meta
 
+
+# ── Built-in tools ────────────────────────────────────────────
+from .web_search import web_search as _builtin_web_search
+register_skill(
+    name="web_search",
+    description="Multi-source literature search (OpenAlex/Crossref/arXiv). Use for finding publications, datasets, and research.",
+    params=[ParamDef(name="query", type="string", description="Search query"),
+            ParamDef(name="mode", type="string", description="literature or general", required=False),
+            ParamDef(name="max_results", type="integer", description="Max results", required=False)],
+)(_builtin_web_search)
 
 # ── Discover directories ──────────────────────────────────────
 for _entry in sorted(os.listdir(_skills_path)):
