@@ -106,16 +106,6 @@ def _parse_frontmatter(text: str) -> dict:
     return meta
 
 
-# ── Built-in tools ────────────────────────────────────────────
-from .web_search import web_search as _builtin_web_search
-register_skill(
-    name="web_search",
-    description="Multi-source literature search (OpenAlex/Crossref/arXiv). Use for finding publications, datasets, and research.",
-    params=[ParamDef(name="query", type="string", description="Search query"),
-            ParamDef(name="mode", type="string", description="literature or general", required=False),
-            ParamDef(name="max_results", type="integer", description="Max results", required=False)],
-)(_builtin_web_search)
-
 # ── Discover directories ──────────────────────────────────────
 for _entry in sorted(os.listdir(_skills_path)):
     if _entry.startswith('_') or _entry.startswith('.'):

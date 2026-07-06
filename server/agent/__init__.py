@@ -63,7 +63,7 @@ def process_chat(
         response = _call_llm(base_url, model, api_key, working_messages, tools, temperature)
 
         if 'error' in response:
-            log_request(session_id, query=user_msg, intent=intent,
+            log_request(session_id, query=user_msg, intent="unknown",
                         tool_calls=len(all_tool_results), iterations=iteration + 1,
                         latency_ms=(time.time() - _start_time) * 1000,
                         plan_used=_plan_injected, status='error')
@@ -95,7 +95,7 @@ def process_chat(
 
         if not tool_calls:
             memory.extract_and_store(session_id, working_messages)
-            log_request(session_id, query=user_msg, intent=intent,
+            log_request(session_id, query=user_msg, intent="unknown",
                         tool_calls=len(all_tool_results), iterations=iteration + 1,
                         latency_ms=(time.time() - _start_time) * 1000,
                         plan_used=_plan_injected)
@@ -103,7 +103,7 @@ def process_chat(
                 'content': content or '',
                 'tool_results': all_tool_results,
                 'iterations': iteration + 1,
-                'intent': intent,
+                'intent': 'unknown',
             }
 
         # Execute each tool call
@@ -141,7 +141,7 @@ def process_chat(
                     pass  # evaluator failure is non-critical
 
     memory.extract_and_store(session_id, working_messages)
-    log_request(session_id, query=user_msg, intent=intent,
+    log_request(session_id, query=user_msg, intent="unknown",
                 tool_calls=len(all_tool_results), iterations=iteration + 1,
                 latency_ms=(time.time() - _start_time) * 1000,
                 plan_used=_plan_injected, status='max_iterations')
@@ -149,7 +149,7 @@ def process_chat(
         'content': 'Analysis reached maximum iteration limit.',
         'tool_results': all_tool_results,
         'iterations': max_iterations,
-        'intent': intent,
+        'intent': 'unknown',
     }
 
 
@@ -237,7 +237,7 @@ def process_chat_streaming(
 
         if not tcl:
             memory.extract_and_store(session_id, working_messages)
-            log_request(session_id, query=user_msg, intent=intent,
+            log_request(session_id, query=user_msg, intent="unknown",
                         tool_calls=len(all_tool_results), iterations=iteration + 1,
                         latency_ms=(time.time() - _start_time) * 1000)
             yield {'event': 'done', 'data': {'final': True}}; return
@@ -299,7 +299,7 @@ def process_chat_streaming(
                 'content': '搜索结果已足够，请综合生成完整分析报告，不要再调工具。'})
 
     memory.extract_and_store(session_id, working_messages)
-    log_request(session_id, query=user_msg, intent=intent,
+    log_request(session_id, query=user_msg, intent="unknown",
                 tool_calls=len(all_tool_results), iterations=max_iterations,
                 latency_ms=(time.time() - _start_time) * 1000, status='max_iterations')
     yield {'event': 'done', 'data': {'final': True, 'warning': 'Max iterations reached'}}
