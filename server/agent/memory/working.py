@@ -74,7 +74,7 @@ class AgentMemory:
         return results[:max_results]
 
     def extract_and_store(self, session_id: str, messages: list[dict]) -> None:
-        from router import extract_gene, GENE_PATTERN, EXCLUDED_WORDS
+        from skills._loader import extract_gene, GENE_PATTERN, EXCLUDED_WORDS
         for msg in messages:
             if msg.get('role') != 'user': continue
             content = msg.get('content', '')

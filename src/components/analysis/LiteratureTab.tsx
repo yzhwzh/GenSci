@@ -186,8 +186,8 @@ export default function LiteratureTab({ context }: { context: string }) {
                 </div>
               </div>
               <p className="text-[11px] text-gray-600 leading-relaxed mb-3">
-                Search biomedical literature across multiple databases (PubMed/Crossref/arXiv),
-                discover downloadable datasets, and get comprehensive research summaries.
+                多源文献搜索与规范化整理。搜索中英文论文、专利、数据集、开源项目，筛选去重分类，
+                判断可信度与重要性，整理为文献表与研究脉络。
               </p>
 
               {/* Feature list */}
