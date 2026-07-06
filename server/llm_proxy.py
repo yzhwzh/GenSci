@@ -70,6 +70,8 @@ def _build_anthropic_request(messages, tools, model, api_key, base_url, temperat
             text = m.get('content', '')
             if text:
                 content.append({'type': 'text', 'text': text})
+            elif m.get('tool_calls'):
+                content.append({'type': 'text', 'text': ' '})  # Anthropic requires non-empty content
             for tc in m.get('tool_calls', []):
                 fn = tc.get('function', {})
                 try:
