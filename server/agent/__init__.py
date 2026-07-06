@@ -181,8 +181,10 @@ def process_chat_streaming(
     session_id = real_path if real_path else ('stream-' + (user_msg.replace(' ', '_')[:32] if user_msg else 'default'))
     past_facts = memory.recall(session_id, max_results=5, query=user_msg)
 
-    # Build supervisor prompt — 列出所有可用 skill，LLM 自己路由
+    # Build supervisor prompt — 只列出实际可用的 skill
     md_skills = scan_skills()
+    if tools_filter:
+        md_skills = [s for s in md_skills if s["name"] in tools_filter or s["folder"] in tools_filter]
     skill_prompt = format_skills_for_prompt(md_skills)
 
     # LLM ReAct（LLM 根据 skill description 自己选工具）
