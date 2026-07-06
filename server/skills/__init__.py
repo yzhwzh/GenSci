@@ -106,6 +106,15 @@ def _parse_frontmatter(text: str) -> dict:
     return meta
 
 
+# ── Built-in tools ────────────────────────────────────────────
+from .web_search import web_search as _tool_web_search
+register_skill(
+    name='web_search',
+    description='通用网页搜索。搜新闻、文献、股价、八卦——什么都能搜。用 DuckDuckGo 引擎。',
+    params=[ParamDef(name='query', type='string', description='搜索关键词'),
+            ParamDef(name='max_results', type='integer', description='返回条数', required=False)],
+)(_tool_web_search)
+
 # ── Discover directories ──────────────────────────────────────
 for _entry in sorted(os.listdir(_skills_path)):
     if _entry.startswith('_') or _entry.startswith('.'):

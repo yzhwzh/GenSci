@@ -3,6 +3,7 @@
 from __future__ import annotations
 import re
 from pathlib import Path
+from skills import SKILL_REGISTRY as _SK_REG
 
 SKILLS_DIR = Path(__file__).parent
 
@@ -37,6 +38,16 @@ def scan_skills() -> list[dict]:
             'scripts_dir': str(scripts_dir) if scripts_dir.is_dir() else None,
             'folder': entry.name,
         })
+    # Also include registered function-based skills (no SKILL.md)
+    for sname, sdef in sorted(_SK_REG.items()):
+        if sdef.func and not any(s['name'] == sname for s in skills):
+            skills.append({
+                'name': sname,
+                'description': sdef.description,
+                'instructions': None,
+                'scripts_dir': None,
+                'folder': '',
+            })
     return skills
 
 
