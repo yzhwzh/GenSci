@@ -161,7 +161,8 @@ def _generate_plot(real_path: str, gene: str, condition_col: str,
         ax.spines['bottom'].set_linewidth(1.5)
         ax.spines['left'].set_linewidth(1.5)
         fs_lbl = max(9, int(10 * fs))
-        ax.tick_params(axis='both', which='both', labelsize=fs_lbl, length=4, width=1.5)
+        ax.tick_params(axis='y', which='both', labelsize=fs_lbl, length=4, width=1.5)
+        ax.tick_params(axis='x', which='both', length=4, width=1.5)
         ax.tick_params(axis='both', which='minor', length=2, width=1.5)
         ax.set_xticklabels(ax.get_xticklabels(), fontsize=fs_lbl,
                            rotation=45 if n_ct > 8 else 0, ha='right' if n_ct > 8 else 'center')
@@ -180,7 +181,7 @@ def _generate_plot(real_path: str, gene: str, condition_col: str,
 
         # Encode to PNG base64
         buf = io.BytesIO()
-        fig.savefig(buf, format='png', bbox_inches='tight', dpi=100,
+        fig.savefig(buf, format='png', bbox_inches='tight', pad_inches=0.5, dpi=100,
                     facecolor='white', edgecolor='none')
         plt.close(fig)
         img_b64 = base64.b64encode(buf.getvalue()).decode('utf-8')
@@ -308,7 +309,8 @@ def _generate_cell_ratio_plot(real_path: str, condition_col: str = '',
         ax1.spines['right'].set_visible(False)
         ax1.spines['bottom'].set_linewidth(1.5)
         ax1.spines['left'].set_linewidth(1.5)
-        ax1.tick_params(axis='both', which='both', labelsize=10, length=4, width=1.5)
+        ax1.tick_params(axis='y', which='both', labelsize=10, length=4, width=1.5)
+        ax1.tick_params(axis='x', which='both', length=4, width=1.5)
         ax1.tick_params(axis='both', which='minor', length=2, width=1.5)
         ax1.yaxis.set_minor_locator(AutoMinorLocator(2))
         ax1.grid(False)
@@ -318,7 +320,7 @@ def _generate_cell_ratio_plot(real_path: str, condition_col: str = '',
 
         fig1.tight_layout()
         buf1 = io.BytesIO()
-        fig1.savefig(buf1, format='png', bbox_inches='tight', dpi=100,
+        fig1.savefig(buf1, format='png', bbox_inches='tight', pad_inches=0.3, dpi=100,
                      facecolor='white', edgecolor='none')
         plt.close(fig1)
         img1 = base64.b64encode(buf1.getvalue()).decode('utf-8')
@@ -375,7 +377,8 @@ def _generate_cell_ratio_plot(real_path: str, condition_col: str = '',
         ax2.spines['bottom'].set_linewidth(1.5)
         ax2.spines['left'].set_linewidth(1.5)
         fs2_lbl = max(10, int(10 * fs2))
-        ax2.tick_params(axis='both', which='both', labelsize=fs2_lbl, length=4, width=1.5)
+        ax2.tick_params(axis='y', which='both', labelsize=fs2_lbl, length=4, width=1.5)
+        ax2.tick_params(axis='x', which='both', length=4, width=1.5)
         ax2.tick_params(axis='both', which='minor', length=2, width=1.5)
         ax2.set_xticklabels(ax2.get_xticklabels(), fontsize=fs2_lbl,
                             rotation=45 if len(ct_order) > 8 else 0,
@@ -398,7 +401,7 @@ def _generate_cell_ratio_plot(real_path: str, condition_col: str = '',
 
         fig2.tight_layout()
         buf2 = io.BytesIO()
-        fig2.savefig(buf2, format='png', bbox_inches='tight', dpi=100,
+        fig2.savefig(buf2, format='png', bbox_inches='tight', pad_inches=0.3, dpi=100,
                      facecolor='white', edgecolor='none')
         plt.close(fig2)
         img2 = base64.b64encode(buf2.getvalue()).decode('utf-8')
@@ -513,7 +516,7 @@ def _generate_umap_ratio_plots(real_path: str, group_var: str = '',
 
         # Plot 1: Stacked bar (Cell Type Ratio per Sample)
         total_per_sample = pivot[sample_order].sum(axis=0).values
-        fw1 = max(12, len(sample_order) * 0.45 + n_ct * 0.25)
+        fw1 = max(8, len(sample_order) * 0.45 + n_ct * 0.25)
         fh1 = max(5.5, n_ct * 0.32)
         fs1 = max(1.0, fw1 / 12.0)
         dpi = 120
@@ -557,7 +560,8 @@ def _generate_umap_ratio_plots(real_path: str, group_var: str = '',
         ax1.spines['right'].set_visible(False)
         ax1.spines['bottom'].set_linewidth(1.2)
         ax1.spines['left'].set_linewidth(1.2)
-        ax1.tick_params(axis='both', which='both', labelsize=ax1_lbl, length=3, width=1.2)
+        ax1.tick_params(axis='y', which='both', labelsize=ax1_lbl, length=3, width=1.2)
+        ax1.tick_params(axis='x', which='both', length=3, width=1.2)
         ax1.yaxis.set_minor_locator(AutoMinorLocator(2))
         ax1.grid(False)
         # Remove x-axis padding (bars start/end at edges)
@@ -575,7 +579,7 @@ def _generate_umap_ratio_plots(real_path: str, group_var: str = '',
 
         fig1.tight_layout()
         buf1 = io.BytesIO()
-        fig1.savefig(buf1, format='png', bbox_inches='tight', dpi=dpi,
+        fig1.savefig(buf1, format='png', bbox_inches='tight', pad_inches=0.5, dpi=dpi,
                      facecolor='white', edgecolor='none')
         plt.close(fig1)
         stacked_bar_b64 = base64.b64encode(buf1.getvalue()).decode('utf-8')
@@ -650,7 +654,7 @@ def _generate_umap_ratio_plots(real_path: str, group_var: str = '',
             except Exception:
                 pass
         buf2 = io.BytesIO()
-        g.savefig(buf2, format='png', bbox_inches='tight', dpi=120,
+        g.savefig(buf2, format='png', bbox_inches='tight', pad_inches=0.3, dpi=120,
                   facecolor='white', edgecolor='none')
         plt.close(g.fig)
         cellcount_b64 = base64.b64encode(buf2.getvalue()).decode('utf-8')
@@ -682,7 +686,8 @@ def _generate_umap_ratio_plots(real_path: str, group_var: str = '',
         ax3.spines['bottom'].set_linewidth(1.5)
         ax3.spines['left'].set_linewidth(1.5)
         fs3_lbl = max(9, int(10 * fs3))
-        ax3.tick_params(axis='both', which='both', labelsize=fs3_lbl, length=4, width=1.5)
+        ax3.tick_params(axis='y', which='both', labelsize=fs3_lbl, length=4, width=1.5)
+        ax3.tick_params(axis='x', which='both', length=4, width=1.5)
         ax3.yaxis.set_minor_locator(AutoMinorLocator(2))
         ax3.set_xticklabels(ax3.get_xticklabels(), fontsize=max(8, int(9 * fs3)),
                             rotation=45 if n_ct > 8 else 0,
@@ -695,7 +700,7 @@ def _generate_umap_ratio_plots(real_path: str, group_var: str = '',
                    frameon=False, fontsize=max(8, int(9 * fs3)))
         fig3.tight_layout()
         buf3 = io.BytesIO()
-        fig3.savefig(buf3, format='png', bbox_inches='tight', dpi=100,
+        fig3.savefig(buf3, format='png', bbox_inches='tight', pad_inches=0.3, dpi=100,
                      facecolor='white', edgecolor='none')
         plt.close(fig3)
         boxplot_b64 = base64.b64encode(buf3.getvalue()).decode('utf-8')

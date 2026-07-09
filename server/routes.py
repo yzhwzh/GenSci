@@ -10,6 +10,11 @@ from collections import Counter
 
 from config import DATA_DIRS
 from scanner import datasets, datasets_lock
+from caches import LRUCache
+
+# Caches for expensive .h5ad reads
+_analysis_info_cache = LRUCache(max_size=500)
+_umap_cache = LRUCache(max_size=200)
 from events import log_event, event_log, event_log_lock, MILESTONES, milestones_lock, MILESTONE_FILE
 from search import _search_datasets
 from pubmed import _fetch_abstract
@@ -21,6 +26,26 @@ from analysis.utils import CATEGORICAL_PALETTE_MAP
 from search import _get_genes
 from llm_proxy import process_chat, process_chat_streaming, process_literature_chat_streaming
 from skills import list_skills, get_skill_content
+
+# ── Plot storage (skills put PNGs here, frontend fetches by ID) ──
+import uuid as _uuid, base64 as _b64, threading as _threading
+_plots: dict[str, bytes] = {}
+_plots_lock = _threading.Lock()
+
+def store_plot(png_bytes: bytes) -> str:
+    pid = _uuid.uuid4().hex[:12]
+    with _plots_lock:
+        _plots[pid] = png_bytes
+    return pid
+
+def handle_get_skill_plot(handler, q):
+    pid = q.get('id', '')
+    with _plots_lock:
+        data = _plots.get(pid)
+    if data is None:
+        handler._send_error('Plot not found')
+        return
+    handler._send_bytes(data, 'image/png')
 
 
 VALID_PALETTES = set(CATEGORICAL_PALETTE_MAP.keys())
@@ -128,6 +153,11 @@ def handle_analysis_info(handler, q):
     if not real_path or not real_path.is_file():
         handler._send_error('Invalid file path')
         return
+    cache_key = f'ai:{real_path_str}:{pmid}'
+    cached = _analysis_info_cache.get(cache_key)
+    if cached:
+        handler._json(cached)
+        return
     abstract_info = _fetch_abstract(pmid)
     try:
         import anndata
@@ -152,11 +182,9 @@ def handle_analysis_info(handler, q):
     except Exception as e:
         stats = {'cells': 0, 'genes': 0, 'patient_count': 0, 'sample_count': 0,
                  'celltype_count': 0, 'cell_type_names': [], 'error': str(e)}
-    handler._json({
-        'pmid': pmid,
-        'abstract': abstract_info,
-        'stats': stats,
-    })
+    result = {'pmid': pmid, 'abstract': abstract_info, 'stats': stats}
+    _analysis_info_cache.set(cache_key, result)
+    handler._json(result)
 
 
 def handle_umap_data(handler, q):
@@ -169,7 +197,13 @@ def handle_umap_data(handler, q):
     if not real_path or not real_path.is_file():
         handler._send_error('Invalid file path')
         return
+    cache_key = f'umap:{real_path_str}:{color_by}:{max_points}:{gene}:{palette}'
+    cached = _umap_cache.get(cache_key)
+    if cached:
+        handler._json(cached)
+        return
     data = _get_umap_data(real_path, color_by, max_points, gene, palette)
+    _umap_cache.set(cache_key, data)
     handler._json(data)
 
 
@@ -527,4 +561,5 @@ ROUTES = {
     ('POST', '/api/llm/literature/stream'): handle_llm_literature_stream,
     ('POST', '/api/llm/fetch-models'): handle_fetch_llm_models,
     ('POST', '/api/milestone'): handle_milestone,
+    ('GET', '/api/skill-plot'): handle_get_skill_plot,
 }

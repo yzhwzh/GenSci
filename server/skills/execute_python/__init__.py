@@ -15,7 +15,7 @@ CONDA_PYTHON = '/data/yuanwuzhou/Software/Anaconda/envs/OmicVerse/bin/python3'
     params=[
         ParamDef(name='real_path', type='string', description='Path to .h5ad file (auto-injected)'),
         ParamDef(name='code', type='string',
-                 description='Python code. _rp = .h5ad path, adata = pre-loaded AnnData. Print JSON.'),
+                 description='Python code. _rp = AnnData (pre-loaded), adata = AnnData, _rp_path = .h5ad path. Print JSON.'),
     ],
 )
 def execute_python(code: str, real_path: str = '') -> dict:
@@ -23,9 +23,10 @@ def execute_python(code: str, real_path: str = '') -> dict:
     indented = '\n'.join('    ' + line for line in code.split('\n'))
     wrapped = (
         "import sys, json, numpy as np, pandas as pd, anndata\n"
-        f"_rp = '{rp}'\n"
-        "adata = anndata.read_h5ad(_rp) if _rp else None\n"
-        "if adata is not None: adata._rp = _rp\n"
+        f"_rp_path = '{rp}'\n"
+        "adata = anndata.read_h5ad(_rp_path) if _rp_path else None\n"
+        "# _rp is set to the AnnData object (for LLM code convention)\n"
+        "_rp = adata\n"
         "try:\n" + indented + "\n"
         "except Exception as e:\n"
         "    import traceback; print(json.dumps({'error': str(e), 'tb': traceback.format_exc()}))\n"

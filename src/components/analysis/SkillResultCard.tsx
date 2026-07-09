@@ -54,7 +54,9 @@ function DownloadButton({ data, name }: { data: Record<string, unknown>; name: s
 }
 
 function DataView({ data, name, showDownload }: { data: Record<string, unknown>; name: string; showDownload?: boolean }) {
+  // Support both inline base64 and server-stored plot via plot_id
   const plotKey = Object.keys(data).find(k => typeof data[k] === 'string' && (data[k] as string).startsWith('iVBOR'))
+  const plotId = data.plot_id as string | undefined
   if (plotKey) {
     const base64 = data[plotKey] as string
     return (
@@ -62,6 +64,19 @@ function DataView({ data, name, showDownload }: { data: Record<string, unknown>;
         <ZoomableImage src={`data:image/png;base64,${base64}`} alt={name} className="max-w-full max-h-64 object-contain" />
         {showDownload && (
           <a href={`data:image/png;base64,${base64}`} download={`${name}.png`}
+            className="text-[9px] text-blue-500 hover:text-blue-700 mt-1 flex items-center gap-1">
+            ⬇ Download PNG
+          </a>
+        )}
+      </div>
+    )
+  }
+  if (plotId) {
+    return (
+      <div className="flex flex-col items-center">
+        <ZoomableImage src={`/api/skill-plot?id=${plotId}`} alt={name} className="max-w-full max-h-64 object-contain" />
+        {showDownload && (
+          <a href={`/api/skill-plot?id=${plotId}`} download={`${name}.png`}
             className="text-[9px] text-blue-500 hover:text-blue-700 mt-1 flex items-center gap-1">
             ⬇ Download PNG
           </a>

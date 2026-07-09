@@ -150,8 +150,10 @@ def _coexpress(real_path, genes, celltype):
     requested_n = len(gene_list)
     use_upset = requested_n >= 4
     img = _upset(sets, adata.n_obs) if use_upset else _venn(sets, adata.n_obs)
-    result = {'plot': base64.b64encode(img).decode(), 'mode': 'coexpress',
-              'plot_type': 'upset' if use_upset else 'venn',
+    # Store plot on server, return only plot_id to LLM (avoids base64 in LLM context)
+    from routes import store_plot
+    plot_id = store_plot(img)
+    result = {'plot_id': plot_id, 'plot_type': 'upset' if use_upset else 'venn',
               'n_genes': len(sets), 'n_cells': adata.n_obs}
     if errors: result['validation_errors'] = errors; result['used_symbols'] = valid
     return result

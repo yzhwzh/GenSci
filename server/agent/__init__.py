@@ -258,6 +258,9 @@ def process_chat_streaming(
             def _run_one(i, t):
                 skill = _get_skill(t.get('function', {}).get('name', ''))
                 args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
+                # Inject real_path if skill requires it (same as _execute_tool)
+                if skill and any(p.name == 'real_path' for p in skill.params):
+                    args['real_path'] = real_path
                 try:
                     result = skill.func(**args) if skill else None
                     return i, {'name': t['function']['name'], 'result': result, 'error': None}

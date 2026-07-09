@@ -119,7 +119,8 @@ export default function AnalysisPage() {
           ))}
         </div>
 
-        {/* Content */}
+        {/* Content — only Free Analysis is kept mounted (display:none) to preserve chat state;
+            other tabs use conditional rendering to avoid ResizeObserver/stream issues */}
         <div className="flex-1 min-w-0">
           {activeTab === 0 && (
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm h-full flex flex-col overflow-hidden">
@@ -146,7 +147,10 @@ export default function AnalysisPage() {
               </div>
             </div>
           )}
-          {activeTab === 4 && <FreeAnalysisTab realPath={realPath} />}
+          {/* Free Analysis — display:none to keep chat state alive across tab switches */}
+          <div className="h-full" style={{ display: activeTab === 4 ? 'block' : 'none' }}>
+            <FreeAnalysisTab realPath={realPath} />
+          </div>
         </div>
       </div>
     </div>
