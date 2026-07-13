@@ -2,6 +2,8 @@
 
 LLM 根据 skill description 自己路由（LangGraph Supervisor 风格）。
 复杂任务由 Planner 拆解，Evaluator 评估。
+
+支持 Native Tool + MCP Tool 统一路由。
 """
 from __future__ import annotations
 import json
@@ -9,11 +11,33 @@ import time
 import traceback
 
 from .prompt import assemble_prompt
-from .memory import LayeredMemory
 from .planner import plan, format_plan_for_prompt
 from .evaluator import evaluate, log_request
-from skills import get_skill, get_openai_tools, SKILL_REGISTRY
-from skills._loader import format_skills_for_prompt, scan_skills
+from skills import get_skill, get_openai_tools, ALL_TOOLS
+from skills._loader import scan_skills
+from core import MCPManager
+from config import MCP_SERVERS
+from engine.hooks import run_post_tool
+
+# ── MCP Manager singleton (lazy init) ────────────────────────
+_mcp_manager: MCPManager | None = None
+
+
+def _get_mcp_manager() -> MCPManager | None:
+    """Get or initialize the MCP Manager."""
+    global _mcp_manager
+    if _mcp_manager is None:
+        enabled_servers = {
+            name: cfg for name, cfg in MCP_SERVERS.items()
+            if cfg.get('enabled', False)
+        }
+        if enabled_servers:
+            _mcp_manager = MCPManager(enabled_servers)
+            from skills import register_deferred_mcp_tool
+            mcp_tools = _mcp_manager.discover_all()
+            for t in mcp_tools:
+                register_deferred_mcp_tool(t)  # Tier 2: 延迟加载
+    return _mcp_manager
 
 
 def process_chat(
@@ -23,7 +47,7 @@ def process_chat(
     model: str = 'deepseek-chat',
     base_url: str = 'https://api.deepseek.com',
     temperature: float = 0.7,
-    max_iterations: int = 5,
+    max_iterations: int = 100,
 ) -> dict:
     """Process a chat request with the full agent pipeline + memory."""
     # 0. Get the user's latest message (for memory recall query)
@@ -33,17 +57,10 @@ def process_chat(
             user_msg = msg.get('content', '')
             break
 
-    # 1. Memory setup (use real_path as session_id)
-    memory = LayeredMemory()
+    # 1. Build system prompt — 注入日期 + 记忆指令 + skill 列表
     session_id = real_path if real_path else 'default'
-    past_facts = memory.recall(session_id, max_results=5, query=user_msg)
-
-    # 2. Build supervisor prompt — 列出所有可用 skill，LLM 自己路由
     md_skills = scan_skills()
-    skill_prompt = format_skills_for_prompt(md_skills)
-
-    # 3. LLM ReAct（LLM 根据 skill description 自己选工具）
-    system_prompt = assemble_prompt(user_msg, intent='unknown', skills=[], memory=past_facts) + skill_prompt
+    system_prompt = assemble_prompt(user_msg, intent='unknown', skills=md_skills, real_path=real_path)
     all_openai_tools = get_openai_tools()
     tools = all_openai_tools  # 不限制 skill
     _plan_injected = False
@@ -55,16 +72,24 @@ def process_chat(
     else:
         working_messages[0] = {'role': 'system', 'content': system_prompt}
 
+    # Inject skill-first reminder (compensates for lack of Anthropic system-reminder)
+    working_messages.append({
+        'role': 'user',
+        'content': '<system-reminder>【技能提醒】当前有可用技能。如果用户请求匹配某个技能，必须先调 skill("技能名") 获取指令，不要自己写代码。</system-reminder>',
+    })
+
     # 8. Tool-calling loop
     all_tool_results = []
     _start_time = time.time()
+    iteration = 0
 
-    for iteration in range(max_iterations):
+    while iteration < max_iterations:
+        iteration += 1
         response = _call_llm(base_url, model, api_key, working_messages, tools, temperature)
 
         if 'error' in response:
             log_request(session_id, query=user_msg, intent="unknown",
-                        tool_calls=len(all_tool_results), iterations=iteration + 1,
+                        tool_calls=len(all_tool_results), iterations=iteration,
                         latency_ms=(time.time() - _start_time) * 1000,
                         plan_used=_plan_injected, status='error')
             return {'error': response['error'], 'tool_results': all_tool_results}
@@ -94,15 +119,14 @@ def process_chat(
         working_messages.append(assistant_msg)
 
         if not tool_calls:
-            memory.extract_and_store(session_id, working_messages)
             log_request(session_id, query=user_msg, intent="unknown",
-                        tool_calls=len(all_tool_results), iterations=iteration + 1,
+                        tool_calls=len(all_tool_results), iterations=iteration,
                         latency_ms=(time.time() - _start_time) * 1000,
                         plan_used=_plan_injected)
             return {
                 'content': content or '',
                 'tool_results': all_tool_results,
-                'iterations': iteration + 1,
+                'iterations': iteration,
                 'intent': 'unknown',
             }
 
@@ -111,22 +135,25 @@ def process_chat(
             name = tc.get('function', {}).get('name', '')
             tool_result = _execute_tool(tc, real_path)
             all_tool_results.append(tool_result)
-            # Zero-cost entity extraction from tool call
-            memory.record_tool_call(session_id, name,
-                                     tool_result.get('args', {}),
-                                     tool_result.get('result'))
             tc_id = tc.get('id', f'call_{len(all_tool_results)-1}')
-            result_content = json.dumps(tool_result.get('result', {}), ensure_ascii=False, default=str)
+            # Tool result format: wrap in user message (Anthropic-style, works better with DeepSeek)
+            res = tool_result.get('result', {}) or {}
             if tool_result.get('error'):
                 result_content = f'Error: {tool_result["error"]}'
-            working_messages.append({
-                'role': 'tool',
-                'tool_call_id': tc_id,
-                'content': result_content[:50000],
-            })
+            elif isinstance(res, dict) and 'stdout' in res:
+                result_content = res.get('stdout', '') or ''
+            else:
+                result_content = json.dumps(res, ensure_ascii=False, default=str)[:50000]
+            working_messages.append({'role': 'tool', 'tool_call_id': tc_id, 'content': result_content[:50000]})
+
+            # Post-tool hooks
+            if iteration < max_iterations - 1:
+                hook_msg = run_post_tool(name, tc.get('function', {}), tool_result.get('result', {}))
+                if hook_msg:
+                    working_messages.append({'role': 'user', 'content': hook_msg})
 
             # Evaluator: check if search results are sufficient
-            if name in ('web_search', 'gene_info'):
+            if name == 'gene_info' or 'search' in name or 'web_search' in name:
                 try:
                     ev = evaluate(user_msg, all_tool_results, context=real_path or '')
                     if not ev.get('sufficient') and iteration < max_iterations - 1:
@@ -140,15 +167,14 @@ def process_chat(
                 except Exception:
                     pass  # evaluator failure is non-critical
 
-    memory.extract_and_store(session_id, working_messages)
     log_request(session_id, query=user_msg, intent="unknown",
-                tool_calls=len(all_tool_results), iterations=iteration + 1,
+                tool_calls=len(all_tool_results), iterations=iteration,
                 latency_ms=(time.time() - _start_time) * 1000,
                 plan_used=_plan_injected, status='max_iterations')
     return {
         'content': 'Analysis reached maximum iteration limit.',
         'tool_results': all_tool_results,
-        'iterations': max_iterations,
+        'iterations': iteration,
         'intent': 'unknown',
     }
 
@@ -160,35 +186,33 @@ def process_chat_streaming(
     model: str = 'deepseek-chat',
     base_url: str = 'https://api.deepseek.com',
     temperature: float = 0.7,
-    max_iterations: int = 6,
+    max_iterations: int = 100,
     tools_filter: list[str] | None = None,
 ) -> dict:
     """Streaming agent pipeline — yields SSE event dicts.
 
     Same components as process_chat() but streams events in real-time.
-    tools_filter: optional list of tool names to restrict (e.g. ['web_search']).
+    tools_filter: optional list of tool names to restrict (e.g. ['mcp__exa__web_search_exa']).
     """
     from llm_proxy import _stream_sse, _api_url as _api_url_proxy
     from concurrent.futures import ThreadPoolExecutor, as_completed as _ac, TimeoutError as _Timeout
     from skills import SKILL_REGISTRY as _SK_REG, get_skill as _get_skill, get_openai_tools as _get_tools
+
+    # Initialize MCP (registers tools into ALL_TOOLS)
+    _get_mcp_manager()
 
     user_msg = ''
     for msg in reversed(messages):
         if msg.get('role') == 'user':
             user_msg = msg.get('content', ''); break
 
-    memory = LayeredMemory()
     session_id = real_path if real_path else ('stream-' + (user_msg.replace(' ', '_')[:32] if user_msg else 'default'))
-    past_facts = memory.recall(session_id, max_results=5, query=user_msg)
 
-    # Build supervisor prompt — 只列出实际可用的 skill
+    # Build supervisor prompt — 列出所有可用 skill，LLM 自己路由
     md_skills = scan_skills()
     if tools_filter:
         md_skills = [s for s in md_skills if s["name"] in tools_filter or s["folder"] in tools_filter]
-    skill_prompt = format_skills_for_prompt(md_skills)
-
-    # LLM ReAct（LLM 根据 skill description 自己选工具）
-    system_prompt = assemble_prompt(user_msg, intent='unknown', skills=[], memory=past_facts) + skill_prompt
+    system_prompt = assemble_prompt(user_msg, intent='unknown', skills=md_skills, real_path=real_path)
     all_openai_tools = _get_tools()
     if tools_filter:
         tools = [t for t in all_openai_tools if t['function']['name'] in tools_filter]
@@ -210,7 +234,7 @@ def process_chat_streaming(
         collected_content = ''
         collected_tc: dict[int, dict] = {}
 
-        iter_tools = tools if iteration < max_iterations - 2 else []
+        iter_tools = tools  # always provide tools (don't disable them)
 
         try:
             for chunk in _stream_sse(working_messages, iter_tools, api_key, model, base_url, temperature, api_type):
@@ -236,9 +260,8 @@ def process_chat_streaming(
         tcl = list(collected_tc.values())
 
         if not tcl:
-            memory.extract_and_store(session_id, working_messages)
             log_request(session_id, query=user_msg, intent="unknown",
-                        tool_calls=len(all_tool_results), iterations=iteration + 1,
+                        tool_calls=len(all_tool_results), iterations=iteration,
                         latency_ms=(time.time() - _start_time) * 1000)
             yield {'event': 'done', 'data': {'final': True}}; return
 
@@ -256,16 +279,28 @@ def process_chat_streaming(
         _tool_results: dict[int, dict] = {}
         with ThreadPoolExecutor(max_workers=3) as pool:
             def _run_one(i, t):
-                skill = _get_skill(t.get('function', {}).get('name', ''))
+                fn_name = t.get('function', {}).get('name', '')
                 args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
-                # Inject real_path if skill requires it (same as _execute_tool)
-                if skill and any(p.name == 'real_path' for p in skill.params):
-                    args['real_path'] = real_path
                 try:
-                    result = skill.func(**args) if skill else None
-                    return i, {'name': t['function']['name'], 'result': result, 'error': None}
+                    # Check ALL_TOOLS first (supports Native + MCP)
+                    tool = ALL_TOOLS.get(fn_name)
+                    if tool is not None:
+                        from core import NativeTool, MCPToolProxy
+                        if isinstance(tool, MCPToolProxy):
+                            mcp = _get_mcp_manager()
+                            result = mcp.call_tool(tool.server_name, tool.mcp_tool_name, args) if mcp else None
+                        elif isinstance(tool, NativeTool) and tool.fn is not None:
+                            result = tool.fn(**args)
+                        else:
+                            result = None
+                    else:
+                        skill = _get_skill(fn_name)
+                        if skill and any(p.name == 'real_path' for p in skill.params):
+                            args['real_path'] = real_path
+                        result = skill.func(**args) if skill else None
+                    return i, {'name': fn_name, 'result': result, 'error': None}
                 except Exception as e:
-                    return i, {'name': t['function']['name'], 'result': None, 'error': str(e)}
+                    return i, {'name': fn_name, 'result': None, 'error': str(e)}
             futures = {pool.submit(_run_one, i, t): i for i, t in enumerate(tcl)}
             for future in _ac(futures):
                 try:
@@ -285,13 +320,22 @@ def process_chat_streaming(
             t = tcl[i]
             fn = tr['name']
             args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
+            res = tr.get('result', {}) or {}
             if tr['error']:
                 rc = f'Error: {tr["error"]}'
+            elif isinstance(res, dict) and 'stdout' in res:
+                rc = res.get('stdout', '') or ''
+                stderr = res.get('stderr', '')
+                if stderr: rc += f'\n[stderr]\n{stderr}'
             else:
-                rc = json.dumps(tr['result'], ensure_ascii=False, default=str)
-            memory.record_tool_call(session_id, fn, args, tr['result'])
+                rc = json.dumps(res, ensure_ascii=False, default=str)
             working_messages.append({'role': 'tool', 'tool_call_id': t.get('id', f'c_{i}'), 'content': rc[:50000]})
             all_tool_results.append(tr)
+            # Post-tool hooks for auto-continue
+            if iteration < max_iterations - 1:
+                hook_msg = run_post_tool(fn, t.get('function', {}), res)
+                if hook_msg:
+                    working_messages.append({'role': 'user', 'content': hook_msg})
 
         yield {'event': 'status', 'data': {'stage': 'analyzing', 'message': '正在分析搜索结果...'}}
         _total = sum(len(tr.get('result', {}).get('results', []))
@@ -301,7 +345,6 @@ def process_chat_streaming(
                 'role': 'user',
                 'content': '搜索结果已足够，请综合生成完整分析报告，不要再调工具。'})
 
-    memory.extract_and_store(session_id, working_messages)
     log_request(session_id, query=user_msg, intent="unknown",
                 tool_calls=len(all_tool_results), iterations=max_iterations,
                 latency_ms=(time.time() - _start_time) * 1000, status='max_iterations')
@@ -309,7 +352,7 @@ def process_chat_streaming(
 
 
 def _execute_tool(tool_call: dict, real_path: str) -> dict:
-    """Execute a tool call."""
+    """Execute a tool call — supports NativeTool + MCPToolProxy."""
     func_info = tool_call.get('function', {})
     name = func_info.get('name', '')
     try:
@@ -317,6 +360,25 @@ def _execute_tool(tool_call: dict, real_path: str) -> dict:
     except json.JSONDecodeError:
         args = {}
 
+    # 1. Try ALL_TOOLS (unified registry) first
+    tool = ALL_TOOLS.get(name)
+    if tool is not None:
+        from core import NativeTool, MCPToolProxy
+        try:
+            if isinstance(tool, MCPToolProxy):
+                mcp = _get_mcp_manager()
+                if mcp is None:
+                    return {'name': name, 'error': 'MCP manager not initialized', 'result': None}
+                result = mcp.call_tool(tool.server_name, tool.mcp_tool_name, args)
+                return {'name': name, 'args': args, 'result': result, 'error': None}
+            elif isinstance(tool, NativeTool) and tool.fn is not None:
+                result = tool.fn(**args)
+                return {'name': name, 'args': args, 'result': result, 'error': None}
+        except Exception as e:
+            traceback.print_exc()
+            return {'name': name, 'args': args, 'result': None, 'error': str(e)}
+
+    # 2. Fallback to SKILL_REGISTRY for backward compatibility
     skill = get_skill(name)
     if not skill:
         return {'name': name, 'error': f'Unknown skill: {name}', 'result': None}
@@ -344,11 +406,14 @@ def _call_llm(
     base_url: str, model: str, api_key: str,
     messages: list[dict], tools: list[dict], temperature: float,
 ) -> dict:
-    """Call chat API (OpenAI or Anthropic format, auto-detected)."""
+    """Call chat API with exponential backoff retry (对标 Claude Code error recovery)."""
     from urllib.request import Request, urlopen
     from urllib.error import URLError
+    import time as _time
 
     base, api_type = _api_url(base_url)
+    max_retries = 2
+    retry_delay = 1.0
 
     if api_type == 'anthropic':
         # ── Anthropic format ──
@@ -425,40 +490,52 @@ def _call_llm(
             body['tool_choice'] = 'auto'
         headers = {'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'}
 
-    try:
-        req = Request(url, data=json.dumps(body).encode(), headers=headers, method='POST')
-        with urlopen(req, timeout=120) as resp:
-            data = json.loads(resp.read())
-            if api_type == 'anthropic':
-                # Convert Anthropic response to OpenAI-like format
-                content = ''
-                tc_list = []
-                for block in data.get('content', []):
-                    if block.get('type') == 'text':
-                        content += block.get('text', '')
-                    elif block.get('type') == 'tool_use':
-                        tc_list.append({
-                            'id': block.get('id', ''),
-                            'type': 'function',
-                            'function': {
-                                'name': block.get('name', ''),
-                                'arguments': json.dumps(block.get('input', {})),
-                            },
-                        })
-                msg = {'role': 'assistant', 'content': content}
-                if tc_list:
-                    msg['tool_calls'] = tc_list
-                return {'choices': [{'message': msg}]}
-            return data
-    except URLError as e:
+    last_error = None
+    for attempt in range(max_retries + 1):
         try:
-            raw = e.read() if hasattr(e, 'read') else str(e).encode()
-            error_body = raw.decode('utf-8', errors='replace')
-        except Exception:
-            error_body = str(e)
-        import re as _re
-        error_body = _re.sub(r'sk-[A-Za-z0-9]{10,}', 'sk-***', error_body)
-        short = error_body[:200]
-        return {'error': f'LLM API error ({e.code})' if hasattr(e, 'code') else f'LLM API error: {short}'}
-    except Exception as e:
-        return {'error': f'Request failed: {str(e)[:200]}'}
+            req = Request(url, data=json.dumps(body).encode(), headers=headers, method='POST')
+            with urlopen(req, timeout=120) as resp:
+                data = json.loads(resp.read())
+                if api_type == 'anthropic':
+                    content = ''
+                    tc_list = []
+                    for block in data.get('content', []):
+                        if block.get('type') == 'text':
+                            content += block.get('text', '')
+                        elif block.get('type') == 'tool_use':
+                            tc_list.append({
+                                'id': block.get('id', ''),
+                                'type': 'function',
+                                'function': {
+                                    'name': block.get('name', ''),
+                                    'arguments': json.dumps(block.get('input', {})),
+                                },
+                            })
+                    msg = {'role': 'assistant', 'content': content}
+                    if tc_list:
+                        msg['tool_calls'] = tc_list
+                    return {'choices': [{'message': msg}]}
+                return data
+        except URLError as e:
+            last_error = e
+            code = getattr(e, 'code', 0)
+            # Retry on 429 (rate limit), 502/503/504 (server errors)
+            if code in (429, 502, 503, 504) and attempt < max_retries:
+                _time.sleep(retry_delay * (2 ** attempt))
+                continue
+            try:
+                raw = e.read() if hasattr(e, 'read') else str(e).encode()
+                error_body = raw.decode('utf-8', errors='replace')
+            except Exception:
+                error_body = str(e)
+            import re as _re
+            error_body = _re.sub(r'sk-[A-Za-z0-9]{10,}', 'sk-***', error_body)
+            short = error_body[:200]
+            return {'error': f'LLM API error ({code})' if code else f'LLM API error: {short}'}
+        except Exception as e:
+            last_error = e
+            if attempt < max_retries:
+                _time.sleep(retry_delay * (2 ** attempt))
+                continue
+            return {'error': f'Request failed: {str(e)[:200]}'}
+    return {'error': f'LLM API failed after retries: {str(last_error)[:200]}'}

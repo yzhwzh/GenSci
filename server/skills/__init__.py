@@ -1,17 +1,23 @@
-"""GenSci Skills — Plugin-style.
+"""GenSci Skills — Plugin-style + Unified Tool Registry.
 
 Each subdirectory with SKILL.md = one skill, auto-detected.
 Optional __init__.py adds a registered function (tool calling).
-"""
 
+Unified Tool Registry:
+- SKILL_REGISTRY: 保留旧接口兼容（存 SkillDef）
+- ALL_TOOLS: 统一注册表（NativeTool + MCPToolProxy + SKILL.md-only skill）
+  新增 tool 首选注册到这里，最终 LLM function calling 从这里输出
+"""
 from __future__ import annotations
 
 import os
 import re
 import importlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
+
+from core import NativeTool, MCPToolProxy
 
 
 @dataclass
@@ -59,13 +65,39 @@ class SkillDef:
 
 
 SKILL_REGISTRY: dict[str, SkillDef] = {}
+ALL_TOOLS: dict[str, NativeTool | MCPToolProxy] = {}  # Unified Tool Registry
+DEFERRED_MCP_TOOLS: dict[str, MCPToolProxy] = {}      # Tier 2: MCP 工具（延迟加载）
+# Tier 1 核心工具名（始终在 function calling 中）
+CORE_TOOL_NAMES: set[str] = set()
 
 
 def register_skill(name: str, description: str, params: list[ParamDef]):
+    """注册本地计算工具（Tier 1 — 核心工具）。
+
+    同时注册到 SKILL_REGISTRY, ALL_TOOLS，并标记为核心工具。
+    """
     def decorator(func):
-        SKILL_REGISTRY[name] = SkillDef(name=name, description=description, params=params, func=func)
+        sd = SkillDef(name=name, description=description, params=params, func=func)
+        SKILL_REGISTRY[name] = sd
+        ALL_TOOLS[name] = NativeTool(
+            name=name,
+            description=description,
+            input_schema=_params_to_schema(params),
+            fn=func,
+        )
+        CORE_TOOL_NAMES.add(name)
         return func
     return decorator
+
+
+def register_deferred_mcp_tool(tool: MCPToolProxy):
+    """注册一个 MCP 工具为延迟加载（Tier 2）。
+
+    不进 function calling，只进 DEFERRED_MCP_TOOLS，
+    LLM 通过 tool_search 发现后再调用。
+    """
+    ALL_TOOLS[tool.fq_name] = tool
+    DEFERRED_MCP_TOOLS[tool.fq_name] = tool
 
 
 def get_skill(name: str) -> SkillDef | None:
@@ -77,8 +109,38 @@ def list_skills() -> list[SkillDef]:
 
 
 def get_openai_tools() -> list[dict]:
-    """Only return tools that have registered functions."""
-    return [s.to_openai_tool() for s in SKILL_REGISTRY.values() if s.to_openai_tool() is not None]
+    """输出 OpenAI function calling schema（仅 Tier 1 核心工具）。
+
+    Tier 1 — 核心 native 工具：完整 schema（shell, tool_search, skill 等）
+    MCP 工具不在 function calling 中——LLM 通过 tool_search 发现。
+    这对齐 Claude Code 的 deferred loading 模式。
+    """
+    tools = []
+    for name in CORE_TOOL_NAMES:
+        tool = ALL_TOOLS.get(name)
+        if isinstance(tool, NativeTool) and tool.fn is not None:
+            t = tool.to_openai_tool()
+            if t:
+                tools.append(t)
+    return tools
+
+
+def _params_to_schema(params: list[ParamDef]) -> dict:
+    """Convert ParamDef list to JSON Schema dict."""
+    properties = {}
+    required = []
+    for p in params:
+        prop: dict = {'type': p.type, 'description': p.description}
+        if p.enum:
+            prop['enum'] = p.enum
+        properties[p.name] = prop
+        if p.required:
+            required.append(p.name)
+    return {
+        'type': 'object',
+        'properties': properties,
+        'required': required,
+    }
 
 
 def get_skill_content(name: str) -> str | None:
@@ -106,15 +168,10 @@ def _parse_frontmatter(text: str) -> dict:
     return meta
 
 
-# ── Built-in tools ────────────────────────────────────────────
-from .web_search import web_search as _tool_web_search
-register_skill(
-    name='web_search',
-    description='通用网页搜索。搜新闻、文献、股价、八卦——什么都能搜。用 DuckDuckGo 引擎。',
-    params=[ParamDef(name='query', type='string', description='搜索关键词'),
-            ParamDef(name='max_results', type='integer', description='返回条数', required=False)],
-)(_tool_web_search)
-
+# ── System tools (Tier 1) — 通过 tools/ 包导入触发注册 ─────────
+# 每个工具在 tools/*/__init__.py 中通过 @register_skill 自行注册。
+# 对标 Claude Code 的 src/tools.ts 集中导入。
+import tools  # noqa: F401 — triggers registration via decorators
 # ── Discover directories ──────────────────────────────────────
 for _entry in sorted(os.listdir(_skills_path)):
     if _entry.startswith('_') or _entry.startswith('.'):
@@ -134,6 +191,7 @@ for _entry in sorted(os.listdir(_skills_path)):
             print(f'[skills] Warning: {_entry}/__init__.py import failed: {e}')
 
     # 2. If SKILL.md exists but NO registered function, create a doc-only skill entry
+    #    Note: these are NOT added to ALL_TOOLS — they're invoked via skill("name") tool.
     if _skill_file.exists() and _entry not in SKILL_REGISTRY:
         try:
             text = _skill_file.read_text()

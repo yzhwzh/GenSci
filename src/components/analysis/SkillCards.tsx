@@ -5,6 +5,7 @@ import type { SkillDef } from '../../api/types'
 
 // Example prompts for each skill
 const EXAMPLES: Record<string, string[]> = {
+  'statistical-analysis': ['t-test between groups for nFeature_RNA', 'Mann-Whitney U test', 'Gene expression stats for ACE2', 'Dataset summary', 'Find marker genes'],
   get_data_summary: ['Summarize this dataset', 'How many cells and genes?', 'What cell types are present?'],
   expression_plot: ['Show ACE2 expression by CellType and Group', 'ACE2 expression ratio per sample per cell type grouped by Group', 'Per-sample boxplot of ACE2', 'Aggregate barplot of VWF by Group'],
   find_marker_genes: ['Find markers for each cell type', 'Top markers for Epithelial cells', 'Find cell-type-specific markers using COSG'],
@@ -21,23 +22,21 @@ const EXAMPLES: Record<string, string[]> = {
   perturbation_analysis: ['Simulate ACE2 knockout', 'TP53 overexpression effects', 'MYC perturbation analysis'],
   cell_fate_analysis: ['Find fate-driving genes', 'Cell fate analysis along pseudotime', 'Identify lineage-specific genes'],
   multiomics_integration: ['SIMBA batch integration', 'Integrate multiple samples', 'Multi-omics data integration'],
-  statistical_analysis: ['t-test between groups for nFeature_RNA', 'Mann-Whitney U test', 'Gene expression stats for ACE2'],
   foundation_model: ['Run Geneformer embeddings', 'scGPT cell embedding', 'UCE cross-species integration'],
-  execute_python: ['Run custom Python code', 'Execute multi-step analysis', 'Reproduce a tutorial result'],
   custom_visualization: ['UMAP colored by CellType', 'Violin plot of ACE2 by Group', 'Dotplot of marker genes'],
   export_tables: ['Export cell type counts', 'Export obs metadata', 'Export ACE2 expression values'],
   protein_interaction: ['STRING PPI for ACE2, TMPRSS2', 'Find interaction partners for VWF', 'PPI network of my DEG list'],
 }
 
 const ICON_MAP: Record<string, typeof Sparkles> = {
-  get_data_summary: Search, expression_plot: BarChart3, execute_python: Sparkles,
+  'statistical-analysis': BarChart2, get_data_summary: Search, expression_plot: BarChart3,
   find_marker_genes: Table2, differential_expression: ArrowLeftRight, find_related_genes: Network,
   aucell_pathway_scoring: Activity, cell_communication: Circle, pathway_enrichment: BarChart2,
   gene_regulatory_network: ScatterChart, gene_annotation: FileText, cell_type_proportions_dct: Box,
   trajectory_inference: ScatterChart, subcluster_annotation: Table2, perturbation_analysis: Activity,
-  statistical_analysis: BarChart2, foundation_model: Sparkles, custom_visualization: BarChart3,
+  foundation_model: Sparkles, custom_visualization: BarChart3,
   export_tables: FileText, protein_interaction: Network, cell_fate_analysis: Activity,
-  multiomics_integration: Circle, differential_expression: ArrowLeftRight, single_annotation: BookOpen,
+  multiomics_integration: Circle, single_annotation: BookOpen,
 }
 
 const SUGGESTIONS: Record<string, string[]> = {
@@ -59,22 +58,25 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
   }, [])
 
   const CATEGORIES: Record<string, { label: string; icon: typeof Sparkles; color: string; skillNames: string[] }> = {
+    statistics: { label: 'Statistical Analysis', icon: BarChart2, color: 'blue', skillNames: ['statistical-analysis'] },
     core: { label: 'Core Analysis', icon: Sparkles, color: 'blue', skillNames: ['get_data_summary', 'expression_plot', 'find_marker_genes', 'find_related_genes'] },
-    utility: { label: 'Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['statistical_analysis', 'export_tables'] },
-    execute: { label: 'Code Execution', icon: Sparkles, color: 'green', skillNames: ['execute_python'] },
+    utility: { label: 'Utility Tools', icon: BarChart2, color: 'teal', skillNames: ['export_tables'] },
   }
 
   if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 text-blue-400 animate-spin" /></div>
   if (skills.length === 0) return null
 
-  const docOnly = skills.filter(s => !s.has_tool && s.has_skill_md)
+  // Combine tool skills and doc-only skills for categorized display
+  const allMapped = new Map(skills.map(s => [s.name, s]))
+  const categoryNames = new Set(Object.values(CATEGORIES).flatMap(c => c.skillNames))
+  const docOnly = skills.filter(s => !s.has_tool && s.has_skill_md && !s.name.startsWith('light-') && !categoryNames.has(s.name))
   const withTool = skills.filter(s => s.has_tool)
 
   return (
     <div className="space-y-5">
-      {/* Categorized tool skills */}
+      {/* Categorized skills */}
       {Object.entries(CATEGORIES).map(([key, cat]) => {
-        const catSkills = cat.skillNames.map(n => withTool.find(s => s.name === n)).filter(Boolean) as typeof withTool
+        const catSkills = cat.skillNames.map(n => allMapped.get(n)).filter(Boolean) as (SkillDef & { has_tool?: boolean; has_skill_md?: boolean })[]
         if (catSkills.length === 0) return null
         return (
           <div key={key}>
@@ -90,16 +92,16 @@ export default function SkillCards({ onSelectExample }: { onSelectExample?: (tex
         )
       })}
 
-      {/* Reference skills */}
+      {/* Reference skills (non-light SKILL.md only) */}
       {docOnly.length > 0 && (
         <div>
           <div className="flex items-center gap-2 mb-2.5">
             <BookOpen className="w-3.5 h-3.5 text-amber-500" />
-            <span className="text-[11px] font-semibold text-gray-600">Reference Skills</span>
+            <span className="text-[11px] font-semibold text-gray-600">OmicVerse Skills</span>
             <span className="text-[9px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{docOnly.length}</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            {[...docOnly].sort((a, b) => a.name === 'differential_expression' ? -1 : b.name === 'differential_expression' ? 1 : 0).map(s => <DocCard key={s.name} skill={s} onSelectExample={onSelectExample} />)}
+            {[...docOnly].map(s => <DocCard key={s.name} skill={s} onSelectExample={onSelectExample} />)}
           </div>
         </div>
       )}

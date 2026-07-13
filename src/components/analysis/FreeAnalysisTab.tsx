@@ -56,14 +56,16 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
       await sendChatMessageStreaming(updatedMessages, realPath, config, (event, data) => {
         if (event === 'message') {
           const d = data as { content: string }
-          setMessages(prev => {
-            const next = [...prev]
-            const last = next[next.length - 1]
-            if (last && last.role === 'assistant') {
-              next[next.length - 1] = { ...last, content: last.content + d.content }
-            }
-            return next
-          })
+          if (d.content) {
+            setMessages(prev => {
+              const next = [...prev]
+              const last = next[next.length - 1]
+              if (last && last.role === 'assistant') {
+                next[next.length - 1] = { ...last, content: last.content + d.content }
+              }
+              return next
+            })
+          }
         } else if (event === 'tool_result') {
           const d = data as ToolResult
           toolResults.push(d)

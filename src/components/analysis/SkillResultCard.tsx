@@ -101,6 +101,11 @@ function DataView({ data, name, showDownload }: { data: Record<string, unknown>;
     return <ListDisplay items={data.matches as string[]} title="Matching Genes" />
   }
 
+  // Shell results: show command in code box instead of raw key-value pairs
+  if (data._command) {
+    return <ShellCodeBlock data={data} />
+  }
+
   if (Array.isArray(data.cell_types) || Array.isArray(data.groups)) {
     return <SummaryView data={data} />
   }
@@ -275,6 +280,32 @@ function SummaryView({ data }: { data: Record<string, unknown> }) {
             ))}
           </div>
         </div>
+      )}
+    </div>
+  )
+}
+
+function ShellCodeBlock({ data }: { data: Record<string, unknown> }) {
+  const command = data._command as string
+  const stdout = data.stdout as string
+  // Extract script name from command for display
+  const scriptMatch = command.match(/([^/\s]+\.py)/)
+  const scriptName = scriptMatch ? scriptMatch[1] : ''
+
+  return (
+    <div className="space-y-1">
+      {scriptName && (
+        <span className="inline-block text-[9px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-mono">{scriptName}</span>
+      )}
+      <div className="text-[10px] text-gray-400">Executed command</div>
+      <pre className="text-[9px] bg-gray-900 text-green-400 rounded p-2 overflow-x-auto whitespace-pre-wrap max-h-32 overflow-y-auto font-mono leading-relaxed">
+        {command}
+      </pre>
+      {stdout && (
+        <details className="text-[10px]">
+          <summary className="cursor-pointer text-gray-400 hover:text-gray-600">View full output</summary>
+          <pre className="text-[9px] bg-gray-50 border border-gray-200 rounded p-2 mt-1 text-gray-600 overflow-x-auto whitespace-pre-wrap max-h-40 overflow-y-auto">{stdout}</pre>
+        </details>
       )}
     </div>
   )

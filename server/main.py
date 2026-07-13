@@ -11,6 +11,7 @@ Run: python3 server/main.py [--port 6000]
 
 import os
 os.environ['HDF5_USE_FILE_LOCKING'] = 'FALSE'
+os.environ.setdefault('OLLAMA_MODELS', '/home/mengguofeng/.ollama/models')
 
 import sys
 from http.server import ThreadingHTTPServer

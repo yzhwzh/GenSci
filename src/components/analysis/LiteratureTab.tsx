@@ -120,6 +120,7 @@ export default function LiteratureTab({ context }: { context: string }) {
   const handleInputSend = () => {
     const msg = input.trim()
     if (!msg || loading) return
+    if (!config.apiKey) { setError('Please configure your API key in LLM Settings.'); return }
     handleSend(msg)
     setInput('')
   }
@@ -236,6 +237,14 @@ export default function LiteratureTab({ context }: { context: string }) {
           <DragHandle onDrag={(d) => setSkillsH(prev => Math.max(160, Math.min(window.innerHeight * 0.6, prev + d)))} />
         )}
 
+        {/* Error message — always visible when set */}
+        {error && (
+          <div className="shrink-0 px-3 py-2">
+            <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              <p className="text-[11px] text-red-600">{error}</p>
+            </div>
+          </div>
+        )}
         {/* Chat area — always there, shows empty state or conversation */}
         <div className={hasChat ? 'flex-1 min-h-0' : 'hidden'}>
           <ChatPanel messages={messages} loading={loading} error={error} />

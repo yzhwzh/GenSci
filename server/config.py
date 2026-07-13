@@ -36,6 +36,7 @@ PLOT_CACHE_MAX_SIZE = 500
 HTTP_PROXY = os.environ.get('HTTP_PROXY', 'http://10.230.68.120:3128')
 os.environ.setdefault('http_proxy', HTTP_PROXY)
 os.environ.setdefault('https_proxy', HTTP_PROXY)
+os.environ.setdefault('NO_PROXY', 'localhost,127.0.0.1,10.0.0.0/8')
 
 # ─── Obs columns convention ──────────────────────────────────
 OBS_COLUMNS = ['Patient', 'Sample', 'Group', 'CellType', 'Tissue']
@@ -44,3 +45,37 @@ OBS_COLUMNS = ['Patient', 'Sample', 'Group', 'CellType', 'Tissue']
 EVENT_LOG_MAX = 100
 LOG_FILE = PROJECT_ROOT / 'GenSci.log'
 MILESTONE_FILE = PROJECT_ROOT / 'milestones.json'
+
+# ─── MCP Servers Configuration ───────────────────────────────
+MCP_SERVERS = {
+    'exa': {
+        'type': 'http',
+        'url': 'https://mcp.exa.ai/mcp',
+        'api_key': os.environ.get('EXA_API_KEY', '1212329f-9681-4d72-80ca-a6f7a41113af'),
+        'enabled': True,
+    },
+    'context7': {
+        'type': 'stdio',
+        'command': 'npx',
+        'args': ['-y', '@upstash/context7-mcp@2.1.4'],
+        'enabled': True,
+    },
+    'sequential-thinking': {
+        'type': 'stdio',
+        'command': 'npx',
+        'args': ['-y', '@modelcontextprotocol/server-sequential-thinking@2025.12.18'],
+        'enabled': True,
+    },
+    'github': {
+        'type': 'stdio',
+        'command': 'npx',
+        'args': ['-y', '@modelcontextprotocol/server-github@2025.4.8'],
+        'enabled': True,
+    },
+    'playwright': {
+        'type': 'stdio',
+        'command': 'npx',
+        'args': ['-y', '@playwright/mcp@0.0.69', '--extension'],
+        'enabled': True,
+    },
+}

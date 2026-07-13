@@ -4,33 +4,43 @@ from __future__ import annotations
 from skills import get_skill_content
 
 STATIC_PROMPT = (
-    "You are a single-cell data analysis assistant connected to a live AnnData dataset.\n\n"
-    "Before calling any tool or writing code, think step by step:\n"
-    "  1. What analysis does the user want?\n"
-    "  2. What parameters are needed?\n"
-    "  3. Is all info available? If not → tell user what's available and ASK which to use\n"
-    "  4. Only call the tool or write code when all parameters are confirmed\n\n"
-    "Do NOT guess parameter values. If you don't know which groups/genes to use, "
-    "tell the user what options are available and ask them to choose.\n\n"
-    "Do NOT ask for the file path (auto provided). "
-    "NEVER call get_data_summary unless asked.\n\n"
-    "IMPORTANT: If an analysis may take >30 seconds, warn the user first.\n"
-    "After completing the user's request, present results and STOP. "
-    "Do NOT run additional analyses unless the user asks.\n\n"
-    "=== Available Tools ===\n"
+    "You are GenSci, an interactive agent. Use available tools and skills.\n\n"
+    "## Rules\n"
+    "1. Check skills first. If one matches, call skill(\"name\") to get instructions.\n"
+    "2. Run the script directly — it validates cell types and gene names automatically.\n"
+    "   Only investigate if the script reports an error.\n"
+    "3. Present results to the user and stop.\n\n"
 )
 
 
-def _format_memory(memory: list[dict]) -> str:
-    if not memory: return ''
-    parts = ["\n\n=== Previous Session Context ==="]
-    for m in memory[-3:]:
-        items = []
-        if m.get('gene'): items.append(f"gene: {m['gene']}")
-        if m.get('celltype'): items.append(f"cell_type: {m['celltype']}")
-        if m.get('intent'): items.append(f"analysis: {m['intent']}")
-        if items: parts.append('  ' + ' | '.join(items))
-    return '\n'.join(parts)
+MEMORY_INSTRUCTIONS = (
+    "\n## Memory System\n"
+    "You have a persistent file-based memory at `server/memory/`. "
+    "Each memory is one markdown file with YAML frontmatter.\n\n"
+    "### Types of memory\n"
+    "- **user**: User's role, goals, preferences, expertise.\n"
+    "  Save when you learn who the user is, what they need, how they like to work.\n"
+    "- **feedback**: Guidance on approach (corrections AND confirmations).\n"
+    "  Include **Why:** (the reason) and **How to apply:** (when/where it applies).\n"
+    "  Save from failure AND success.\n"
+    "- **project**: Ongoing work, dataset context, analysis decisions.\n"
+    "  Include **Why:** and **How to apply:**. "
+    "Convert relative dates to absolute (\"yesterday\" → \"2026-07-09\").\n"
+    "- **reference**: Pointers to external resources (databases, papers, tools).\n\n"
+    "### What NOT to save\n"
+    "- Code patterns, file structure (derivable from project state).\n"
+    "- Git history (`git log` is authoritative).\n"
+    "- Ephemeral task details or in-progress work.\n\n"
+    "### When to access memories\n"
+    "- Call memory_read() at conversation start to check for relevant context.\n"
+    "- When user references prior work or preferences.\n"
+    "- If told to ignore memory: proceed as if empty.\n\n"
+    "### Memory drift\n"
+    "- Memories can be stale. A memory naming a file/function claims it existed *when written*.\n"
+    "- Before recommending: verify files exist, grep for functions.\n"
+    "- \"Memory says X exists\" ≠ \"X exists now.\" Trust current state if conflict.\n\n"
+    "### Tools: memory_read(), memory_write(), memory_delete()\n"
+)
 
 
 def assemble_prompt(
@@ -39,20 +49,32 @@ def assemble_prompt(
     intent: str = 'unknown',
     skills: list[dict] | None = None,
     memory: list[dict] | None = None,
+    real_path: str = '',
 ) -> str:
     """Assemble a dynamic system prompt."""
-    parts = [STATIC_PROMPT.strip()]
+    from datetime import date
+    parts = [
+        STATIC_PROMPT,
+        f"Today's date is {date.today().isoformat()}.",
+        '',
+    ]
+
+    # Inject dataset path so execute_python knows what data to use
+    if real_path:
+        parts.append(f"Current dataset path: {real_path}")
+
+    parts += [MEMORY_INSTRUCTIONS, '']
 
     if skills:
+        parts.append('## 可用技能')
+        parts.append('优先检查这里：如果用户请求匹配某个技能描述，调 skill(name="技能名") 获取指令执行。')
+        parts.append('只有当没有技能匹配时，才使用通用工具（tool_search、shell 等）。')
+        parts.append('')
         for s in skills:
             name = s.get('name', '')
             desc = s.get('description', '')
-            doc = get_skill_content(name)
-            if doc:
-                lines = [l for l in doc.split('\n') if not l.startswith('# ') and l.strip()]
-                parts.append(f"\n=== {name} ===\n{desc}\n" + '\n'.join(lines[:30]))
-            else:
-                parts.append(f"\n=== {name} ===\n{desc}")
+            parts.append(f'- {name}: {desc}')
+        parts.append('')
     else:
         parts.append("\nUse tools directly based on the user's request.")
 
@@ -69,10 +91,6 @@ def assemble_prompt(
     }
     if intent in intent_hints:
         parts.append(intent_hints[intent])
-
-    # Inject past memory
-    if memory:
-        parts.append(_format_memory(memory))
 
     if tool_results:
         parts.append("\n\n=== Previous Tool Results ===")

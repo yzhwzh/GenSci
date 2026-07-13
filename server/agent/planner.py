@@ -21,9 +21,8 @@ Rules:
 4. Output ONLY valid JSON, no explanation
 
 Available tools:
-- web_search(query, mode): Search web ("literature" or "general")
-- expression_plot(gene, ...): Gene expression analysis
-- find_marker_genes(...): Find cell type markers
+- mcp__exa__web_search_exa(query, numResults): Search web (Exa AI)
+- gene_info(gene): Look up gene function
 - differential_expression(...): DEG analysis
 - get_data_summary(): Dataset summary (only when asked)
 - statistical_analysis(...): Statistical tests

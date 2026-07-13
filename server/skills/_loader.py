@@ -21,8 +21,13 @@ def parse_frontmatter(text: str) -> dict:
     return meta
 
 
+_skills_cache: list[dict] | None = None
+
 def scan_skills() -> list[dict]:
-    """扫描 skills/*/SKILL.md，返回结构化列表"""
+    """扫描 skills/*/SKILL.md，返回结构化列表（带缓存）"""
+    global _skills_cache
+    if _skills_cache is not None:
+        return _skills_cache
     skills = []
     for entry in sorted(SKILLS_DIR.iterdir()):
         skill_md = entry / 'SKILL.md'
@@ -48,6 +53,7 @@ def scan_skills() -> list[dict]:
                 'scripts_dir': None,
                 'folder': '',
             })
+    _skills_cache = skills
     return skills
 
 
@@ -55,10 +61,19 @@ def format_skills_for_prompt(skills: list[dict]) -> str:
     """将可用技能格式化为 LLM 可读文本"""
     if not skills:
         return ''
-    parts = ['\n\n## 可用技能']
+    parts = [
+        '\n\n## 可用技能',
+        '当用户任务匹配某个技能描述时，调 skill(name="技能名") 获取完整指令执行。',
+        '',
+    ]
     for s in skills:
-        parts.append(f'- {s["name"]}: {s["description"] or "无描述"}')
-    parts.append('\n根据用户问题选择最合适的技能。')
+        folder = s.get('folder', '')
+        if folder and s.get('instructions'):
+            parts.append(f'- {s["name"]}: {s["description"] or "无描述"} → 调 skill("{s["name"]}")')
+        else:
+            parts.append(f'- {s["name"]}: {s["description"] or "无描述"}')
+    parts.append('')
+    parts.append('选择逻辑：优先匹配最具体的技能描述。如果没有匹配的 skill，再用通用工具。')
     return '\n'.join(parts)
 
 # ── Gene extraction utilities ─────────────────────────────────

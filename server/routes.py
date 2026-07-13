@@ -5,10 +5,13 @@ import json
 import os
 import sys
 import time
+import mimetypes
 from pathlib import Path
 from collections import Counter
 
 from config import DATA_DIRS
+
+RESULTS_DIR = Path('/tmp/gensci_results')
 from scanner import datasets, datasets_lock
 from caches import LRUCache
 
@@ -452,7 +455,7 @@ def handle_llm_literature_stream(handler, data):
     """POST /api/llm/literature/stream — literature research chat with streaming SSE.
 
     Unlike the general LLM chat, literature mode:
-    - Only exposes web_search + gene_info tools
+    - Only exposes search + gene_info tools
     - Uses a specialized system prompt focused on literature research
     - Does NOT require real_path (literature search is dataset-independent)
     - Connects to the memory system
@@ -537,6 +540,33 @@ def handle_fetch_llm_models(handler, data):
     handler._json({'models': models})
 
 
+# ─── Results file serving ─────────────────────────────────────
+def handle_results_list(handler, q):
+    """List and serve result files (Venn diagrams, plots, etc.)"""
+    fn = q.get('file', '') if isinstance(q, dict) else (q.strip('/') if q else '')
+    if fn:
+        fp = RESULTS_DIR / fn
+        if not fp.is_file():
+            handler._send_error('File not found')
+            return
+        mime = mimetypes.guess_type(str(fp))[0] or 'application/octet-stream'
+        handler.send_response(200)
+        handler.send_header('Content-Type', mime)
+        handler.send_header('Cache-Control', 'max-age=3600')
+        handler.send_header('Access-Control-Allow-Origin', '*')
+        handler.end_headers()
+        with open(fp, 'rb') as f:
+            handler.wfile.write(f.read())
+        return
+    # List files
+    files = []
+    if RESULTS_DIR.is_dir():
+        for f in sorted(RESULTS_DIR.iterdir()):
+            if f.suffix in ('.png', '.jpg', '.csv', '.pdf'):
+                files.append({'name': f.name, 'size': f.stat().st_size, 'url': f'/api/results/{f.name}'})
+    handler._json({'files': files, 'n_files': len(files)})
+
+
 # ─── Route table ──────────────────────────────────────────────
 ROUTES = {
     ('GET', '/api/datasets'): handle_datasets,
@@ -562,4 +592,5 @@ ROUTES = {
     ('POST', '/api/llm/fetch-models'): handle_fetch_llm_models,
     ('POST', '/api/milestone'): handle_milestone,
     ('GET', '/api/skill-plot'): handle_get_skill_plot,
+    ('GET', '/api/results'): handle_results_list,
 }
