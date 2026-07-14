@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Filesystem scanner for .h5ad datasets."""
 
+import json
 import os
 import sys
 import time
@@ -9,7 +10,7 @@ from pathlib import Path
 
 import anndata
 
-from config import DATA_DIRS, SCAN_INTERVAL, OBS_COLUMNS, PROJECT_ROOT
+from config import DATA_DIRS, SCAN_INTERVAL, OBS_COLUMNS, PROJECT_ROOT, SCANNER_CACHE_FILE
 from caches import LRUCache
 from events import log_event
 
@@ -23,6 +24,31 @@ _obs_cache = LRUCache(max_size=1000)
 
 # Cache for gene names: key = (str(real_path), mtime), value = set of gene names
 _gene_cache = LRUCache(max_size=500)
+
+
+# ─── Persistent cache (survives restarts) ─────────────────────
+_cache_lock = threading.Lock()
+
+
+def _load_cache() -> dict:
+    """Load scanner cache from disk JSON."""
+    try:
+        if SCANNER_CACHE_FILE.exists():
+            return json.loads(SCANNER_CACHE_FILE.read_text())
+    except Exception as e:
+        print(f'[GenSci] Failed to load scanner cache: {e}', file=sys.stderr)
+    return {}
+
+
+def _save_cache(cache: dict):
+    """Write scanner cache to disk JSON (atomic write)."""
+    try:
+        tmp = str(SCANNER_CACHE_FILE) + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump(cache, f, indent=2)
+        os.replace(tmp, str(SCANNER_CACHE_FILE))
+    except Exception as e:
+        print(f'[GenSci] Failed to save scanner cache: {e}', file=sys.stderr)
 
 
 def _read_obs_stats(real_path: Path, mtime: float) -> dict:
@@ -66,8 +92,12 @@ def _read_obs_stats(real_path: Path, mtime: float) -> dict:
         return {f'{c.lower()}_count': 0 for c in OBS_COLUMNS} | {'group_dist': '', 'tissue_obs': ''}
 
 
-def resolve_h5ad(path: Path) -> dict | None:
-    """Validate an h5ad path and return metadata, or None if invalid."""
+def resolve_h5ad(path: Path, cache: dict | None = None) -> dict | None:
+    """Validate an h5ad path and return metadata, or None if invalid.
+
+    If cache dict is provided and the file's resolved_path+mtime is found,
+    return cached data without opening the h5ad file.
+    """
     if not path.exists():
         return None
 
@@ -89,6 +119,30 @@ def resolve_h5ad(path: Path) -> dict | None:
     status = 'ready'
     if age_s < 60:
         pass
+
+    # ─── Persistent cache check ──────────────────────────────
+    cache_key = str(path)  # use symlink path (not resolved), so different symlinks -> different cache entries
+    cache_mtime = stat.st_mtime
+    if cache is not None:
+        cached = cache.get(cache_key)
+        if cached is not None and cached.get('mtime') == cache_mtime:
+            # Return cached entry (add path fields that aren't stored in cache)
+            return {
+                'species': cached['species'],
+                'tissue': cached['tissue'],
+                'disease': cached['disease'],
+                'pmid': cached['pmid'],
+                'filename': cached['filename'],
+                'path': str(path),
+                'real_path': str(path),
+                'size_mb': cached['size_mb'],
+                'status': 'ready',
+                'patient_count': cached.get('patient_count', 0),
+                'sample_count': cached.get('sample_count', 0),
+                'celltype_count': cached.get('celltype_count', 0),
+                'group_dist': cached.get('group_dist', ''),
+                'tissue_obs': cached.get('tissue_obs', ''),
+            }
 
     # Extract info from path structure: Data/<Species>/<Tissue>/<Disease>/<pmid>.<disease>.h5ad
     # Make path relative to DATA_DIR so parts start with species name
@@ -120,7 +174,8 @@ def resolve_h5ad(path: Path) -> dict | None:
     # Read obs stats from the .h5ad file (cached by mtime for performance)
     obs_stats = _read_obs_stats(real, stat.st_mtime)
 
-    return {
+    # Build result and update persistent cache
+    result = {
         'species': species,
         'tissue': tissue,
         'disease': disease,
@@ -132,19 +187,41 @@ def resolve_h5ad(path: Path) -> dict | None:
         'status': status,
         **obs_stats,
     }
+    if cache is not None:
+        with _cache_lock:
+            cache[cache_key] = {
+                'mtime': cache_mtime,
+                'filename': path.name,
+                'species': species,
+                'tissue': tissue,
+                'disease': disease,
+                'pmid': pmid,
+                'size_mb': round(size_mb, 1),
+                'patient_count': obs_stats.get('patient_count', 0),
+                'sample_count': obs_stats.get('sample_count', 0),
+                'celltype_count': obs_stats.get('celltype_count', 0),
+                'group_dist': obs_stats.get('group_dist', ''),
+                'tissue_obs': obs_stats.get('tissue_obs', ''),
+            }
+    return result
 
 
 def scan_datasets():
-    """Scan DATA_DIRS for .h5ad files and build dataset list."""
+    """Scan DATA_DIRS for .h5ad files and build dataset list.
+
+    Uses persistent JSON cache to avoid re-reading unchanged files.
+    """
     global datasets
+    cache = _load_cache()
     found = []
     for data_dir in DATA_DIRS:
         if not data_dir.is_dir():
             continue
         for f in data_dir.rglob('*.h5ad'):
-            info = resolve_h5ad(f)
+            info = resolve_h5ad(f, cache)
             if info:
                 found.append(info)
+    _save_cache(cache)
     with datasets_lock:
         # Detect changes for logging
         old_keys = {(d['tissue'], d['disease'], d['pmid']) for d in datasets}

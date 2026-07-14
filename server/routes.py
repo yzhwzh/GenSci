@@ -201,17 +201,18 @@ def handle_umap_data(handler, q):
     color_by = q.get('color_by', 'CellType')
     max_points = int(q.get('max_points', 50000))
     gene = q.get('gene', '')
+    gene2 = q.get('gene2', '')
     palette = get_palette_name(q)
     real_path = validate_real_path(real_path_str)
     if not real_path or not real_path.is_file():
         handler._send_error('Invalid file path')
         return
-    cache_key = f'umap:{real_path_str}:{color_by}:{max_points}:{gene}:{palette}'
+    cache_key = f'umap:{real_path_str}:{color_by}:{max_points}:{gene}:{gene2}:{palette}'
     cached = _umap_cache.get(cache_key)
     if cached:
         handler._json(cached)
         return
-    data = _get_umap_data(real_path, color_by, max_points, gene, palette)
+    data = _get_umap_data(real_path, color_by, max_points, gene, palette, gene2)
     _umap_cache.set(cache_key, data)
     handler._json(data)
 

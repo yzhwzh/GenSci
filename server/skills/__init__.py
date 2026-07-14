@@ -3,10 +3,9 @@
 Each subdirectory with SKILL.md = one skill, auto-detected.
 Optional __init__.py adds a registered function (tool calling).
 
-Unified Tool Registry:
-- SKILL_REGISTRY: 保留旧接口兼容（存 SkillDef）
-- ALL_TOOLS: 统一注册表（NativeTool + MCPToolProxy + SKILL.md-only skill）
-  新增 tool 首选注册到这里，最终 LLM function calling 从这里输出
+Unified Tool Registry (对齐 Claude Code Tools 数组):
+- ALL_TOOLS: list[Tool] — 统一工具列表（Native + MCP + SKILL.md-only）
+- get_openai_tools(): 输出所有工具的 OpenAI function calling schema
 """
 from __future__ import annotations
 
@@ -17,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from core import NativeTool, MCPToolProxy
+from core import Tool, ALL_TOOLS, register_tool as _register_core_tool
 
 
 @dataclass
@@ -37,10 +36,9 @@ class SkillDef:
     func: Callable[..., Any] | None = None  # None = SKILL.md only, no registered function
 
     def to_openai_tool(self) -> dict:
-        """If there's a registered function, expose as tool.
-        Otherwise the LLM reads SKILL.md and generates code."""
+        """If there's a registered function, expose as tool."""
         if self.func is None:
-            return None  # not a callable tool
+            return None
         properties = {}
         required = []
         for p in self.params:
@@ -65,39 +63,37 @@ class SkillDef:
 
 
 SKILL_REGISTRY: dict[str, SkillDef] = {}
-ALL_TOOLS: dict[str, NativeTool | MCPToolProxy] = {}  # Unified Tool Registry
-DEFERRED_MCP_TOOLS: dict[str, MCPToolProxy] = {}      # Tier 2: MCP 工具（延迟加载）
-# Tier 1 核心工具名（始终在 function calling 中）
-CORE_TOOL_NAMES: set[str] = set()
+# DEFERRED_MCP_TOOLS 删除 -> 统一到 ALL_TOOLS (is_mcp/is_deferred 字段)
 
 
 def register_skill(name: str, description: str, params: list[ParamDef]):
-    """注册本地计算工具（Tier 1 — 核心工具）。
+    """注册技能 — 保留旧接口兼容，内部转为 Tool + SkillDef。
 
-    同时注册到 SKILL_REGISTRY, ALL_TOOLS，并标记为核心工具。
+    同时注册到 SKILL_REGISTRY 和 ALL_TOOLS。
     """
     def decorator(func):
         sd = SkillDef(name=name, description=description, params=params, func=func)
         SKILL_REGISTRY[name] = sd
-        ALL_TOOLS[name] = NativeTool(
-            name=name,
-            description=description,
-            input_schema=_params_to_schema(params),
-            fn=func,
-        )
-        CORE_TOOL_NAMES.add(name)
+        # 也注册到统一 ALL_TOOLS
+        schema = _params_to_schema(params)
+        _register_core_tool(
+            name=name, description=description, input_schema=schema,
+            is_deferred=False,
+        )(func)
         return func
     return decorator
 
 
-def register_deferred_mcp_tool(tool: MCPToolProxy):
-    """注册一个 MCP 工具为延迟加载（Tier 2）。
-
-    不进 function calling，只进 DEFERRED_MCP_TOOLS，
-    LLM 通过 tool_search 发现后再调用。
-    """
-    ALL_TOOLS[tool.fq_name] = tool
-    DEFERRED_MCP_TOOLS[tool.fq_name] = tool
+def register_deferred_mcp_tool(tool):
+    """旧接口：注册 MCP 工具（保留兼容，新代码直接构建 Tool 加入 ALL_TOOLS）。"""
+    from core import Tool as _Tool, add_tool
+    add_tool(_Tool(
+        name=tool.name, description=tool.description,
+        input_schema=tool.input_schema,
+        is_mcp=True, server_name=tool.server_name,
+        mcp_tool_name=tool.mcp_tool_name,
+        is_deferred=False,
+    ))
 
 
 def get_skill(name: str) -> SkillDef | None:
@@ -109,20 +105,27 @@ def list_skills() -> list[SkillDef]:
 
 
 def get_openai_tools() -> list[dict]:
-    """输出 OpenAI function calling schema（仅 Tier 1 核心工具）。
+    """输出 OpenAI function calling schema — 所有工具的 schema。
 
-    Tier 1 — 核心 native 工具：完整 schema（shell, tool_search, skill 等）
-    MCP 工具不在 function calling 中——LLM 通过 tool_search 发现。
-    这对齐 Claude Code 的 deferred loading 模式。
+    对齐 Claude Code: tools → toolToAPISchema() → API request。
+    ALL_TOOLS 是统一列表，不再分 Tier 1 / Tier 2。
+    MCP 工具也直接输出 schema（DeepSeek/OpenAI 协议不支持 tool_reference，
+    不能真正 deferred，所以直接给出完整 schema）。
     """
-    tools = []
-    for name in CORE_TOOL_NAMES:
-        tool = ALL_TOOLS.get(name)
-        if isinstance(tool, NativeTool) and tool.fn is not None:
+    result = []
+    for tool in ALL_TOOLS:
+        if tool.is_mcp:
+            # MCP 工具始终输出 schema（OpenAI 协议）
             t = tool.to_openai_tool()
-            if t:
-                tools.append(t)
-    return tools
+        elif tool.fn is not None:
+            # Native 工具有 fn → 输出
+            t = tool.to_openai_tool()
+        else:
+            # SKILL.md-only → 不输出（LLM 通过 skill("name") 读取）
+            continue
+        if t:
+            result.append(t)
+    return result
 
 
 def _params_to_schema(params: list[ParamDef]) -> dict:

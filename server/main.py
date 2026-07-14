@@ -36,14 +36,11 @@ def get_host_ip() -> str:
 
 
 def main():
-    # Initial scan
-    scan_datasets()
-    print(f'[GenSci] Found {len(datasets)} datasets:')
-    for d in datasets:
-        print(f'  [{d["status"]}] {d["species"]}/{d["tissue"]}/{d["disease"]} (PMID:{d["pmid"]}) {d["size_mb"]}MB')
-    print()
+    # Background initial scan (don't block HTTP server startup)
+    Thread(target=scan_datasets, daemon=True).start()
+    print(f'[GenSci] Scanning datasets in background...')
 
-    # Start background scanner
+    # Start background scanner loop (periodic refresh every {SCAN_INTERVAL}s)
     Thread(target=scanner_loop, daemon=True).start()
 
     # Inject CORS allowed origins into handler

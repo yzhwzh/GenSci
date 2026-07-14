@@ -23,11 +23,15 @@ export async function fetchUmapData(
   colorBy: string,
   maxPoints = 50000,
   gene?: string,
-  palette = 'default'
+  palette = 'default',
+  gene2?: string,
 ): Promise<UmapData> {
   let url = `/api/umap-data?real_path=${encodeURIComponent(realPath)}&color_by=${colorBy}&max_points=${maxPoints}&palette=${palette}`
   if (colorBy === 'Gene' && gene?.trim()) {
     url += `&gene=${encodeURIComponent(gene.trim())}`
+  }
+  if (colorBy === 'Gene' && gene2?.trim()) {
+    url += `&gene2=${encodeURIComponent(gene2.trim())}`
   }
   return cachedFetch<UmapData>(url)
 }
@@ -150,10 +154,12 @@ export async function sendChatMessageStreaming(
   realPath: string,
   config: LLMConfig,
   onEvent: (event: string, data: unknown) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   const response = await fetch('/api/llm/chat/stream', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    signal,
     body: JSON.stringify({
       messages,
       real_path: realPath,

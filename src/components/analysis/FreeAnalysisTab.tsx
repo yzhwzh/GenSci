@@ -9,9 +9,9 @@ import { sendChatMessageStreaming } from '../../api/analysis'
 import type { ChatMessage, LLMConfig, ToolResult, SkillDef } from '../../api/types'
 
 const DEFAULT_CONFIG: LLMConfig = {
-  model: 'deepseek-chat',
+  model: 'qwen3:30b-a3b-q4_K_M',
   apiKey: '',
-  baseUrl: 'https://api.deepseek.com',
+  baseUrl: 'http://localhost:11434/v1',
   temperature: 0.7,
 }
 
@@ -72,7 +72,7 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
 
   const handleSend = useCallback(async (text: string) => {
     if (!realPath) { setError('Dataset path not available.'); return }
-    if (!config.apiKey) { setError('Please configure your API key in LLM Settings.'); return }
+    if (!config.apiKey && !config.baseUrl.includes('localhost') && !config.baseUrl.includes('127.0.0.1')) { setError('Please configure your API key in LLM Settings.'); return }
 
     const userMsg: ChatMessage = { role: 'user', content: text }
     const updatedMessages = [...messages, userMsg]
@@ -84,9 +84,39 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
     setMessages(prev => [...prev, { role: 'assistant', content: '', tool_results: [] }])
 
     const toolResults: ToolResult[] = []
+    const abortController = new AbortController()
+    abortRef.current = abortController
 
     try {
       await sendChatMessageStreaming(updatedMessages, realPath, config, (event, data) => {
+        if (event === 'message') {
+          const d = data as { content: string }
+          if (d.content) {
+            setMessages(prev => {
+              const next = [...prev]
+              const last = next[next.length - 1]
+              if (last && last.role === 'assistant') {
+                next[next.length - 1] = { ...last, content: last.content + d.content }
+              }
+              return next
+            })
+          }
+        } else if (event === 'tool_result') {
+          const d = data as ToolResult
+          toolResults.push(d)
+          setMessages(prev => {
+            const next = [...prev]
+            const last = next[next.length - 1]
+            if (last && last.role === 'assistant') {
+              next[next.length - 1] = { ...last, tool_results: [...toolResults] }
+            }
+            return next
+          })
+        } else if (event === 'error') {
+          const d = data as { error: string }
+          setError(d.error || 'An error occurred')
+        }
+      }, abortController.signal)
         if (event === 'message') {
           const d = data as { content: string }
           if (d.content) {

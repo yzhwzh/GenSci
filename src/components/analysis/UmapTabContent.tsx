@@ -9,9 +9,9 @@ import { PALETTE_OPTIONS } from '../../api/types'
 import type { UmapData, UmapRatioPlots } from '../../api/types'
 
 export default function UmapTabContent({
-  realPath, umapData, umapLoading, colorBy, onColorByChange, geneName, onGeneNameChange, palette, onPaletteChange,
+  realPath, umapData, umapLoading, colorBy, onColorByChange, geneName, onGeneNameChange, geneName2, onGeneName2Change, palette, onPaletteChange,
 }: {
-  realPath: string; umapData: UmapData | null; umapLoading: boolean; colorBy: string; onColorByChange: (v: string) => void; geneName: string; onGeneNameChange: (v: string) => void; palette: string; onPaletteChange: (v: string) => void
+  realPath: string; umapData: UmapData | null; umapLoading: boolean; colorBy: string; onColorByChange: (v: string) => void; geneName: string; onGeneNameChange: (v: string) => void; geneName2: string; onGeneName2Change: (v: string) => void; palette: string; onPaletteChange: (v: string) => void
 }) {
   const [plotData, setPlotData] = useState<UmapRatioPlots | null>(null)
   const [loading, setLoading] = useState(false)
@@ -86,7 +86,7 @@ export default function UmapTabContent({
         {/* Top-Left: UMAP */}
         <div className="bg-white rounded-lg border border-gray-200 overflow-hidden min-h-0 flex flex-col h-full">
           <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-2 pt-1 pb-0 shrink-0">UMAP</div>
-          <div className="flex-1 min-h-0"><UmapPlot data={umapData} loading={umapLoading} colorBy={colorBy} onColorByChange={onColorByChange} geneName={geneName} onGeneNameChange={onGeneNameChange} /></div>
+          <div className="flex-1 min-h-0"><UmapPlot data={umapData} loading={umapLoading} colorBy={colorBy} onColorByChange={onColorByChange} geneName={geneName} onGeneNameChange={onGeneNameChange} geneName2={geneName2} onGeneName2Change={onGeneName2Change} /></div>
         </div>
 
         {/* Top-Right: Cell Type Ratio per Sample */}

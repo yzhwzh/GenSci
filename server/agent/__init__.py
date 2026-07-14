@@ -13,31 +13,29 @@ import traceback
 from .prompt import assemble_prompt
 from .planner import plan, format_plan_for_prompt
 from .evaluator import evaluate, log_request
-from skills import get_skill, get_openai_tools, ALL_TOOLS
+from skills import get_skill, get_openai_tools
 from skills._loader import scan_skills
-from core import MCPManager
-from config import MCP_SERVERS
+from core import ALL_TOOLS, get_mcp_manager as _get_mcp_manager
 from engine.hooks import run_post_tool
 
-# ── MCP Manager singleton (lazy init) ────────────────────────
-_mcp_manager: MCPManager | None = None
 
-
-def _get_mcp_manager() -> MCPManager | None:
-    """Get or initialize the MCP Manager."""
-    global _mcp_manager
-    if _mcp_manager is None:
-        enabled_servers = {
-            name: cfg for name, cfg in MCP_SERVERS.items()
-            if cfg.get('enabled', False)
-        }
-        if enabled_servers:
-            _mcp_manager = MCPManager(enabled_servers)
-            from skills import register_deferred_mcp_tool
-            mcp_tools = _mcp_manager.discover_all()
-            for t in mcp_tools:
-                register_deferred_mcp_tool(t)  # Tier 2: 延迟加载
-    return _mcp_manager
+def _init_mcp_tools():
+    """Initialize MCP manager and register tools into ALL_TOOLS."""
+    from core import Tool, add_tool
+    mgr = _get_mcp_manager()
+    if mgr is None:
+        return
+    mcp_tools = mgr.discover_all()
+    for proxy in mcp_tools:
+        add_tool(Tool(
+            name=proxy.name,
+            description=proxy.description,
+            input_schema=proxy.input_schema,
+            is_mcp=True,
+            server_name=proxy.server_name,
+            mcp_tool_name=proxy.mcp_tool_name,
+            is_deferred=False,
+        ))
 
 
 def process_chat(
@@ -198,8 +196,8 @@ def process_chat_streaming(
     from concurrent.futures import ThreadPoolExecutor, as_completed as _ac, TimeoutError as _Timeout
     from skills import SKILL_REGISTRY as _SK_REG, get_skill as _get_skill, get_openai_tools as _get_tools
 
-    # Initialize MCP (registers tools into ALL_TOOLS)
-    _get_mcp_manager()
+    # Initialize MCP and register tools into ALL_TOOLS
+    _init_mcp_tools()
 
     user_msg = ''
     for msg in reversed(messages):
@@ -283,13 +281,12 @@ def process_chat_streaming(
                 args = json.loads(t.get('function', {}).get('arguments', '{}') or '{}')
                 try:
                     # Check ALL_TOOLS first (supports Native + MCP)
-                    tool = ALL_TOOLS.get(fn_name)
+                    tool = next((t for t in ALL_TOOLS if t.name == fn_name), None)
                     if tool is not None:
-                        from core import NativeTool, MCPToolProxy
-                        if isinstance(tool, MCPToolProxy):
+                        if tool.is_mcp:
                             mcp = _get_mcp_manager()
                             result = mcp.call_tool(tool.server_name, tool.mcp_tool_name, args) if mcp else None
-                        elif isinstance(tool, NativeTool) and tool.fn is not None:
+                        elif tool.fn is not None:
                             result = tool.fn(**args)
                         else:
                             result = None
@@ -338,12 +335,12 @@ def process_chat_streaming(
                     working_messages.append({'role': 'user', 'content': hook_msg})
 
         yield {'event': 'status', 'data': {'stage': 'analyzing', 'message': '正在分析搜索结果...'}}
-        _total = sum(len(tr.get('result', {}).get('results', []))
-                      for tr in _tool_results.values() if isinstance(tr.get('result'), dict))
-        if _total >= 5 and iteration >= 1:
+        # Near-limit nudge: when approaching max_iterations, tell LLM to conclude
+        if iteration >= max_iterations - 3 and iteration < max_iterations - 1:
             working_messages.append({
                 'role': 'user',
-                'content': '搜索结果已足够，请综合生成完整分析报告，不要再调工具。'})
+                'content': '已到对话轮次上限边缘，请根据已获取的信息立即生成最终总结，不要再调工具。',
+            })
 
     log_request(session_id, query=user_msg, intent="unknown",
                 tool_calls=len(all_tool_results), iterations=max_iterations,
@@ -361,17 +358,16 @@ def _execute_tool(tool_call: dict, real_path: str) -> dict:
         args = {}
 
     # 1. Try ALL_TOOLS (unified registry) first
-    tool = ALL_TOOLS.get(name)
+    tool = next((t for t in ALL_TOOLS if t.name == name), None)
     if tool is not None:
-        from core import NativeTool, MCPToolProxy
         try:
-            if isinstance(tool, MCPToolProxy):
+            if tool.is_mcp:
                 mcp = _get_mcp_manager()
                 if mcp is None:
                     return {'name': name, 'error': 'MCP manager not initialized', 'result': None}
                 result = mcp.call_tool(tool.server_name, tool.mcp_tool_name, args)
                 return {'name': name, 'args': args, 'result': result, 'error': None}
-            elif isinstance(tool, NativeTool) and tool.fn is not None:
+            elif tool.fn is not None:
                 result = tool.fn(**args)
                 return {'name': name, 'args': args, 'result': result, 'error': None}
         except Exception as e:

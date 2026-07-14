@@ -27,6 +27,7 @@ ALLOWED_ORIGINS = [
 
 # ─── Scanning ─────────────────────────────────────────────────
 SCAN_INTERVAL = 30  # seconds
+SCANNER_CACHE_FILE = PROJECT_ROOT / '.scanner_cache.json'
 
 # ─── Cache limits ─────────────────────────────────────────────
 CACHE_MAX_SIZE = 1000

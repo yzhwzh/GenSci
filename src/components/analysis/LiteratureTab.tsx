@@ -106,7 +106,7 @@ export default function LiteratureTab({ context }: { context: string }) {
 
   const handleSend = useCallback(async (text: string) => {
     if (loading) return
-    if (!config.apiKey) { setError('Please configure your API key in LLM Settings.'); return }
+    if (!config.apiKey && !config.baseUrl.includes('localhost') && !config.baseUrl.includes('127.0.0.1')) { setError('Please configure your API key in LLM Settings.'); return }
 
     const userMsg: ChatMessage = { role: 'user', content: text }
     const updatedMessages = [...messages, userMsg]
@@ -172,7 +172,7 @@ export default function LiteratureTab({ context }: { context: string }) {
   const handleInputSend = () => {
     const msg = input.trim()
     if (!msg || loading) return
-    if (!config.apiKey) { setError('Please configure your API key in LLM Settings.'); return }
+    if (!config.apiKey && !config.baseUrl.includes('localhost') && !config.baseUrl.includes('127.0.0.1')) { setError('Please configure your API key in LLM Settings.'); return }
     handleSend(msg)
     setInput('')
   }

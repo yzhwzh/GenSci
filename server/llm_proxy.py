@@ -15,7 +15,6 @@ DEFAULT_BASE_URL = 'https://api.deepseek.com'
 DEFAULT_MODEL = 'deepseek-chat'
 DEFAULT_TEMPERATURE = 0.7
 MAX_TOOL_ITERATIONS = 50
-MAX_LITERATURE_ITERATIONS = 6
 
 # LITERATURE_SYSTEM_PROMPT removed — agent pipeline handles prompt generation via assemble_prompt()
 
@@ -217,8 +216,7 @@ def process_literature_chat_streaming(messages, api_key, context='',
     for event in _stream(
         messages=msgs, real_path='', api_key=api_key,
         model=model, base_url=base_url, temperature=temperature,
-        max_iterations=MAX_LITERATURE_ITERATIONS,
-        # Use all tools — skill, tool_search, shell enable broader capabilities
+        max_iterations=MAX_TOOL_ITERATIONS,  # Align with Free Analysis
         tools_filter=None,
     ):
         yield {'event': event['event'], 'data': json.dumps(event['data'], ensure_ascii=False, default=str)}

@@ -296,3 +296,24 @@ class MCPManager:
                 'tools': len(tools),
             })
         return status
+
+
+# ── Module-level singleton accessor ──────────────────────────────────────
+_mcp_manager: MCPManager | None = None
+
+
+def get_mcp_manager() -> MCPManager | None:
+    """Get or initialize the MCP Manager singleton.
+
+    对标 Claude Code 的 appState.mcp 访问模式。
+    """
+    global _mcp_manager
+    if _mcp_manager is None:
+        from config import MCP_SERVERS
+        enabled_servers = {
+            name: cfg for name, cfg in MCP_SERVERS.items()
+            if cfg.get('enabled', False)
+        }
+        if enabled_servers:
+            _mcp_manager = MCPManager(enabled_servers)
+    return _mcp_manager
