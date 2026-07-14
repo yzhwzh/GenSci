@@ -139,7 +139,7 @@ class APIHandler(BaseHTTPRequestHandler):
 
         handler = ROUTES.get(('POST', parsed.path))
         if handler:
-            is_json_body = parsed.path.startswith('/api/llm/') or parsed.path == '/api/milestone'
+            is_json_body = parsed.path.startswith('/api/llm/') or parsed.path in ('/api/milestone', '/api/heartbeat')
             self._log_request(200)
             return handler(self, data if is_json_body else q)
         self._log_request(404)

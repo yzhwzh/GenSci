@@ -2,6 +2,7 @@ import Header from '../components/Header'
 import CoreDatasets from '../components/CoreDatasets'
 import TissueAtlas from '../components/TissueAtlas'
 import UpdateLog from '../components/UpdateLog'
+import OnlineUsers from '../components/OnlineUsers'
 import StatsTable from '../components/StatsTable'
 
 export default function HomePage() {
@@ -21,6 +22,7 @@ export default function HomePage() {
           <div className="w-[40%] flex flex-col gap-6">
             <TissueAtlas />
             <UpdateLog />
+            <OnlineUsers />
           </div>
         </div>
       </main>

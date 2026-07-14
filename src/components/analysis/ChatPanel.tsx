@@ -2,7 +2,6 @@ import { useRef, useEffect } from 'react'
 import { Loader2, Bot, User, AlertCircle } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import SkillResultCard from './SkillResultCard'
 import type { ChatMessage } from '../../api/types'
 
 export default function ChatPanel({
@@ -45,14 +44,6 @@ export default function ChatPanel({
             {msg.role === 'user' && <User className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" />}
           </div>
 
-          {/* Tool results inline — right after the assistant message */}
-          {msg.role === 'assistant' && msg.tool_results && msg.tool_results.length > 0 && (
-            <div className="mt-2 pl-6 w-full space-y-2">
-              {msg.tool_results.map((tr, j) => (
-                <SkillResultCard key={j} result={tr} showDownload />
-              ))}
-            </div>
-          )}
         </div>
       ))}
 

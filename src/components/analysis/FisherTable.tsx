@@ -12,16 +12,19 @@ interface FisherTableData {
 export default function FisherTable({
   realPath,
   gene,
+  conditionCol = 'Group',
 }: {
   realPath: string
   gene: string
+  conditionCol?: string
 }) {
   const [data, setData] = useState<FisherTableData | null>(null)
   const [loading, setLoading] = useState(false)
   const [pairFilter, setPairFilter] = useState<Set<string> | undefined>(undefined)
 
+  // Always call hooks before early return (React rules)
   useEffect(() => {
-    if (!realPath || !gene) return
+    if (!realPath || !gene || conditionCol === 'None') { setData(null); return }
     setLoading(true)
     const params = new URLSearchParams({ real_path: realPath, genes: gene, group_col: 'Group' })
     cachedFetch<FisherTableData>(`/api/aggregate-table?${params}`)
@@ -30,7 +33,12 @@ export default function FisherTable({
         else console.error('Fisher error:', (d as any).error)
       }).catch(e => console.error(e))
       .finally(() => setLoading(false))
-  }, [realPath, gene])
+  }, [realPath, gene, conditionCol])
+
+  // When no condition, Fisher test is not applicable
+  if (conditionCol === 'None') {
+    return <div className="text-xs text-gray-400 py-4 text-center">Fisher test requires a condition (Group) to compare. Select <strong>Group</strong> as Condition.</div>
+  }
 
   if (loading) return <div className="flex items-center justify-center py-4 text-xs text-gray-400"><Loader2 className="w-4 h-4 animate-spin mr-1" />Loading...</div>
   if (!data?.fisher) return <div className="text-xs text-gray-400 py-4 text-center">No data</div>

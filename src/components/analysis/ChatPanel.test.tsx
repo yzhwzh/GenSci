@@ -22,13 +22,4 @@ describe('ChatPanel', () => {
     render(<ChatPanel messages={[]} loading={false} error='API key required' />)
     expect(screen.getByText('API key required')).toBeInTheDocument()
   })
-
-  it('renders tool results', () => {
-    const messages = [{
-      role: 'assistant' as const, content: 'Result',
-      tool_results: [{ name: 'get_gene_expression', args: {}, result: { gene: 'ACE2' }, error: null }],
-    }]
-    render(<ChatPanel messages={messages} loading={false} error={null} />)
-    expect(screen.getByText('get_gene_expression')).toBeInTheDocument()
-  })
 })

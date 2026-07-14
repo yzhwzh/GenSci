@@ -24,9 +24,11 @@ type StatKey = (typeof STAT_COLS)[number]['key']
 export default function AggregateDetailTable({
   realPath,
   gene,
+  conditionCol = 'Group',
 }: {
   realPath: string
   gene: string
+  conditionCol?: string
 }) {
   const [data, setData] = useState<AggregateTableData | null>(null)
   const [loading, setLoading] = useState(false)
@@ -39,14 +41,15 @@ export default function AggregateDetailTable({
   useEffect(() => {
     if (!realPath || !gene) return
     setLoading(true)
-    const params = new URLSearchParams({ real_path: realPath, genes: gene, group_col: 'Group' })
+    const groupCol = conditionCol === 'None' ? '' : 'Group'
+    const params = new URLSearchParams({ real_path: realPath, genes: gene, group_col: groupCol })
     cachedFetch<AggregateTableData>(`/api/aggregate-table?${params}`)
       .then(d => {
         if (d.rows) setData(d)
         else console.error('Aggregate table error:', (d as any).error)
       }).catch(e => console.error(e))
       .finally(() => setLoading(false))
-  }, [realPath, gene])
+  }, [realPath, gene, conditionCol])
 
   if (loading) return <div className="flex items-center justify-center py-4 text-xs text-gray-400"><Loader2 className="w-4 h-4 animate-spin mr-1" />Loading...</div>
   if (!data?.rows.length) return <div className="text-xs text-gray-400 py-4 text-center">No data</div>
@@ -65,9 +68,16 @@ export default function AggregateDetailTable({
     { label: 'Gene', key: '_gene' },
     { label: 'CellType', key: '_ct' },
   ]
-  for (const g of groups) {
+  if (groups.length === 0) {
+    // Ungrouped mode: show stats directly without group prefix
     for (const sc of STAT_COLS) {
-      COL_HEADERS.push({ label: `${sc.label}_${g}`, key: `${sc.key}|${g}`, group: g })
+      COL_HEADERS.push({ label: sc.label, key: sc.key })
+    }
+  } else {
+    for (const g of groups) {
+      for (const sc of STAT_COLS) {
+        COL_HEADERS.push({ label: `${sc.label}_${g}`, key: `${sc.key}|${g}`, group: g })
+      }
     }
   }
 
@@ -139,14 +149,20 @@ export default function AggregateDetailTable({
                 portal
               />
             </th>
-            {groups.map(g => (
+            {groups.length === 0 ? (
+              <th colSpan={STAT_COLS.length} className="px-1.5 py-0.5 text-center font-semibold border-r border-gray-300 bg-gray-100 text-gray-400 text-[9px]">All Cells</th>
+            ) : groups.map(g => (
               <th key={g} colSpan={STAT_COLS.length} className="px-1.5 py-0.5 text-center font-semibold border-r border-gray-300 bg-gray-100">{g}</th>
             ))}
           </tr>
           <tr className="bg-gray-50 text-gray-500 sticky top-[22px] z-10">
             <th className="px-1.5 py-0.5 text-left font-medium border-r border-gray-200">&nbsp;</th>
             <th className="px-1.5 py-0.5 text-left font-medium border-r border-gray-200">&nbsp;</th>
-            {groups.map(g => STAT_COLS_SHORT.map((label, si) => (
+            {groups.length === 0 ? (
+              STAT_COLS_SHORT.map((label, si) => (
+                <th key={si} className="px-1 py-0.5 text-right font-medium whitespace-nowrap border-r border-gray-200 last:border-r-0">{label}</th>
+              ))
+            ) : groups.map(g => STAT_COLS_SHORT.map((label, si) => (
               <th key={`${g}|${si}`} className="px-1 py-0.5 text-right font-medium whitespace-nowrap border-r border-gray-200 last:border-r-0">{label}</th>
             )))}
           </tr>
@@ -157,8 +173,11 @@ export default function AggregateDetailTable({
               const cells = COL_HEADERS.map(ch => {
                 if (ch.key === '_gene') return <td key="g" className="px-1.5 py-0.5 text-gray-700 border-r border-gray-100 font-medium">{gn}</td>
                 if (ch.key === '_ct') return <td key="ct" className="px-1.5 py-0.5 text-gray-700 border-r border-gray-100">{ct}</td>
-                const [statKey, grp] = ch.key.split('|')
-                const r = lookup.get(`${gn}|${ct}|${grp}`)
+                const parts = ch.key.split('|')
+                const statKey = parts[0]
+                const grp = parts.length > 1 ? parts[1] : ''
+                const lookupKey = grp ? `${gn}|${ct}|${grp}` : `${gn}|${ct}|`
+                const r = lookup.get(lookupKey)
                 let val: string | number = ''
                 if (r) {
                   const v = r[statKey as StatKey]

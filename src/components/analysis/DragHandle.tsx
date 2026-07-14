@@ -2,12 +2,14 @@ import { useRef, useEffect } from 'react'
 
 export default function DragHandle({
   onDrag,
+  orientation = 'horizontal',
 }: {
   onDrag: (delta: number) => void
+  orientation?: 'horizontal' | 'vertical'
 }) {
   const handleRef = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
-  const startY = useRef(0)
+  const startPos = useRef(0)
 
   useEffect(() => {
     const el = handleRef.current
@@ -15,18 +17,19 @@ export default function DragHandle({
 
     const onDown = (e: MouseEvent) => {
       dragging.current = true
-      startY.current = e.clientY
-      document.body.style.cursor = 'row-resize'
+      startPos.current = orientation === 'vertical' ? e.clientX : e.clientY
+      document.body.style.cursor = orientation === 'vertical' ? 'col-resize' : 'row-resize'
       document.body.style.userSelect = 'none'
       e.preventDefault()
     }
 
     const onMove = (e: MouseEvent) => {
       if (!dragging.current) return
-      const delta = e.clientY - startY.current
+      const currentPos = orientation === 'vertical' ? e.clientX : e.clientY
+      const delta = currentPos - startPos.current
       if (Math.abs(delta) > 2) {
         onDrag(delta)
-        startY.current = e.clientY
+        startPos.current = currentPos
       }
     }
 
@@ -46,12 +49,16 @@ export default function DragHandle({
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mouseup', onUp)
     }
-  }, [onDrag])
+  }, [onDrag, orientation])
 
   return (
     <div
       ref={handleRef}
-      className="shrink-0 h-[5px] cursor-row-resize bg-gray-100 hover:bg-blue-300 active:bg-blue-400 transition-colors border-t border-b border-gray-200"
+      className={`shrink-0 transition-colors ${
+        orientation === 'vertical'
+          ? 'w-[5px] cursor-col-resize bg-gray-100 hover:bg-blue-300 active:bg-blue-400 border-x border-gray-200'
+          : 'h-[5px] cursor-row-resize bg-gray-100 hover:bg-blue-300 active:bg-blue-400 border-t border-b border-gray-200'
+      }`}
       title="Drag to resize"
     />
   )

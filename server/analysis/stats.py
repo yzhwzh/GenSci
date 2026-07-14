@@ -271,9 +271,6 @@ def _get_aggregate_table(real_path: str, genes_str: str,
             adata.file.close()
             return {'error': f'{celltype_col} not found in obs'}
 
-        # Resolve group column
-        group_col = resolve_group_column(adata, group_col)
-
         # Resolve genes
         genes = [g.strip() for g in genes_str.split(',') if g.strip()]
         var_names = adata.var_names
@@ -291,18 +288,44 @@ def _get_aggregate_table(real_path: str, genes_str: str,
             gene_indices.append(idx if idx is not None else -1)
             valid_genes.append(str(var_names[idx]) if idx is not None else g)
 
-        # Get group and celltype arrays
-        g_vals = adata.obs[group_col].values.astype(str) if group_col else ['All'] * adata.n_obs
+        # Get celltype array
         ct_vals = adata.obs[celltype_col].values.astype(str)
         unique_ct = sorted(set(ct_vals))
 
-        # Order groups: disease first, control last
-        def _g_sort_key(g):
-            return 1 if any(k in g.lower() for k in ('control', 'normal', 'healthy')) else 0
-        unique_groups = sorted(set(g_vals), key=lambda g: (_g_sort_key(g), g))
-
         X = adata.X
         rows = []
+
+        if not group_col:
+            # ── Ungrouped mode: aggregate per CellType only ──
+            for gi, gn in zip(gene_indices, valid_genes):
+                if gi < 0: continue
+                col = X[:, gi]
+                gene_expr = col.toarray().flatten() if hasattr(col, 'toarray') else np.array(col).flatten()
+                for ct in unique_ct:
+                    ct_mask = ct_vals == ct
+                    ct_n = int(ct_mask.sum())
+                    if ct_n > 0:
+                        sub = gene_expr[ct_mask]
+                        mn = round(float(sub.mean()), 4)
+                        pct = round(float((sub > 0).mean() * 100), 2)
+                        expr_n = int((sub > 0).sum())
+                    else:
+                        mn, pct, expr_n = 0.0, 0.0, 0
+                    rows.append({
+                        'Gene': gn, 'CellType': ct, 'Group': '',
+                        'CellTypeNumber': ct_n, 'CellTotalNumber': adata.n_obs,
+                        'CellTypeRatio': round(ct_n / adata.n_obs * 100, 2),
+                        'GeneMeanExpression': mn, 'GeneExpressionPct': pct,
+                        'GeneExpressionNumber': expr_n,
+                    })
+            adata.file.close()
+            return {'rows': rows, 'groups': [], 'fisher': None}
+
+        # ── Grouped mode (original) ──
+        group_col = resolve_group_column(adata, group_col)
+        g_vals = adata.obs[group_col].values.astype(str)
+        unique_groups = sorted(set(g_vals), key=lambda g: (
+            1 if any(k in g.lower() for k in ('control', 'normal', 'healthy')) else 0, g))
 
         for gi, gn in zip(gene_indices, valid_genes):
             if gi < 0:
@@ -328,14 +351,10 @@ def _get_aggregate_table(real_path: str, genes_str: str,
                         mn, pct, expr_n = 0.0, 0.0, 0
 
                     rows.append({
-                        'Gene': gn,
-                        'CellType': ct,
-                        'Group': grp,
-                        'CellTypeNumber': ct_n,
-                        'CellTotalNumber': total_in_group,
+                        'Gene': gn, 'CellType': ct, 'Group': grp,
+                        'CellTypeNumber': ct_n, 'CellTotalNumber': total_in_group,
                         'CellTypeRatio': round(ct_n / total_in_group * 100, 2) if total_in_group > 0 else 0.0,
-                        'GeneMeanExpression': mn,
-                        'GeneExpressionPct': pct,
+                        'GeneMeanExpression': mn, 'GeneExpressionPct': pct,
                         'GeneExpressionNumber': expr_n,
                     })
 

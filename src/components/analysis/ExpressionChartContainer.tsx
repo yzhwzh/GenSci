@@ -124,14 +124,18 @@ export default function ExpressionChartContainer({
 
       <div className="bg-white overflow-hidden flex flex-col" style={{ height: heights[1] }}>
         <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-1 pb-0.5 shrink-0">Aggregate Detail Table</div>
-        <div className="flex-1 min-h-0 overflow-auto"><AggregateDetailTable realPath={realPath} gene={selectedGene} /></div>
+        <div className="flex-1 min-h-0 overflow-auto">
+          <AggregateDetailTable realPath={realPath} gene={selectedGene} conditionCol={conditionCol} />
+        </div>
       </div>
 
       <DragHandle onDrag={useCallback((d: number) => adjustHeight(1, d), [adjustHeight])} />
 
       <div className="bg-white overflow-hidden flex flex-col" style={{ height: sec3Height }}>
         <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-1 pb-0.5 shrink-0">Fisher Exact Test</div>
-        <div className="flex-1 min-h-0 overflow-auto"><FisherTable realPath={realPath} gene={selectedGene} /></div>
+        <div className="flex-1 min-h-0 overflow-auto">
+          <FisherTable realPath={realPath} gene={selectedGene} conditionCol={conditionCol} />
+        </div>
       </div>
     </div>
   )

@@ -29,6 +29,7 @@ from analysis.utils import CATEGORICAL_PALETTE_MAP
 from search import _get_genes
 from llm_proxy import process_chat, process_chat_streaming, process_literature_chat_streaming
 from skills import list_skills, get_skill_content
+from online import heartbeat, count_online
 
 # ── Plot storage (skills put PNGs here, frontend fetches by ID) ──
 import uuid as _uuid, base64 as _b64, threading as _threading
@@ -279,7 +280,7 @@ def handle_per_sample_mutest(handler, q):
 def handle_aggregate_table(handler, q):
     real_path_str = q.get('real_path', '')
     genes_str = q.get('genes', '')
-    group_col = q.get('group_col', 'Group')
+    group_col = q.get('group_col', '')
     celltype_col = q.get('celltype_col', 'CellType')
     real_path = validate_real_path(real_path_str)
     if not real_path or not real_path.is_file():
@@ -288,7 +289,10 @@ def handle_aggregate_table(handler, q):
     if not genes_str:
         handler._send_error('genes parameter required')
         return
-    result = _get_aggregate_table(str(real_path), genes_str, group_col, celltype_col)
+    # When condition is None/empty, pass empty group_col to backend
+    result = _get_aggregate_table(str(real_path), genes_str,
+                                  group_col if group_col and group_col != 'None' else '',
+                                  celltype_col)
     handler._json(result)
 
 
@@ -567,8 +571,23 @@ def handle_results_list(handler, q):
     handler._json({'files': files, 'n_files': len(files)})
 
 
+# ─── Online user tracking ────────────────────────────────────
+
+def handle_heartbeat(handler, q):
+    session_id = q.get('session_id', '') if isinstance(q, dict) else str(q)
+    if session_id:
+        heartbeat(session_id)
+    handler._json({'ok': True})
+
+
+def handle_online_count(handler, q):
+    handler._json({'count': count_online()})
+
+
 # ─── Route table ──────────────────────────────────────────────
 ROUTES = {
+    ('POST', '/api/heartbeat'): handle_heartbeat,
+    ('GET', '/api/online-count'): handle_online_count,
     ('GET', '/api/datasets'): handle_datasets,
     ('GET', '/api/search'): handle_search,
     ('GET', '/api/tissues'): handle_tissues,
