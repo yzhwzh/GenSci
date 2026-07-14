@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
-    hmr: { overlay: false, host: '10.243.163.51' },
+    hmr: { overlay: false, host: '10.243.163.51', timeout: 120000 },
     allowedHosts: true,
     watch: { usePolling: false },
     proxy: {
