@@ -1,0 +1,267 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 2200" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <linearGradient id="cc1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#6C5CE7;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#A29BFE;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="cc2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#4834D4;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#6C5CE7;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="gs1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#00B894;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#55EFC4;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="gs2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#00A381;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#00B894;stop-opacity:1" />
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="2" dy="3" stdDeviation="4" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <text x="700" y="40" text-anchor="middle" font-size="24" font-weight="bold" fill="#2D3436">Claude Code vs GenSci Agent — 架构对比图</text>
+
+  <!-- 1. TOOL SYSTEM -->
+  <text x="700" y="80" text-anchor="middle" font-size="18" font-weight="bold" fill="#636E72">1. 工具系统 (Tool System)</text>
+
+  <!-- Claude Code Tool -->
+  <rect x="30" y="95" width="650" height="330" rx="12" fill="url(#cc1)" filter="url(#shadow)"/>
+  <text x="355" y="125" text-anchor="middle" font-size="16" font-weight="bold" fill="#fff">Claude Code — src/Tool.ts</text>
+
+  <rect x="50" y="140" width="290" height="260" rx="8" fill="#fff" fill-opacity="0.15"/>
+  <text x="65" y="165" font-size="13" font-weight="bold" fill="#fff">Tool 定义 (buildTool)</text>
+  <text x="65" y="188" font-size="11" fill="#DFE6E9">• name: string</text>
+  <text x="65" y="206" font-size="11" fill="#DFE6E9">• description() → Promise&lt;string&gt;</text>
+  <text x="65" y="224" font-size="11" fill="#DFE6E9">• prompt() → Promise&lt;string&gt;</text>
+  <text x="65" y="242" font-size="11" fill="#DFE6E9">• inputSchema: ZodSchema</text>
+  <text x="65" y="260" font-size="11" fill="#DFE6E9">• outputSchema: ZodSchema</text>
+  <text x="65" y="278" font-size="11" fill="#DFE6E9">• call(input, ctx) → Promise&lt;Result&gt;</text>
+  <text x="65" y="296" font-size="11" fill="#DFE6E9">• isMcp: boolean</text>
+  <text x="65" y="314" font-size="11" fill="#DFE6E9">• shouldDefer: boolean</text>
+  <text x="65" y="332" font-size="11" fill="#DFE6E9">• alwaysLoad: boolean</text>
+  <text x="65" y="350" font-size="11" fill="#DFE6E9">• maxResultSizeChars: number</text>
+  <text x="65" y="368" font-size="11" fill="#DFE6E9">• isEnabled / isConcurrencySafe</text>
+  <text x="65" y="386" font-size="11" fill="#DFE6E9">• checkPermissions</text>
+
+  <rect x="360" y="140" width="300" height="130" rx="8" fill="#fff" fill-opacity="0.15"/>
+  <text x="375" y="165" font-size="13" font-weight="bold" fill="#fff">注册与发现</text>
+  <text x="375" y="188" font-size="11" fill="#DFE6E9">• Tools = Tool[] 统一数组</text>
+  <text x="375" y="210" font-size="11" fill="#DFE6E9">• isDeferredTool() 门控函数</text>
+  <text x="375" y="232" font-size="11" fill="#DFE6E9">• MCP 工具: isMcp → deferred</text>
+  <text x="375" y="254" font-size="11" fill="#DFE6E9">• ToolSearch → tool_reference → 注入 schema</text>
+
+  <rect x="360" y="285" width="300" height="115" rx="8" fill="#fff" fill-opacity="0.15"/>
+  <text x="375" y="310" font-size="13" font-weight="bold" fill="#fff">API 调用时过滤</text>
+  <text x="375" y="333" font-size="11" fill="#DFE6E9">• Non-deferred: 完整 schema 在 prompt</text>
+  <text x="375" y="355" font-size="11" fill="#DFE6E9">• Deferred: defer_loading: true</text>
+  <text x="375" y="377" font-size="11" fill="#DFE6E9">   → 模型只知名称, 须用 ToolSearch 发现</text>
+
+  <!-- GenSci Tool -->
+  <rect x="720" y="95" width="650" height="330" rx="12" fill="url(#gs1)" filter="url(#shadow)"/>
+  <text x="1045" y="125" text-anchor="middle" font-size="16" font-weight="bold" fill="#fff">GenSci — core/tool.py</text>
+
+  <rect x="740" y="140" width="290" height="260" rx="8" fill="#fff" fill-opacity="0.15"/>
+  <text x="755" y="165" font-size="13" font-weight="bold" fill="#fff">Tool 定义 (dataclass)</text>
+  <text x="755" y="188" font-size="11" fill="#DFE6E9">• name: str</text>
+  <text x="755" y="206" font-size="11" fill="#DFE6E9">• description: str</text>
+  <text x="755" y="224" font-size="11" fill="#DFE6E9">• input_schema: dict</text>
+  <text x="755" y="242" font-size="11" fill="#DFE6E9">• output_schema: dict | None</text>
+  <text x="755" y="260" font-size="11" fill="#DFE6E9">• fn: Callable | None</text>
+  <text x="755" y="278" font-size="11" fill="#DFE6E9">• is_mcp: bool</text>
+  <text x="755" y="296" font-size="11" fill="#DFE6E9">• is_deferred: bool</text>
+  <text x="755" y="314" font-size="11" fill="#DFE6E9">• server_name / mcp_tool_name</text>
+  <text x="755" y="332" font-size="11" fill="#DFE6E9">• max_result_size_chars: int</text>
+  <text x="755" y="350" font-size="11" fill="#DFE6E9">• to_openai_tool() → dict | None</text>
+  <text x="755" y="368" font-size="11" fill="#DFE6E9">• call(**kwargs) → Any</text>
+
+  <rect x="1050" y="140" width="300" height="130" rx="8" fill="#fff" fill-opacity="0.15"/>
+  <text x="1065" y="165" font-size="13" font-weight="bold" fill="#fff">注册与发现</text>
+  <text x="1065" y="188" font-size="11" fill="#DFE6E9">• ALL_TOOLS: list[Tool] 统一列表</text>
+  <text x="1065" y="210" font-size="11" fill="#DFE6E9">• is_deferred_tool() 门控函数</text>
+  <text x="1065" y="232" font-size="11" fill="#DFE6E9">• MCP 工具: is_mcp → 不 defer</text>
+  <text x="1065" y="254" font-size="11" fill="#DFE6E9">• ToolSearch → 搜索 ALL_TOOLS</text>
+
+  <rect x="1050" y="285" width="300" height="115" rx="8" fill="#fff" fill-opacity="0.15"/>
+  <text x="1065" y="310" font-size="13" font-weight="bold" fill="#fff">get_openai_tools() 输出</text>
+  <text x="1065" y="333" font-size="11" fill="#DFE6E9">• 全量 58 工具: 6 native + 52 MCP</text>
+  <text x="1065" y="355" font-size="11" fill="#DFE6E9">• 所有工具完整 schema 在 function calling</text>
+  <text x="1065" y="377" font-size="11" fill="#DFE6E9">• 不 defer（OpenAI 协议不支持 tool_reference）</text>
+
+  <rect x="30" y="440" width="1340" height="30" rx="6" fill="#F5F6FA"/>
+  <text x="700" y="460" text-anchor="middle" font-size="12" fill="#636E72">核心差异: Claude Code 用 tool_reference (Anthropic API 专有) 实现 deferred loading, GenSci 为兼容 DeepSeek 直接输出全量 schema</text>
+
+  <!-- 2. AGENT LOOP -->
+  <text x="700" y="500" text-anchor="middle" font-size="18" font-weight="bold" fill="#636E72">2. Agent 循环 (Harness)</text>
+
+  <rect x="30" y="515" width="650" height="440" rx="12" fill="url(#cc2)" filter="url(#shadow)"/>
+  <text x="355" y="545" text-anchor="middle" font-size="16" font-weight="bold" fill="#fff">Claude Code — queryLoop (query.ts)</text>
+  <text x="50" y="575" font-size="13" font-weight="bold" fill="#fff">while (true):</text>
+
+  <rect x="50" y="588" width="610" height="28" rx="5" fill="#fff" fill-opacity="0.12"/>
+  <text x="60" y="607" font-size="12" fill="#DFE6E9">1. prepareMessages() → snip / microcompact / autocompact</text>
+  <rect x="50" y="622" width="610" height="28" rx="5" fill="#fff" fill-opacity="0.12"/>
+  <text x="60" y="641" font-size="12" fill="#DFE6E9">2. callModel() → Anthropic API (stream + tools schema)</text>
+  <rect x="50" y="656" width="610" height="28" rx="5" fill="#fff" fill-opacity="0.12"/>
+  <text x="60" y="675" font-size="12" fill="#DFE6E9">3. processAssistantResponse() → content + tool_use blocks</text>
+
+  <rect x="50" y="690" width="610" height="28" rx="5" fill="#00B894"/>
+  <text x="60" y="709" font-size="12" font-weight="bold" fill="#fff">4. needsFollowUp = hasToolUseBlocks()</text>
+
+  <text x="70" y="735" font-size="12" fill="#DFE6E9">├─ YES (有 tool_use):</text>
+  <text x="85" y="755" font-size="11" fill="#B2BEC3">   executeTools() → tool summaries → attachments →</text>
+  <text x="85" y="773" font-size="11" fill="#B2BEC3">   check maxTurns / tokenBudget / hooks →</text>
+  <text x="85" y="791" font-size="11" fill="#B2BEC3">   state = {..., transition} → continue</text>
+  <text x="70" y="813" font-size="12" fill="#DFE6E9">└─ NO (无 tool_use):</text>
+  <text x="85" y="833" font-size="11" fill="#55EFC4">   return { reason: 'completed' }</text>
+  <text x="50" y="865" font-size="11" fill="#B2BEC3">错误恢复: prompt_too_long→collapse→reactive compact</text>
+  <text x="50" y="883" font-size="11" fill="#B2BEC3">安全边界: maxTurns(子 agent 200) + tokenBudget + maxBudgetUsd</text>
+
+  <rect x="720" y="515" width="650" height="440" rx="12" fill="url(#gs2)" filter="url(#shadow)"/>
+  <text x="1045" y="545" text-anchor="middle" font-size="16" font-weight="bold" fill="#fff">GenSci — process_chat_streaming (agent/__init__.py)</text>
+  <text x="740" y="575" font-size="13" font-weight="bold" fill="#fff">for iteration in range(max_iterations=50):</text>
+
+  <rect x="740" y="588" width="610" height="28" rx="5" fill="#fff" fill-opacity="0.12"/>
+  <text x="750" y="607" font-size="12" fill="#DFE6E9">1. _init_mcp_tools() + assemble_prompt()</text>
+  <rect x="740" y="622" width="610" height="28" rx="5" fill="#fff" fill-opacity="0.12"/>
+  <text x="750" y="641" font-size="12" fill="#DFE6E9">2. _stream_sse() → DeepSeek API (OpenAI 格式, 全量 58 工具 schema)</text>
+  <rect x="740" y="656" width="610" height="28" rx="5" fill="#fff" fill-opacity="0.12"/>
+  <text x="750" y="675" font-size="12" fill="#DFE6E9">3. Process assistant response → content + tool_calls delta</text>
+
+  <rect x="740" y="690" width="610" height="28" rx="5" fill="#00B894"/>
+  <text x="750" y="709" font-size="12" font-weight="bold" fill="#fff">4. collected_tc 非空?</text>
+
+  <text x="760" y="735" font-size="12" fill="#DFE6E9">├─ YES (有 tool_calls):</text>
+  <text x="775" y="755" font-size="11" fill="#B2BEC3">   ThreadPoolExecutor(3) → 并行执行工具 →</text>
+  <text x="775" y="773" font-size="11" fill="#B2BEC3">   run_post_tool() → near-limit nudge → continue</text>
+  <text x="760" y="795" font-size="12" fill="#DFE6E9">└─ NO (无 tool_calls):</text>
+  <text x="775" y="815" font-size="11" fill="#55EFC4">   yield done {final: true} → return</text>
+  <text x="740" y="850" font-size="11" fill="#B2BEC3">安全边界: max_iterations=50 超限 → yield done {warning}</text>
+  <text x="740" y="870" font-size="11" fill="#B2BEC3">Near-limit nudge: iteration >= 47 时注入"请立即总结"</text>
+  <text x="740" y="890" font-size="11" fill="#B2BEC3">错误恢复: 仅非 streaming 路径有 2 次 API retry</text>
+
+  <!-- 3. DATA FLOW -->
+  <text x="700" y="985" text-anchor="middle" font-size="18" font-weight="bold" fill="#636E72">3. 两个 Agent 的数据流</text>
+
+  <text x="355" y="1015" text-anchor="middle" font-size="14" font-weight="bold" fill="#2D3436">Literature Tab</text>
+  <rect x="100" y="1025" width="130" height="35" rx="6" fill="#6C5CE7"/>
+  <text x="165" y="1047" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">LiteratureTab.tsx</text>
+  <line x1="230" y1="1042" x2="280" y2="1042" stroke="#636E72" stroke-width="2"/>
+  <rect x="280" y="1025" width="130" height="35" rx="6" fill="#A29BFE"/>
+  <text x="345" y="1047" text-anchor="middle" font-size="11" fill="#fff">analysis.ts</text>
+  <line x1="410" y1="1042" x2="470" y2="1042" stroke="#636E72" stroke-width="2"/>
+  <rect x="470" y="1025" width="130" height="35" rx="6" fill="#4834D4"/>
+  <text x="535" y="1047" text-anchor="middle" font-size="11" fill="#fff">routes.py</text>
+  <line x1="600" y1="1042" x2="640" y2="1042" stroke="#636E72" stroke-width="2"/>
+  <rect x="640" y="1025" width="130" height="35" rx="6" fill="#6C5CE7"/>
+  <text x="705" y="1047" text-anchor="middle" font-size="11" fill="#fff">llm_proxy.py</text>
+  <text x="565" y="1035" font-size="10" fill="#B2BEC3">inject context</text>
+
+  <text x="355" y="1095" text-anchor="middle" font-size="14" font-weight="bold" fill="#2D3436">Free Analysis Tab</text>
+  <rect x="100" y="1105" width="130" height="35" rx="6" fill="#00B894"/>
+  <text x="165" y="1127" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">FreeAnalysisTab.tsx</text>
+  <line x1="230" y1="1122" x2="280" y2="1122" stroke="#636E72" stroke-width="2"/>
+  <rect x="280" y="1105" width="130" height="35" rx="6" fill="#55EFC4"/>
+  <text x="345" y="1127" text-anchor="middle" font-size="11" fill="#2D3436">analysis.ts</text>
+  <line x1="410" y1="1122" x2="470" y2="1122" stroke="#636E72" stroke-width="2"/>
+  <rect x="470" y="1105" width="130" height="35" rx="6" fill="#00A381"/>
+  <text x="535" y="1127" text-anchor="middle" font-size="11" fill="#fff">routes.py</text>
+  <line x1="600" y1="1122" x2="640" y2="1122" stroke="#636E72" stroke-width="2"/>
+  <rect x="640" y="1105" width="130" height="35" rx="6" fill="#00B894"/>
+  <text x="705" y="1127" text-anchor="middle" font-size="11" fill="#fff">llm_proxy.py</text>
+
+  <line x1="770" y1="1042" x2="800" y2="1085" stroke="#636E72" stroke-width="2"/>
+  <line x1="770" y1="1122" x2="800" y2="1085" stroke="#636E72" stroke-width="2"/>
+  <rect x="800" y="1070" width="180" height="35" rx="6" fill="#2D3436"/>
+  <text x="890" y="1092" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">agent.process_chat_streaming()</text>
+  <rect x="800" y="1115" width="180" height="50" rx="6" fill="#F5F6FA" stroke="#B2BEC3" stroke-width="1"/>
+  <text x="890" y="1135" text-anchor="middle" font-size="10" fill="#636E72">核心引擎（同一份代码）</text>
+  <text x="890" y="1152" text-anchor="middle" font-size="10" fill="#636E72">while-loop + SSE streaming</text>
+
+  <!-- 4. LOOP CONTROL -->
+  <text x="700" y="1210" text-anchor="middle" font-size="18" font-weight="bold" fill="#636E72">4. Loop 控制 — 终止决策</text>
+
+  <rect x="500" y="1225" width="400" height="35" rx="8" fill="#636E72"/>
+  <text x="700" y="1248" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">LLM API 返回</text>
+
+  <line x1="700" y1="1260" x2="700" y2="1285" stroke="#636E72" stroke-width="2"/>
+  <line x1="700" y1="1285" x2="350" y2="1285" stroke="#636E72" stroke-width="2"/>
+  <line x1="700" y1="1285" x2="1050" y2="1285" stroke="#636E72" stroke-width="2"/>
+  <line x1="350" y1="1285" x2="350" y2="1310" stroke="#636E72" stroke-width="2"/>
+  <line x1="1050" y1="1285" x2="1050" y2="1310" stroke="#636E72" stroke-width="2"/>
+
+  <rect x="200" y="1310" width="300" height="35" rx="8" fill="#6C5CE7"/>
+  <text x="350" y="1333" text-anchor="middle" font-size="12" fill="#fff">有 tool_use / tool_calls</text>
+  <rect x="900" y="1310" width="300" height="35" rx="8" fill="#00B894"/>
+  <text x="1050" y="1333" text-anchor="middle" font-size="12" fill="#fff">无 tool_use / tool_calls</text>
+
+  <line x1="350" y1="1345" x2="350" y2="1370" stroke="#6C5CE7" stroke-width="2"/>
+  <line x1="1050" y1="1345" x2="1050" y2="1370" stroke="#00B894" stroke-width="2"/>
+
+  <rect x="180" y="1370" width="340" height="55" rx="6" fill="#F5F6FA" stroke="#6C5CE7" stroke-width="1"/>
+  <text x="350" y="1392" text-anchor="middle" font-size="11" fill="#6C5CE7" font-weight="bold">Claude Code</text>
+  <text x="205" y="1412" font-size="10" fill="#636E72">→ executeTools() → check maxTurns → continue</text>
+
+  <rect x="540" y="1370" width="340" height="55" rx="6" fill="#F5F6FA" stroke="#00B894" stroke-width="1"/>
+  <text x="710" y="1392" text-anchor="middle" font-size="11" fill="#00B894" font-weight="bold">GenSci</text>
+  <text x="560" y="1412" font-size="10" fill="#636E72">→ ThreadPool → results → nudge → continue</text>
+
+  <rect x="900" y="1370" width="340" height="55" rx="6" fill="#F5F6FA" stroke="#00B894" stroke-width="1"/>
+  <text x="1070" y="1392" text-anchor="middle" font-size="11" fill="#00B894" font-weight="bold">两者一致</text>
+  <text x="920" y="1412" font-size="10" fill="#636E72">→ return / yield done {final: true}</text>
+
+  <rect x="200" y="1445" width="300" height="35" rx="8" fill="#D63031" opacity="0.8"/>
+  <text x="350" y="1468" text-anchor="middle" font-size="12" fill="#fff">max_iterations 超限</text>
+  <line x1="350" y1="1480" x2="350" y2="1505" stroke="#D63031" stroke-width="2"/>
+  <rect x="180" y="1505" width="340" height="55" rx="6" fill="#F5F6FA" stroke="#D63031" stroke-width="1"/>
+  <text x="350" y="1527" text-anchor="middle" font-size="11" fill="#D63031" font-weight="bold">Claude Code (maxTurns)</text>
+  <text x="210" y="1547" font-size="10" fill="#636E72">→ yield attachment max_turns_reached</text>
+  <rect x="540" y="1505" width="340" height="55" rx="6" fill="#F5F6FA" stroke="#D63031" stroke-width="1"/>
+  <text x="710" y="1527" text-anchor="middle" font-size="11" fill="#D63031" font-weight="bold">GenSci</text>
+  <text x="560" y="1547" font-size="10" fill="#636E72">→ yield done {warning: 'Max iterations'}</text>
+
+  <!-- 5. MEMORY -->
+  <text x="700" y="1600" text-anchor="middle" font-size="18" font-weight="bold" fill="#636E72">5. Memory 管理</text>
+
+  <rect x="30" y="1615" width="650" height="200" rx="12" fill="#F5F6FA" stroke="#6C5CE7" stroke-width="2"/>
+  <text x="355" y="1645" text-anchor="middle" font-size="15" font-weight="bold" fill="#6C5CE7">Claude Code memdir</text>
+  <text x="50" y="1675" font-size="11" fill="#2D3436">目录: ~/.claude/projects/&lt;project&gt;/memory/</text>
+  <text x="50" y="1697" font-size="11" fill="#2D3436">入口: MEMORY.md（200行/25KB 上限）</text>
+  <text x="50" y="1719" font-size="11" fill="#2D3436">类型: user / feedback / project / reference</text>
+  <text x="50" y="1741" font-size="11" fill="#2D3436">格式: Markdown + YAML frontmatter</text>
+  <text x="50" y="1763" font-size="11" fill="#2D3436">加载: buildMemoryPrompt() + background prefetch</text>
+  <text x="50" y="1785" font-size="11" fill="#2D3436">工具: memory_read / memory_write</text>
+
+  <rect x="720" y="1615" width="650" height="200" rx="12" fill="#F5F6FA" stroke="#00B894" stroke-width="2"/>
+  <text x="1045" y="1645" text-anchor="middle" font-size="15" font-weight="bold" fill="#00B894">GenSci memory</text>
+  <text x="740" y="1675" font-size="11" fill="#2D3436">目录: ~/.claude/projects/&lt;project&gt;/memory/ ✅</text>
+  <text x="740" y="1697" font-size="11" fill="#2D3436">入口: MEMORY.md ✅</text>
+  <text x="740" y="1719" font-size="11" fill="#2D3436">类型: user / feedback / project / reference ✅</text>
+  <text x="740" y="1741" font-size="11" fill="#2D3436">格式: Markdown + YAML frontmatter ✅</text>
+  <text x="740" y="1763" font-size="11" fill="#2D3436">加载: memory_read/write 按需调用 ❌ 无预取</text>
+  <text x="740" y="1785" font-size="11" fill="#2D3436">工具: memory_read / memory_write / memory_delete ✅</text>
+
+  <!-- 6. HOOK -->
+  <text x="700" y="1855" text-anchor="middle" font-size="18" font-weight="bold" fill="#636E72">6. Hook 系统对比</text>
+
+  <rect x="30" y="1870" width="650" height="170" rx="12" fill="#F5F6FA" stroke="#6C5CE7" stroke-width="2"/>
+  <text x="355" y="1900" text-anchor="middle" font-size="15" font-weight="bold" fill="#6C5CE7">Claude Code — 26 events</text>
+  <text x="50" y="1930" font-size="11" fill="#2D3436">【工具】PreToolUse / PostToolUse / PostToolUseFailure</text>
+  <text x="50" y="1950" font-size="11" fill="#2D3436">【权限】PermissionRequest / PermissionDenied</text>
+  <text x="50" y="1970" font-size="11" fill="#2D3436">【会话】SessionStart / SessionEnd / Stop / UserPromptSubmit</text>
+  <text x="50" y="1990" font-size="11" fill="#2D3436">【Agent】SubagentStart / SubagentStop / TeammateIdle</text>
+  <text x="50" y="2010" font-size="11" fill="#2D3436">类型: command / prompt / agent / http / callback / function</text>
+
+  <rect x="720" y="1870" width="650" height="170" rx="12" fill="#F5F6FA" stroke="#00B894" stroke-width="2"/>
+  <text x="1045" y="1900" text-anchor="middle" font-size="15" font-weight="bold" fill="#00B894">GenSci — 1 event</text>
+  <text x="740" y="1930" font-size="11" fill="#2D3436">【PostToolUse】run_post_tool(name, func_info, result)</text>
+  <text x="740" y="1950" font-size="11" fill="#2D3436">· 仅 server/engine/hooks.py 中注册</text>
+  <text x="740" y="1970" font-size="11" fill="#2D3436">· 当前: find_related_genes 后置钩子</text>
+  <text x="740" y="1990" font-size="11" fill="#2D3436">· 无 PreToolUse / Stop / SessionStart</text>
+  <text x="740" y="2010" font-size="11" fill="#2D3436">· 无权限控制（所有工具直接执行）</text>
+
+  <rect x="30" y="2060" width="1340" height="40" rx="6" fill="#F5F6FA"/>
+  <text x="700" y="2085" text-anchor="middle" font-size="11" fill="#B2BEC3">GenSci v4 — 2026-07-14</text>
+</svg>
