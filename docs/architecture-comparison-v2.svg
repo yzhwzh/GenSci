@@ -1,0 +1,1011 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1085.76pt" height="1331.117812pt" viewBox="0 0 1085.76 1331.117812" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-07-14T17:50:17.052476</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.9, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 1331.117812 
+L 1085.76 1331.117812 
+L 1085.76 0 
+L 0 0 
+z
+" style="fill: #fafafa"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 42.912 130.157812 
+L 167.328 130.157812 
+Q 175.104 130.157812 175.104 125.837812 
+L 175.104 56.717812 
+Q 175.104 52.397812 167.328 52.397812 
+L 42.912 52.397812 
+Q 35.136 52.397812 35.136 56.717812 
+L 35.136 125.837812 
+Q 35.136 130.157812 42.912 130.157812 
+z
+" clip-path="url(#p59e9894682)" style="fill: #6c5ce7; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 224.352 130.157812 
+L 348.768 130.157812 
+Q 356.544 130.157812 356.544 125.837812 
+L 356.544 56.717812 
+Q 356.544 52.397812 348.768 52.397812 
+L 224.352 52.397812 
+Q 216.576 52.397812 216.576 56.717812 
+L 216.576 125.837812 
+Q 216.576 130.157812 224.352 130.157812 
+z
+" clip-path="url(#p59e9894682)" style="fill: #4834d4; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 353.952 130.157812 
+L 478.368 130.157812 
+Q 486.144 130.157812 486.144 125.837812 
+L 486.144 56.717812 
+Q 486.144 52.397812 478.368 52.397812 
+L 353.952 52.397812 
+Q 346.176 52.397812 346.176 56.717812 
+L 346.176 125.837812 
+Q 346.176 130.157812 353.952 130.157812 
+z
+" clip-path="url(#p59e9894682)" style="fill: #a29bfe; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 156.96 172.493812 
+L 364.32 172.493812 
+Q 370.5408 172.493812 370.5408 169.037812 
+L 370.5408 117.197812 
+Q 370.5408 113.741812 364.32 113.741812 
+L 156.96 113.741812 
+Q 150.7392 113.741812 150.7392 117.197812 
+L 150.7392 169.037812 
+Q 150.7392 172.493812 156.96 172.493812 
+z
+" clip-path="url(#p59e9894682)" style="fill: #ffeaa7; stroke: #fdcb6e; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 364.32 268.397812 
+L 509.472 268.397812 
+Q 517.248 268.397812 517.248 264.077812 
+L 517.248 183.437812 
+Q 517.248 179.117812 509.472 179.117812 
+L 364.32 179.117812 
+Q 356.544 179.117812 356.544 183.437812 
+L 356.544 264.077812 
+Q 356.544 268.397812 364.32 268.397812 
+z
+" clip-path="url(#p59e9894682)" style="fill: #dfe6e9; stroke: #b2bec3; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #6c5ce7" x="260.64" y="39.437813" transform="rotate(-0 260.64 39.437813)">Claude Code — Tool System (src/Tool.ts)</text>
+   </g>
+   <g id="text_2">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(73.42793 77.833539)">buildTool({name,</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(83.236836 85.112117)">description,</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(79.899492 92.390695)">inputSchema,</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(88.903516 99.669273)">call, ...})</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(267.702891 81.447437)">Core Tools</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(250.961328 88.726016)">(Bash, Read, Write,</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(249.711602 96.004594)">Edit, Grep, Agent...)</text>
+   </g>
+   <g id="text_4">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(397.726406 77.717758)">MCP Tools</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(397.555273 84.996336)">(deferred,</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(389.724805 92.274914)">tool_reference</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(384.154609 99.734273)">-&gt; inject schema)</text>
+   </g>
+   <g id="patch_7">
+    <path d="M 169.32927 56.717813 
+Q 195.841534 56.717813 220.676748 56.717813 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 217.876748 55.317812 
+L 220.676748 56.717813 
+L 217.876748 58.117813 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 304.113902 56.717813 
+Q 325.442066 56.717813 345.09318 56.717813 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 342.29318 55.317812 
+L 345.09318 56.717813 
+L 342.29318 58.117813 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #d63031" x="260.64" y="125.837812" transform="rotate(-0 260.64 125.837812)">isDeferredTool()</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(233.833086 128.560656)">MCP -&gt; deferred</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(224.382188 135.839234)">built-in -&gt; alwaysLoad</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(227.882539 143.117812)">ToolSearch -&gt; never</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #2d3436" x="436.896" y="203.597812" transform="rotate(-0 436.896 203.597812)">API Call</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(408.908344 213.033562)">toolToAPISchema()</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(403.939125 219.75225)">default: defer_loading</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(411.682406 226.637812)">filter: discovered</text>
+   </g>
+   <g id="patch_9">
+    <path d="M 436.896 119.194863 
+Q 436.896 147.435089 436.896 173.998263 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 438.296 171.198263 
+L 436.896 173.998263 
+L 435.496 171.198263 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 260.64 119.194863 
+Q 260.64 147.435089 260.64 173.998263 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 262.04 171.198263 
+L 260.64 173.998263 
+L 259.24 171.198263 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_11">
+    <path d="M 607.392 130.157812 
+L 731.808 130.157812 
+Q 739.584 130.157812 739.584 125.837812 
+L 739.584 56.717812 
+Q 739.584 52.397812 731.808 52.397812 
+L 607.392 52.397812 
+Q 599.616 52.397812 599.616 56.717812 
+L 599.616 125.837812 
+Q 599.616 130.157812 607.392 130.157812 
+z
+" clip-path="url(#p3859a55946)" style="fill: #00b894; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 788.832 130.157812 
+L 913.248 130.157812 
+Q 921.024 130.157812 921.024 125.837812 
+L 921.024 56.717812 
+Q 921.024 52.397812 913.248 52.397812 
+L 788.832 52.397812 
+Q 781.056 52.397812 781.056 56.717812 
+L 781.056 125.837812 
+Q 781.056 130.157812 788.832 130.157812 
+z
+" clip-path="url(#p3859a55946)" style="fill: #00a381; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 918.432 130.157812 
+L 1042.848 130.157812 
+Q 1050.624 130.157812 1050.624 125.837812 
+L 1050.624 56.717812 
+Q 1050.624 52.397812 1042.848 52.397812 
+L 918.432 52.397812 
+Q 910.656 52.397812 910.656 56.717812 
+L 910.656 125.837812 
+Q 910.656 130.157812 918.432 130.157812 
+z
+" clip-path="url(#p3859a55946)" style="fill: #55efc4; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 721.44 172.493812 
+L 928.8 172.493812 
+Q 935.0208 172.493812 935.0208 169.037812 
+L 935.0208 117.197812 
+Q 935.0208 113.741812 928.8 113.741812 
+L 721.44 113.741812 
+Q 715.2192 113.741812 715.2192 117.197812 
+L 715.2192 169.037812 
+Q 715.2192 172.493812 721.44 172.493812 
+z
+" clip-path="url(#p3859a55946)" style="fill: #ffeaa7; stroke: #fdcb6e; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 928.8 268.397812 
+L 1073.952 268.397812 
+Q 1081.728 268.397812 1081.728 264.077812 
+L 1081.728 183.437812 
+Q 1081.728 179.117812 1073.952 179.117812 
+L 928.8 179.117812 
+Q 921.024 179.117812 921.024 183.437812 
+L 921.024 264.077812 
+Q 921.024 268.397812 928.8 268.397812 
+z
+" clip-path="url(#p3859a55946)" style="fill: #dfe6e9; stroke: #b2bec3; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_9">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #00b894" x="825.12" y="39.437813" transform="rotate(-0 825.12 39.437813)">GenSci — Tool System (core/tool.py)</text>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(643.733555 77.652758)">Tool dataclass</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(650.689062 84.931336)">(name, fn,</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(643.160742 92.209914)">input_schema,</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(649.732344 99.669273)">is_mcp, ...)</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(828.704375 81.382437)">Native Tools</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(829.835781 88.661016)">(shell, skill,</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(809.130742 95.939594)">memory_*,tool_search)</text>
+   </g>
+   <g id="text_12">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(962.206406 77.808148)">MCP Tools</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(953.203906 85.086727)">(NOT deferred,</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(959.594219 92.365305)">full schema</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(957.63457 99.643883)">in fn calling)</text>
+   </g>
+   <g id="patch_16">
+    <path d="M 733.80927 56.717813 
+Q 760.321534 56.717813 785.156748 56.717813 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 782.356748 55.317812 
+L 785.156748 56.717813 
+L 782.356748 58.117813 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 868.593902 56.717813 
+Q 889.922066 56.717813 909.57318 56.717813 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 906.77318 55.317812 
+L 909.57318 56.717813 
+L 906.77318 58.117813 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_13">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #d63031" x="825.12" y="125.837812" transform="rotate(-0 825.12 125.837812)">get_openai_tools()</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(803.640039 128.560656)">58 tools total</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(794.876719 135.839234)">6 native + 52 MCP</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(783.78 143.117812)">All in schema -&gt; no defer</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #2d3436" x="1001.376" y="203.597812" transform="rotate(-0 1001.376 203.597812)">API Call</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(979.462875 213.200437)">OpenAI format</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(972.822563 219.919125)">full schema always</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #636e72" transform="translate(975.182719 226.637812)">no tool_reference</text>
+   </g>
+   <g id="patch_18">
+    <path d="M 1001.376 119.194863 
+Q 1001.376 147.435089 1001.376 173.998263 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 1002.776 171.198263 
+L 1001.376 173.998263 
+L 999.976 171.198263 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 825.12 119.194863 
+Q 825.12 147.435089 825.12 173.998263 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 826.52 171.198263 
+L 825.12 173.998263 
+L 823.72 171.198263 
+" style="fill: none; stroke: #636e72; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+  </g>
+  <g id="axes_3">
+   <g id="patch_20">
+    <path d="M 27.36 398.861812 
+L 131.04 398.861812 
+Q 135.1872 398.861812 135.1872 396.557813 
+L 135.1872 379.277812 
+Q 135.1872 376.973813 131.04 376.973813 
+L 27.36 376.973813 
+Q 23.2128 376.973813 23.2128 379.277812 
+L 23.2128 396.557813 
+Q 23.2128 398.861812 27.36 398.861812 
+z
+" clip-path="url(#p30962ea40c)" style="fill: #4834d4; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 188.064 407.501812 
+L 333.216 407.501812 
+Q 337.3632 407.501812 337.3632 405.197812 
+L 337.3632 370.637812 
+Q 337.3632 368.333812 333.216 368.333812 
+L 188.064 368.333812 
+Q 183.9168 368.333812 183.9168 370.637812 
+L 183.9168 405.197812 
+Q 183.9168 407.501812 188.064 407.501812 
+z
+" clip-path="url(#p30962ea40c)" style="fill: #6c5ce7; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_22">
+    <path d="M 6.624 465.101812 
+L 151.776 465.101812 
+Q 155.9232 465.101812 155.9232 462.797812 
+L 155.9232 428.237812 
+Q 155.9232 425.933812 151.776 425.933812 
+L 6.624 425.933812 
+Q 2.4768 425.933812 2.4768 428.237812 
+L 2.4768 462.797812 
+Q 2.4768 465.101812 6.624 465.101812 
+z
+" clip-path="url(#p30962ea40c)" style="fill: #6c5ce7; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_23">
+    <path d="M 188.064 465.101812 
+L 333.216 465.101812 
+Q 337.3632 465.101812 337.3632 462.797812 
+L 337.3632 428.237812 
+Q 337.3632 425.933812 333.216 425.933812 
+L 188.064 425.933812 
+Q 183.9168 425.933812 183.9168 428.237812 
+L 183.9168 462.797812 
+Q 183.9168 465.101812 188.064 465.101812 
+z
+" clip-path="url(#p30962ea40c)" style="fill: #6c5ce7; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_24">
+    <path d="M 27.36 514.061812 
+L 131.04 514.061812 
+Q 135.1872 514.061812 135.1872 511.757812 
+L 135.1872 494.477812 
+Q 135.1872 492.173812 131.04 492.173812 
+L 27.36 492.173812 
+Q 23.2128 492.173812 23.2128 494.477812 
+L 23.2128 511.757812 
+Q 23.2128 514.061812 27.36 514.061812 
+z
+" clip-path="url(#p30962ea40c)" style="fill: #ffeaa7; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_25">
+    <path d="M 188.064 522.701812 
+L 333.216 522.701812 
+Q 337.3632 522.701812 337.3632 520.397812 
+L 337.3632 485.837812 
+Q 337.3632 483.533812 333.216 483.533812 
+L 188.064 483.533812 
+Q 183.9168 483.533812 183.9168 485.837812 
+L 183.9168 520.397812 
+Q 183.9168 522.701812 188.064 522.701812 
+z
+" clip-path="url(#p30962ea40c)" style="fill: #00b894; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_26">
+    <path d="M 343.584 522.701812 
+L 488.736 522.701812 
+Q 492.8832 522.701812 492.8832 520.397812 
+L 492.8832 485.837812 
+Q 492.8832 483.533812 488.736 483.533812 
+L 343.584 483.533812 
+Q 339.4368 483.533812 339.4368 485.837812 
+L 339.4368 520.397812 
+Q 339.4368 522.701812 343.584 522.701812 
+z
+" clip-path="url(#p30962ea40c)" style="fill: #55efc4; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_27">
+    <path d="M 94.752 591.821812 
+L 239.904 591.821812 
+Q 244.0512 591.821812 244.0512 589.517812 
+L 244.0512 554.957812 
+Q 244.0512 552.653812 239.904 552.653812 
+L 94.752 552.653812 
+Q 90.6048 552.653812 90.6048 554.957812 
+L 90.6048 589.517812 
+Q 90.6048 591.821812 94.752 591.821812 
+z
+" clip-path="url(#p30962ea40c)" style="fill: #d63031; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_28">
+    <path d="M 281.376 591.821812 
+L 426.528 591.821812 
+Q 430.6752 591.821812 430.6752 589.517812 
+L 430.6752 554.957812 
+Q 430.6752 552.653812 426.528 552.653812 
+L 281.376 552.653812 
+Q 277.2288 552.653812 277.2288 554.957812 
+L 277.2288 589.517812 
+Q 277.2288 591.821812 281.376 591.821812 
+z
+" clip-path="url(#p30962ea40c)" style="fill: #636e72; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_17">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #6c5ce7" x="260.64" y="350.477813" transform="rotate(-0 260.64 350.477813)">Claude Code — Agent Loop (queryLoop)</text>
+   </g>
+   <g id="text_18">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #ffffff" x="79.2" y="389.711406" transform="rotate(-0 79.2 389.711406)">while (true)</text>
+   </g>
+   <g id="text_19">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(225.243945 386.043172)">prepareMessages()</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(200.929883 393.372531)">snip/microcompact/autocompact</text>
+   </g>
+   <g id="text_20">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(58.76918 443.672117)">callModel()</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(48.860234 450.950695)">-&gt; Anthropic API</text>
+   </g>
+   <g id="text_21">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(228.245625 443.581727)">Process Assistant</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(223.374688 450.860305)">(content + tool_use)</text>
+   </g>
+   <g id="text_22">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #2d3436" x="79.2" y="504.911406" transform="rotate(-0 79.2 504.911406)">hasToolUse?</text>
+   </g>
+   <g id="text_23">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(226.593203 497.632828)">YES: execute tools</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(226.072695 504.911406)">-&gt; check maxTurns</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(239.464219 512.189984)">-&gt; continue</text>
+   </g>
+   <g id="text_24">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #2d3436" transform="translate(396.655938 501.272117)">NO: return</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #2d3436" transform="translate(392.257773 508.550695)">{completed}</text>
+   </g>
+   <g id="text_25">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(139.625305 566.611656)">Error recovery:</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(136.643938 573.941016)">prompt_too_long</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(130.345539 581.400375)">-&gt; collapse/compact</text>
+   </g>
+   <g id="text_26">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(312.24282 566.676656)">Safety: maxTurns(200)</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(330.370711 574.006016)">tokenBudget</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(326.175164 581.335375)">maxBudgetUsd</text>
+   </g>
+   <g id="patch_29">
+    <path d="M 81.198264 387.917812 
+Q 123.262999 387.917812 164.2097 387.917812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+    <path d="M 161.4097 386.517812 
+L 164.2097 387.917812 
+L 161.4097 389.317812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+   </g>
+   <g id="patch_30">
+    <path d="M 79.2 407.201719 
+Q 79.2 413.838391 79.2 419.357029 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+    <path d="M 80.6 416.557029 
+L 79.2 419.357029 
+L 77.8 416.557029 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+   </g>
+   <g id="patch_31">
+    <path d="M 81.198264 445.517812 
+Q 123.262999 445.517812 164.2097 445.517812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+    <path d="M 161.4097 444.117813 
+L 164.2097 445.517812 
+L 161.4097 446.917812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+   </g>
+   <g id="patch_32">
+    <path d="M 262.642219 462.797812 
+Q 281.377356 462.797812 298.994459 462.797812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+    <path d="M 296.194459 461.397812 
+L 298.994459 462.797812 
+L 296.194459 464.197812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+   </g>
+   <g id="patch_33">
+    <path d="M 79.2 464.801719 
+Q 79.2 471.438391 79.2 476.957029 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+    <path d="M 80.6 474.157029 
+L 79.2 476.957029 
+L 77.8 474.157029 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+   </g>
+  </g>
+  <g id="axes_4">
+   <g id="patch_34">
+    <path d="M 571.104 407.501812 
+L 716.256 407.501812 
+Q 720.4032 407.501812 720.4032 405.197812 
+L 720.4032 370.637812 
+Q 720.4032 368.333812 716.256 368.333812 
+L 571.104 368.333812 
+Q 566.9568 368.333812 566.9568 370.637812 
+L 566.9568 405.197812 
+Q 566.9568 407.501812 571.104 407.501812 
+z
+" clip-path="url(#p2eccaf93df)" style="fill: #00a381; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_35">
+    <path d="M 752.544 407.501812 
+L 897.696 407.501812 
+Q 901.8432 407.501812 901.8432 405.197812 
+L 901.8432 370.637812 
+Q 901.8432 368.333812 897.696 368.333812 
+L 752.544 368.333812 
+Q 748.3968 368.333812 748.3968 370.637812 
+L 748.3968 405.197812 
+Q 748.3968 407.501812 752.544 407.501812 
+z
+" clip-path="url(#p2eccaf93df)" style="fill: #00b894; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_36">
+    <path d="M 571.104 465.101812 
+L 716.256 465.101812 
+Q 720.4032 465.101812 720.4032 462.797812 
+L 720.4032 428.237812 
+Q 720.4032 425.933812 716.256 425.933812 
+L 571.104 425.933812 
+Q 566.9568 425.933812 566.9568 428.237812 
+L 566.9568 462.797812 
+Q 566.9568 465.101812 571.104 465.101812 
+z
+" clip-path="url(#p2eccaf93df)" style="fill: #00b894; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_37">
+    <path d="M 752.544 465.101812 
+L 897.696 465.101812 
+Q 901.8432 465.101812 901.8432 462.797812 
+L 901.8432 428.237812 
+Q 901.8432 425.933812 897.696 425.933812 
+L 752.544 425.933812 
+Q 748.3968 425.933812 748.3968 428.237812 
+L 748.3968 462.797812 
+Q 748.3968 465.101812 752.544 465.101812 
+z
+" clip-path="url(#p2eccaf93df)" style="fill: #00b894; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_38">
+    <path d="M 591.84 514.061812 
+L 695.52 514.061812 
+Q 699.6672 514.061812 699.6672 511.757812 
+L 699.6672 494.477812 
+Q 699.6672 492.173812 695.52 492.173812 
+L 591.84 492.173812 
+Q 587.6928 492.173812 587.6928 494.477812 
+L 587.6928 511.757812 
+Q 587.6928 514.061812 591.84 514.061812 
+z
+" clip-path="url(#p2eccaf93df)" style="fill: #ffeaa7; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_39">
+    <path d="M 752.544 522.701812 
+L 897.696 522.701812 
+Q 901.8432 522.701812 901.8432 520.397812 
+L 901.8432 485.837812 
+Q 901.8432 483.533812 897.696 483.533812 
+L 752.544 483.533812 
+Q 748.3968 483.533812 748.3968 485.837812 
+L 748.3968 520.397812 
+Q 748.3968 522.701812 752.544 522.701812 
+z
+" clip-path="url(#p2eccaf93df)" style="fill: #55efc4; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_40">
+    <path d="M 908.064 522.701812 
+L 1053.216 522.701812 
+Q 1057.3632 522.701812 1057.3632 520.397812 
+L 1057.3632 485.837812 
+Q 1057.3632 483.533812 1053.216 483.533812 
+L 908.064 483.533812 
+Q 903.9168 483.533812 903.9168 485.837812 
+L 903.9168 520.397812 
+Q 903.9168 522.701812 908.064 522.701812 
+z
+" clip-path="url(#p2eccaf93df)" style="fill: #00b894; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_41">
+    <path d="M 659.232 591.821812 
+L 804.384 591.821812 
+Q 808.5312 591.821812 808.5312 589.517812 
+L 808.5312 554.957812 
+Q 808.5312 552.653812 804.384 552.653812 
+L 659.232 552.653812 
+Q 655.0848 552.653812 655.0848 554.957812 
+L 655.0848 589.517812 
+Q 655.0848 591.821812 659.232 591.821812 
+z
+" clip-path="url(#p2eccaf93df)" style="fill: #d63031; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_42">
+    <path d="M 845.856 591.821812 
+L 991.008 591.821812 
+Q 995.1552 591.821812 995.1552 589.517812 
+L 995.1552 554.957812 
+Q 995.1552 552.653812 991.008 552.653812 
+L 845.856 552.653812 
+Q 841.7088 552.653812 841.7088 554.957812 
+L 841.7088 589.517812 
+Q 841.7088 591.821812 845.856 591.821812 
+z
+" clip-path="url(#p2eccaf93df)" style="fill: #636e72; opacity: 0.85; stroke: #ffffff; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_27">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #00b894" x="825.12" y="350.477813" transform="rotate(-0 825.12 350.477813)">GenSci — Agent Loop (process_chat_streaming)</text>
+   </g>
+   <g id="text_28">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(626.265586 386.046727)">for iter in</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(625.546523 393.325305)">range(50)</text>
+   </g>
+   <g id="text_29">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(796.096992 385.891336)">init_mcp_tools()</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(785.943789 393.350695)">+ assemble_prompt()</text>
+   </g>
+   <g id="text_30">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(620.136797 443.578172)">stream_sse()</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(612.894883 451.037531)">-&gt; DeepSeek API</text>
+   </g>
+   <g id="text_31">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(792.725625 443.581727)">Process Assistant</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(786.024531 450.860305)">(content + tool_calls)</text>
+   </g>
+   <g id="text_32">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #2d3436" x="643.68" y="504.821016" transform="rotate(-0 643.68 504.821016)">has tool_calls?</text>
+   </g>
+   <g id="text_33">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #2d3436" transform="translate(789.723945 497.607437)">YES: ThreadPool(3)</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #2d3436" transform="translate(795.214414 504.886016)">-&gt; execute tools</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #2d3436" transform="translate(786.125078 512.164594)">-&gt; nudge -&gt; continue</text>
+   </g>
+   <g id="text_34">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(963.848672 501.246727)">NO: yield</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(957.655391 508.576086)">done {final}</text>
+   </g>
+   <g id="text_35">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(699.541594 566.727437)">Near-limit nudge:</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(713.101203 574.056797)">iter &gt;= 47</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(713.465812 581.335375)">-&gt; "请立即总结"</text>
+   </g>
+   <g id="text_36">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(905.308602 570.276336)">Safety:</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(884.068836 577.605695)">max_iterations=50</text>
+   </g>
+   <g id="patch_43">
+    <path d="M 645.678264 387.917812 
+Q 687.742999 387.917812 728.6897 387.917812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+    <path d="M 725.8897 386.517812 
+L 728.6897 387.917812 
+L 725.8897 389.317812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+   </g>
+   <g id="patch_44">
+    <path d="M 643.68 407.201719 
+Q 643.68 413.838391 643.68 419.357029 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+    <path d="M 645.08 416.557029 
+L 643.68 419.357029 
+L 642.28 416.557029 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+   </g>
+   <g id="patch_45">
+    <path d="M 645.678264 445.517812 
+Q 687.742999 445.517812 728.6897 445.517812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+    <path d="M 725.8897 444.117813 
+L 728.6897 445.517812 
+L 725.8897 446.917812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+   </g>
+   <g id="patch_46">
+    <path d="M 827.122219 462.797812 
+Q 845.857356 462.797812 863.474459 462.797812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+    <path d="M 860.674459 461.397812 
+L 863.474459 462.797812 
+L 860.674459 464.197812 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+   </g>
+   <g id="patch_47">
+    <path d="M 643.68 464.801719 
+Q 643.68 471.438391 643.68 476.957029 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+    <path d="M 645.08 474.157029 
+L 643.68 476.957029 
+L 642.28 474.157029 
+" style="fill: none; stroke: #636e72; stroke-linecap: round"/>
+   </g>
+  </g>
+  <g id="axes_5">
+   <g id="text_37">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #2d3436" x="542.88" y="724.877813" transform="rotate(-0 542.88 724.877813)">Data Flow: Both Agents -&gt; Same Core Engine</text>
+   </g>
+   <g id="text_38">
+    <g id="patch_48">
+     <path d="M 83.486607 777.484391 
+L 151.439107 777.484391 
+Q 153.539107 777.484391 153.539107 775.384391 
+L 153.539107 760.771234 
+Q 153.539107 758.671234 151.439107 758.671234 
+L 83.486607 758.671234 
+Q 81.386607 758.671234 81.386607 760.771234 
+L 81.386607 775.384391 
+Q 81.386607 777.484391 83.486607 777.484391 
+z
+" style="fill: #6c5ce7"/>
+    </g>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(83.486607 766.090141)">LiteratureTab.tsx</text>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(103.084967 773.928609)">(React)</text>
+   </g>
+   <g id="text_39">
+    <g id="patch_49">
+     <path d="M 304.297203 791.911734 
+L 348.310797 791.911734 
+Q 350.410797 791.911734 350.410797 789.811734 
+L 350.410797 775.089203 
+Q 350.410797 772.989203 348.310797 772.989203 
+L 304.297203 772.989203 
+Q 302.197203 772.989203 302.197203 775.089203 
+L 302.197203 789.811734 
+Q 302.197203 791.911734 304.297203 791.911734 
+z
+" style="fill: #a29bfe"/>
+    </g>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #2d3436" transform="translate(305.155797 780.462797)">analysis.ts</text>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #2d3436" transform="translate(304.297203 788.355953)">(API client)</text>
+   </g>
+   <g id="text_40">
+    <g id="patch_50">
+     <path d="M 423.458576 777.484391 
+L 461.195138 777.484391 
+Q 463.295138 777.484391 463.295138 775.384391 
+L 463.295138 760.716547 
+Q 463.295138 758.616547 461.195138 758.616547 
+L 423.458576 758.616547 
+Q 421.358576 758.616547 421.358576 760.716547 
+L 421.358576 775.384391 
+Q 421.358576 777.484391 423.458576 777.484391 
+z
+" style="fill: #4834d4"/>
+    </g>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(423.458576 766.035453)">routes.py</text>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(428.779123 773.928609)">(HTTP)</text>
+   </g>
+   <g id="text_41">
+    <g id="patch_51">
+     <path d="M 628.523951 792.009078 
+L 689.281763 792.009078 
+Q 691.381763 792.009078 691.381763 789.909078 
+L 691.381763 774.906547 
+Q 691.381763 772.806547 689.281763 772.806547 
+L 628.523951 772.806547 
+Q 626.423951 772.806547 626.423951 774.906547 
+L 626.423951 789.909078 
+Q 626.423951 792.009078 628.523951 792.009078 
+z
+" style="fill: #6c5ce7"/>
+    </g>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(634.134342 780.365453)">llm_proxy.py</text>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(628.523951 788.398609)">(inject context)</text>
+   </g>
+   <g id="text_42">
+    <g id="patch_52">
+     <path d="M 78.264498 835.111734 
+L 156.661217 835.111734 
+Q 158.761217 835.111734 158.761217 833.011734 
+L 158.761217 818.289203 
+Q 158.761217 816.189203 156.661217 816.189203 
+L 78.264498 816.189203 
+Q 76.164498 816.189203 76.164498 818.289203 
+L 76.164498 833.011734 
+Q 76.164498 835.111734 78.264498 835.111734 
+z
+" style="fill: #00b894"/>
+    </g>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(78.264498 823.662797)">FreeAnalysisTab.tsx</text>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(103.084967 831.555953)">(React)</text>
+   </g>
+   <g id="text_43">
+    <g id="patch_53">
+     <path d="M 304.297203 820.711734 
+L 348.310797 820.711734 
+Q 350.410797 820.711734 350.410797 818.611734 
+L 350.410797 803.889203 
+Q 350.410797 801.789203 348.310797 801.789203 
+L 304.297203 801.789203 
+Q 302.197203 801.789203 302.197203 803.889203 
+L 302.197203 818.611734 
+Q 302.197203 820.711734 304.297203 820.711734 
+z
+" style="fill: #55efc4"/>
+    </g>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #2d3436" transform="translate(305.155797 809.262797)">analysis.ts</text>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #2d3436" transform="translate(304.297203 817.155953)">(API client)</text>
+   </g>
+   <g id="text_44">
+    <g id="patch_54">
+     <path d="M 423.458576 835.084391 
+L 461.195138 835.084391 
+Q 463.295138 835.084391 463.295138 832.984391 
+L 463.295138 818.316547 
+Q 463.295138 816.216547 461.195138 816.216547 
+L 423.458576 816.216547 
+Q 421.358576 816.216547 421.358576 818.316547 
+L 421.358576 832.984391 
+Q 421.358576 835.084391 423.458576 835.084391 
+z
+" style="fill: #00a381"/>
+    </g>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(423.458576 823.635453)">routes.py</text>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(428.779123 831.528609)">(HTTP)</text>
+   </g>
+   <g id="text_45">
+    <g id="patch_55">
+     <path d="M 634.134342 816.8625 
+L 683.671373 816.8625 
+Q 685.771373 816.8625 685.771373 814.7625 
+L 685.771373 807.793125 
+Q 685.771373 805.693125 683.671373 805.693125 
+L 634.134342 805.693125 
+Q 632.034342 805.693125 632.034342 807.793125 
+L 632.034342 814.7625 
+Q 632.034342 816.8625 634.134342 816.8625 
+z
+" style="fill: #00b894"/>
+    </g>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #ffffff" x="658.902857" y="813.112031" transform="rotate(-0 658.902857 813.112031)">llm_proxy.py</text>
+   </g>
+   <g id="text_46">
+    <g id="patch_56">
+     <path d="M 866.275045 806.409078 
+L 992.97067 806.409078 
+Q 995.07067 806.409078 995.07067 804.309078 
+L 995.07067 789.306547 
+Q 995.07067 787.206547 992.97067 787.206547 
+L 866.275045 787.206547 
+Q 864.175045 787.206547 864.175045 789.306547 
+L 864.175045 804.309078 
+Q 864.175045 806.409078 866.275045 806.409078 
+z
+" style="fill: #2d3436"/>
+    </g>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(866.275045 794.765453)">agent.process_chat_streaming()</text>
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; fill: #ffffff" transform="translate(872.033638 802.798609)">(while-loop + SSE streaming)</text>
+   </g>
+  </g>
+  <g id="axes_6">
+   <g id="text_47">
+    <text style="font-weight: 700; font-size: 12px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: middle; fill: #2d3436" x="542.88" y="931.059631" transform="rotate(-0 542.88 931.059631)">Key Differences Summary</text>
+   </g>
+   <g id="text_48">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="953.837812" transform="rotate(-0 24.644571 953.837812)">Dimension</text>
+   </g>
+   <g id="text_49">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #6c5ce7" x="349.508571" y="953.837812" transform="rotate(-0 349.508571 953.837812)">Claude Code</text>
+   </g>
+   <g id="text_50">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #00b894" x="697.577143" y="953.837812" transform="rotate(-0 697.577143 953.837812)">GenSci</text>
+   </g>
+   <g id="text_51">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="980.412358" transform="rotate(-0 24.644571 980.412358)">Loop Structure</text>
+   </g>
+   <g id="text_52">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="349.508571" y="980.412358" transform="rotate(-0 349.508571 980.412358)">while(true) + State mutation</text>
+   </g>
+   <g id="text_53">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="697.577143" y="980.412358" transform="rotate(-0 697.577143 980.412358)">for iteration in range(N)</text>
+   </g>
+   <g id="text_54">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="1006.986903" transform="rotate(-0 24.644571 1006.986903)">Safety Bound</text>
+   </g>
+   <g id="text_55">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="349.508571" y="1006.986903" transform="rotate(-0 349.508571 1006.986903)">maxTurns(200) + tokenBudget + maxBudgetUsd</text>
+   </g>
+   <g id="text_56">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="697.577143" y="1006.986903" transform="rotate(-0 697.577143 1006.986903)">max_iterations=50</text>
+   </g>
+   <g id="text_57">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="1033.561449" transform="rotate(-0 24.644571 1033.561449)">MCP Tools</text>
+   </g>
+   <g id="text_58">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="349.508571" y="1033.561449" transform="rotate(-0 349.508571 1033.561449)">Deferred (tool_reference -&gt; inject)</text>
+   </g>
+   <g id="text_59">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="697.577143" y="1033.561449" transform="rotate(-0 697.577143 1033.561449)">Not deferred (full schema in fn calling)</text>
+   </g>
+   <g id="text_60">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="1060.135994" transform="rotate(-0 24.644571 1060.135994)">API Protocol</text>
+   </g>
+   <g id="text_61">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="349.508571" y="1060.135994" transform="rotate(-0 349.508571 1060.135994)">Anthropic (native tool_reference)</text>
+   </g>
+   <g id="text_62">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="697.577143" y="1060.135994" transform="rotate(-0 697.577143 1060.135994)">OpenAI (DeepSeek/Ollama compatible)</text>
+   </g>
+   <g id="text_63">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="1086.71054" transform="rotate(-0 24.644571 1086.71054)">Message Compress</text>
+   </g>
+   <g id="text_64">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="349.508571" y="1086.71054" transform="rotate(-0 349.508571 1086.71054)">snip -&gt; microcompact -&gt; autocompact</text>
+   </g>
+   <g id="text_65">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="697.577143" y="1086.71054" transform="rotate(-0 697.577143 1086.71054)">None</text>
+   </g>
+   <g id="text_66">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="1113.285085" transform="rotate(-0 24.644571 1113.285085)">Error Recovery</text>
+   </g>
+   <g id="text_67">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="349.508571" y="1113.285085" transform="rotate(-0 349.508571 1113.285085)">Multi-layer (collapse, reactive compact)</text>
+   </g>
+   <g id="text_68">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="697.577143" y="1113.285085" transform="rotate(-0 697.577143 1113.285085)">2 retries / None (streaming)</text>
+   </g>
+   <g id="text_69">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="1139.859631" transform="rotate(-0 24.644571 1139.859631)">Permission</text>
+   </g>
+   <g id="text_70">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="349.508571" y="1139.859631" transform="rotate(-0 349.508571 1139.859631)">PreToolUse hook + interactive approve/deny</text>
+   </g>
+   <g id="text_71">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="697.577143" y="1139.859631" transform="rotate(-0 697.577143 1139.859631)">None (all tools execute directly)</text>
+   </g>
+   <g id="text_72">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="1166.434176" transform="rotate(-0 24.644571 1166.434176)">Hook Events</text>
+   </g>
+   <g id="text_73">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="349.508571" y="1166.434176" transform="rotate(-0 349.508571 1166.434176)">26 events (tool/session/agent lifecycle)</text>
+   </g>
+   <g id="text_74">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="697.577143" y="1166.434176" transform="rotate(-0 697.577143 1166.434176)">1 event (run_post_tool)</text>
+   </g>
+   <g id="text_75">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="1193.008722" transform="rotate(-0 24.644571 1193.008722)">Memory Prefetch</text>
+   </g>
+   <g id="text_76">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="349.508571" y="1193.008722" transform="rotate(-0 349.508571 1193.008722)">Background async load at session start</text>
+   </g>
+   <g id="text_77">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="697.577143" y="1193.008722" transform="rotate(-0 697.577143 1193.008722)">On-demand via memory_read tool</text>
+   </g>
+   <g id="text_78">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="1219.583267" transform="rotate(-0 24.644571 1219.583267)">Tool Count</text>
+   </g>
+   <g id="text_79">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="349.508571" y="1219.583267" transform="rotate(-0 349.508571 1219.583267)">~10 core + dynamic MCP</text>
+   </g>
+   <g id="text_80">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="697.577143" y="1219.583267" transform="rotate(-0 697.577143 1219.583267)">6 native + 52 MCP = 58 total</text>
+   </g>
+   <g id="text_81">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="24.644571" y="1246.157812" transform="rotate(-0 24.644571 1246.157812)">Concurrency</text>
+   </g>
+   <g id="text_82">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="349.508571" y="1246.157812" transform="rotate(-0 349.508571 1246.157812)">Unlimited (model decides)</text>
+   </g>
+   <g id="text_83">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #636e72" x="697.577143" y="1246.157812" transform="rotate(-0 697.577143 1246.157812)">ThreadPool (max 3 workers)</text>
+   </g>
+  </g>
+  <g id="text_84">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="1.44" y="12.077812" transform="rotate(-0 1.44 12.077812)">A</text>
+  </g>
+  <g id="text_85">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="1.44" y="336.077812" transform="rotate(-0 1.44 336.077812)">B</text>
+  </g>
+  <g id="text_86">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #2d3436" x="1.44" y="883.277812" transform="rotate(-0 1.44 883.277812)">C</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p59e9894682">
+   <rect x="1.44" y="19.277812" width="518.4" height="288"/>
+  </clipPath>
+  <clipPath id="p3859a55946">
+   <rect x="565.92" y="19.277812" width="518.4" height="288"/>
+  </clipPath>
+  <clipPath id="p30962ea40c">
+   <rect x="1.44" y="336.077812" width="518.4" height="345.6"/>
+  </clipPath>
+  <clipPath id="p2eccaf93df">
+   <rect x="565.92" y="336.077812" width="518.4" height="345.6"/>
+  </clipPath>
+ </defs>
+</svg>
