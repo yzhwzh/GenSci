@@ -27,7 +27,14 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
   const [config, setConfig] = useState<LLMConfig>(loadConfig)
   const [showConfig, setShowConfig] = useState(false)
   const [input, setInput] = useState('')
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const storageKey = `gensci_free_msgs_${realPath}`
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    try {
+      const saved = sessionStorage.getItem(storageKey)
+      if (saved) return JSON.parse(saved)
+    } catch { /* ignore */ }
+    return []
+  })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [toolsOpen, setToolsOpen] = useState(true)
@@ -117,34 +124,6 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
           setError(d.error || 'An error occurred')
         }
       }, abortController.signal)
-        if (event === 'message') {
-          const d = data as { content: string }
-          if (d.content) {
-            setMessages(prev => {
-              const next = [...prev]
-              const last = next[next.length - 1]
-              if (last && last.role === 'assistant') {
-                next[next.length - 1] = { ...last, content: last.content + d.content }
-              }
-              return next
-            })
-          }
-        } else if (event === 'tool_result') {
-          const d = data as ToolResult
-          toolResults.push(d)
-          setMessages(prev => {
-            const next = [...prev]
-            const last = next[next.length - 1]
-            if (last && last.role === 'assistant') {
-              next[next.length - 1] = { ...last, tool_results: [...toolResults] }
-            }
-            return next
-          })
-        } else if (event === 'error') {
-          const d = data as { error: string }
-          setError(d.error || 'An error occurred')
-        }
-      })
     } catch (err: unknown) {
       if (err instanceof Error && err.name !== 'AbortError') setError(err.message)
     } finally {
@@ -155,9 +134,17 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
 
   const handleStop = useCallback(() => { abortRef.current?.abort(); setLoading(false) }, [])
 
+  // Persist messages to sessionStorage on change
+  useEffect(() => {
+    if (messages.length > 0) {
+      try { sessionStorage.setItem(storageKey, JSON.stringify(messages)) } catch { /* ignore */ }
+    }
+  }, [messages, storageKey])
+
   const handleClear = useCallback(() => {
     setMessages([]); setError(null)
-  }, [])
+    try { sessionStorage.removeItem(storageKey) } catch { /* ignore */ }
+  }, [storageKey])
 
   const handleInputSend = () => {
     const msg = input.trim()
