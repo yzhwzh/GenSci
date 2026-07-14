@@ -113,10 +113,14 @@ def handle_tissues(handler, q):
 
 def handle_stats(handler, q):
     with datasets_lock:
-        all_ds = datasets[:]
+        all_ds = [d for d in datasets if d['tissue'] != 'Health']
     species_set = sorted(set(d['species'] for d in all_ds))
     tissue_set = sorted(set(d['tissue'] for d in all_ds))
     rows = {}
+    # Count unique PMIDs per species ("套数", not file count)
+    species_pmids: dict[str, set] = {}
+    for d in all_ds:
+        species_pmids.setdefault(d['species'], set()).add(d['pmid'])
     for tis in tissue_set:
         row = {}
         for sp in species_set:
@@ -134,6 +138,7 @@ def handle_stats(handler, q):
         'species': species_set,
         'tissues': tissue_set,
         'rows': rows,
+        'species_dataset_counts': {sp: len(pmids) for sp, pmids in species_pmids.items()},
     })
 
 

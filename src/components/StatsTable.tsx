@@ -44,9 +44,9 @@ export default function StatsTable() {
       <h2 className="text-base font-semibold text-brand-dark mb-3">
         Dataset Statistics by Tissue
       </h2>
-      <div className="bg-white rounded-xl border border-brand-border shadow-sm overflow-x-auto">
+      <div className="bg-white rounded-xl border border-brand-border shadow-sm overflow-x-auto max-h-[380px] overflow-y-auto">
         <table className="w-full text-sm">
-          <thead>
+          <thead className="sticky top-0 z-10">
             <tr className="bg-gray-50 border-b border-gray-200">
               <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                 <div className="flex items-center gap-2">
@@ -65,11 +65,14 @@ export default function StatsTable() {
                   )}
                 </div>
               </th>
-              {ALL_SPECIES.map((sp) => (
-                <th key={sp} className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  {sp}
-                </th>
-              ))}
+              {ALL_SPECIES.map((sp) => {
+                const count = stats.species_dataset_counts?.[sp] ?? 0
+                return (
+                  <th key={sp} className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                    {sp}{count > 0 ? <span className="ml-1.5 font-normal text-gray-400">{count}套</span> : null}
+                  </th>
+                )
+              })}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">

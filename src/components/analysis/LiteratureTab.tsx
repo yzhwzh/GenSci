@@ -39,11 +39,27 @@ const FEATURES = [
   { icon: Lightbulb, text: 'Request new data: yuanwuzhou@genscigroup.com' },
 ]
 
+const STORAGE_PREFIX = 'gensci_lit_msgs_'
+
+function loadMessages(context: string): ChatMessage[] {
+  try {
+    const saved = sessionStorage.getItem(STORAGE_PREFIX + context)
+    if (saved) return JSON.parse(saved)
+  } catch { /* ignore */ }
+  return []
+}
+
+function saveMessages(context: string, msgs: ChatMessage[]) {
+  try {
+    sessionStorage.setItem(STORAGE_PREFIX + context, JSON.stringify(msgs))
+  } catch { /* ignore */ }
+}
+
 export default function LiteratureTab({ context }: { context: string }) {
   const [config, setConfig] = useState<LLMConfig>(loadConfig)
   const [showConfig, setShowConfig] = useState(false)
   const [input, setInput] = useState('')
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadMessages(context))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
@@ -65,6 +81,11 @@ export default function LiteratureTab({ context }: { context: string }) {
       })
       .catch(() => {})
   }, [])
+
+  // Persist messages to sessionStorage on change
+  useEffect(() => {
+    if (messages.length > 0) saveMessages(context, messages)
+  }, [context, messages])
 
   // Close skills dropdown on outside click
   useEffect(() => {
@@ -145,7 +166,8 @@ export default function LiteratureTab({ context }: { context: string }) {
 
   const handleClear = useCallback(() => {
     setMessages([]); setError(null); setStatusMsg(null)
-  }, [])
+    try { sessionStorage.removeItem(STORAGE_PREFIX + context) } catch { /* ignore */ }
+  }, [context])
 
   const handleInputSend = () => {
     const msg = input.trim()

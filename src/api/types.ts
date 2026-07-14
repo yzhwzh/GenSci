@@ -24,6 +24,7 @@ export interface StatsResponse {
   species: string[]
   tissues: string[]
   rows: Record<string, Record<string, TissueStat>>
+  species_dataset_counts?: Record<string, number>
 }
 
 export interface AbstractInfo {
