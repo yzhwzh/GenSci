@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, FileText, ScatterChart, Box, BarChart3, Brain } from 'lucide-react'
 import { findDataset } from '../api/datasets'
@@ -31,7 +31,17 @@ export default function AnalysisPage() {
   const [geneName, setGeneName] = useState('')
   const [geneName2, setGeneName2] = useState('')
   const [umapPalette, setUmapPalette] = useState('default')
-  const [activeTab, setActiveTab] = useState(0)
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('gensci_active_tab')
+      return saved ? parseInt(saved, 10) : 0
+    } catch { return 0 }
+  })
+
+  // Persist active tab to sessionStorage (survives page refresh)
+  useEffect(() => {
+    try { sessionStorage.setItem('gensci_active_tab', String(activeTab)) } catch { /* ignore */ }
+  }, [activeTab])
 
   const TABS = [
     { label: 'Study Info', icon: FileText, short: 'Study Info' },
