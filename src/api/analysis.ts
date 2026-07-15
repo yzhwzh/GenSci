@@ -149,6 +149,10 @@ export async function sendChatMessage(
   })
 }
 
+// SSE goes directly to backend port to avoid Vite proxy interfering with HMR WebSocket
+const _BACKEND_URL = (path: string) =>
+  `http://${window.location.hostname}:6000${path}`
+
 export async function sendChatMessageStreaming(
   messages: ChatMessage[],
   realPath: string,
@@ -156,7 +160,7 @@ export async function sendChatMessageStreaming(
   onEvent: (event: string, data: unknown) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const response = await fetch('/api/llm/chat/stream', {
+  const response = await fetch(_BACKEND_URL('/api/llm/chat/stream'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal,
@@ -211,7 +215,7 @@ export async function sendLiteratureMessageStreaming(
   onEvent: (event: string, data: unknown) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const response = await fetch('/api/llm/literature/stream', {
+  const response = await fetch(_BACKEND_URL('/api/llm/literature/stream'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal,
