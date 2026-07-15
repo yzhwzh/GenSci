@@ -218,8 +218,9 @@ export async function sendChatMessageStreaming(
           try {
             const data = JSON.parse(dataMatch[1])
             onEvent(eventMatch[1], data)
-        } catch {
-          // skip parse errors
+          } catch {
+            // skip parse errors
+          }
         }
       }
     }
