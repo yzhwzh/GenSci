@@ -14,6 +14,24 @@ import type {
   ChatResponse,
 } from './types'
 
+// ─── Vite HMR reload protection during active SSE streams ──────
+// Vite's HMR client calls location.reload() on full-reload events.
+// During long SSE streams (30-120s), this would kill the stream.
+// We intercept location.reload when an SSE stream is in progress.
+let _sseActiveCount = 0
+const _origReload = window.location.reload.bind(window.location)
+
+window.location.reload = function () {
+  if (_sseActiveCount > 0) {
+    console.warn('[GenSci] Blocked HMR reload during active SSE stream')
+    return
+  }
+  return _origReload()
+}
+
+export function _enterSSE() { _sseActiveCount++ }
+export function _leaveSSE() { _sseActiveCount = Math.max(0, _sseActiveCount - 1) }
+
 export async function fetchAnalysisInfo(pmid: string, realPath: string): Promise<AnalysisInfo> {
   return apiFetch<AnalysisInfo>(`/api/analysis-info?pmid=${pmid}&real_path=${encodeURIComponent(realPath)}`)
 }
@@ -149,9 +167,7 @@ export async function sendChatMessage(
   })
 }
 
-// SSE goes directly to backend port to avoid Vite proxy interfering with HMR WebSocket
-const _BACKEND_URL = (path: string) =>
-  `http://127.0.0.1:6000${path}`
+// SSE goes through Vite proxy; HMR isolated on port 5174 to prevent disconnect
 
 export async function sendChatMessageStreaming(
   messages: ChatMessage[],
@@ -160,51 +176,55 @@ export async function sendChatMessageStreaming(
   onEvent: (event: string, data: unknown) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const response = await fetch(_BACKEND_URL('/api/llm/chat/stream'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal,
-    body: JSON.stringify({
-      messages,
-      real_path: realPath,
-      api_key: config.apiKey,
-      model: config.model,
-      base_url: config.baseUrl,
-      temperature: config.temperature,
-    }),
-  })
+  _enterSSE()
+  try {
+    const response = await fetch('/api/llm/chat/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal,
+      body: JSON.stringify({
+        messages,
+        real_path: realPath,
+        api_key: config.apiKey,
+        model: config.model,
+        base_url: config.baseUrl,
+        temperature: config.temperature,
+      }),
+    })
 
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}))
-    throw new Error(body.error || `HTTP ${response.status}`)
-  }
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}))
+      throw new Error(body.error || `HTTP ${response.status}`)
+    }
 
-  const reader = response.body?.getReader()
-  if (!reader) throw new Error('No response body')
+    const reader = response.body?.getReader()
+    if (!reader) throw new Error('No response body')
 
-  const decoder = new TextDecoder()
-  let buffer = ''
+    const decoder = new TextDecoder()
+    let buffer = ''
 
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
 
-    buffer += decoder.decode(value, { stream: true })
-    const lines = buffer.split('\n\n')
-    buffer = lines.pop() || ''
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n\n')
+      buffer = lines.pop() || ''
 
-    for (const block of lines) {
-      const eventMatch = block.match(/^event: (.+)$/m)
-      const dataMatch = block.match(/^data: (.+)$/m)
-      if (eventMatch && dataMatch) {
-        try {
-          const data = JSON.parse(dataMatch[1])
-          onEvent(eventMatch[1], data)
+      for (const block of lines) {
+        const eventMatch = block.match(/^event: (.+)$/m)
+        const dataMatch = block.match(/^data: (.+)$/m)
+        if (eventMatch && dataMatch) {
+          try {
+            const data = JSON.parse(dataMatch[1])
+            onEvent(eventMatch[1], data)
         } catch {
           // skip parse errors
         }
       }
     }
+  } finally {
+    _leaveSSE()
   }
 }
 
@@ -215,51 +235,56 @@ export async function sendLiteratureMessageStreaming(
   onEvent: (event: string, data: unknown) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const response = await fetch(_BACKEND_URL('/api/llm/literature/stream'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal,
-    body: JSON.stringify({
-      messages,
-      api_key: config.apiKey,
-      model: config.model,
-      base_url: config.baseUrl,
-      temperature: config.temperature,
-      context,
-    }),
-  })
+  _enterSSE()
+  try {
+    const response = await fetch('/api/llm/literature/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal,
+      body: JSON.stringify({
+        messages,
+        api_key: config.apiKey,
+        model: config.model,
+        base_url: config.baseUrl,
+        temperature: config.temperature,
+        context,
+      }),
+    })
 
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}))
-    throw new Error(body.error || `HTTP ${response.status}`)
-  }
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}))
+      throw new Error(body.error || `HTTP ${response.status}`)
+    }
 
-  const reader = response.body?.getReader()
-  if (!reader) throw new Error('No response body')
+    const reader = response.body?.getReader()
+    if (!reader) throw new Error('No response body')
 
-  const decoder = new TextDecoder()
-  let buffer = ''
+    const decoder = new TextDecoder()
+    let buffer = ''
 
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
 
-    buffer += decoder.decode(value, { stream: true })
-    const lines = buffer.split('\n\n')
-    buffer = lines.pop() || ''
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n\n')
+      buffer = lines.pop() || ''
 
-    for (const block of lines) {
-      const eventMatch = block.match(/^event: (.+)$/m)
-      const dataMatch = block.match(/^data: (.+)$/m)
-      if (eventMatch && dataMatch) {
-        try {
-          const data = JSON.parse(dataMatch[1])
-          onEvent(eventMatch[1], data)
-        } catch {
-          // skip parse errors
+      for (const block of lines) {
+        const eventMatch = block.match(/^event: (.+)$/m)
+        const dataMatch = block.match(/^data: (.+)$/m)
+        if (eventMatch && dataMatch) {
+          try {
+            const data = JSON.parse(dataMatch[1])
+            onEvent(eventMatch[1], data)
+          } catch {
+            // skip parse errors
+          }
         }
       }
     }
+  } finally {
+    _leaveSSE()
   }
 }
 
