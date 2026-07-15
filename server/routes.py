@@ -32,7 +32,7 @@ from skills import list_skills, get_skill_content
 from online import heartbeat, count_online
 
 # ── Plot storage (skills put PNGs here, frontend fetches by ID) ──
-import uuid as _uuid, base64 as _b64, threading as _threading
+import socket as _socket, uuid as _uuid, base64 as _b64, threading as _threading
 _plots: dict[str, bytes] = {}
 _plots_lock = _threading.Lock()
 
@@ -439,14 +439,35 @@ def handle_llm_chat_stream(handler, data):
     handler.send_response(200)
     handler.send_header('Content-Type', 'text/event-stream')
     handler.send_header('Cache-Control', 'no-cache')
-    handler.send_header('Connection', 'keep-alive')
+    handler.send_header('Connection', 'close')
+    handler.send_header('X-Accel-Buffering', 'no')
     origin = handler.headers.get('Origin', '')
     allowed = getattr(handler, '_allowed_origins', [])
     handler.send_header('Access-Control-Allow-Origin', origin if origin in allowed else '')
     handler.end_headers()
 
+    # Heartbeat: send SSE comment every 15s to keep proxy alive during tool execution
+    _hb_stop = _threading.Event()
+
+    def _heartbeat():
+        while not _hb_stop.is_set():
+            _hb_stop.wait(15)
+            if _hb_stop.is_set():
+                break
+            try:
+                handler.wfile.write(b': heartbeat\n\n')
+                handler.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                break
+
+    _hb_thread = _threading.Thread(target=_heartbeat, daemon=True)
+    _hb_thread.start()
+
     try:
         for event in process_chat_streaming(messages, real_path, api_key, model, base_url, temperature):
+            # Check if client disconnected
+            if _hb_stop.is_set():
+                break
             ev_name = event.get('event', '')
             ev_data = event.get('data', '')
             try:
@@ -459,6 +480,16 @@ def handle_llm_chat_stream(handler, data):
             handler.wfile.write(f"event: error\ndata: {json.dumps({'error': str(e)[:200]})}\n\n".encode())
         except Exception:
             pass
+    finally:
+        _hb_stop.set()
+        _hb_thread.join(timeout=3)
+        try:
+            handler.connection.shutdown(_socket.SHUT_WR)
+        except (OSError, AttributeError):
+            try:
+                handler.connection.close()
+            except (OSError, AttributeError):
+                pass
 
 
 def handle_llm_literature_stream(handler, data):
@@ -488,17 +519,37 @@ def handle_llm_literature_stream(handler, data):
     handler.send_response(200)
     handler.send_header('Content-Type', 'text/event-stream')
     handler.send_header('Cache-Control', 'no-cache')
-    handler.send_header('Connection', 'keep-alive')
+    handler.send_header('Connection', 'close')
+    handler.send_header('X-Accel-Buffering', 'no')
     origin = handler.headers.get('Origin', '')
     allowed = getattr(handler, '_allowed_origins', [])
     handler.send_header('Access-Control-Allow-Origin', origin if origin in allowed else '')
     handler.end_headers()
+
+    # Heartbeat: send SSE comment every 15s to keep proxy alive
+    _lit_hb_stop = _threading.Event()
+
+    def _lit_heartbeat():
+        while not _lit_hb_stop.is_set():
+            _lit_hb_stop.wait(15)
+            if _lit_hb_stop.is_set():
+                break
+            try:
+                handler.wfile.write(b': heartbeat\n\n')
+                handler.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                break
+
+    _lit_hb_thread = _threading.Thread(target=_lit_heartbeat, daemon=True)
+    _lit_hb_thread.start()
 
     try:
         for event in process_literature_chat_streaming(
             messages, api_key, context=context,
             model=model, base_url=base_url, temperature=temperature,
         ):
+            if _lit_hb_stop.is_set():
+                break
             ev_name = event.get('event', '')
             ev_data = event.get('data', '')
             try:
@@ -511,6 +562,16 @@ def handle_llm_literature_stream(handler, data):
             handler.wfile.write(f"event: error\ndata: {json.dumps({'error': str(e)[:200]})}\n\n".encode())
         except Exception:
             pass
+    finally:
+        _lit_hb_stop.set()
+        _lit_hb_thread.join(timeout=3)
+        try:
+            handler.connection.shutdown(_socket.SHUT_WR)
+        except (OSError, AttributeError):
+            try:
+                handler.connection.close()
+            except (OSError, AttributeError):
+                pass
 
 
 def handle_fetch_llm_models(handler, data):

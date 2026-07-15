@@ -60,6 +60,19 @@ export default function FreeAnalysisTab({ realPath }: { realPath: string }) {
       .catch(() => {})
   }, [])
 
+  // Restore messages from sessionStorage when realPath finishes loading
+  useEffect(() => {
+    if (!realPath) return
+    const key = `gensci_free_msgs_${realPath}`
+    try {
+      const saved = sessionStorage.getItem(key)
+      if (saved) {
+        const parsed = JSON.parse(saved) as ChatMessage[]
+        if (parsed.length > 0) setMessages(parsed)
+      }
+    } catch { /* ignore */ }
+  }, [realPath])
+
   // Close skills dropdown on outside click
   useEffect(() => {
     if (!showSkills) return
