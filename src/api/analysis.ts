@@ -151,7 +151,7 @@ export async function sendChatMessage(
 
 // SSE goes directly to backend port to avoid Vite proxy interfering with HMR WebSocket
 const _BACKEND_URL = (path: string) =>
-  `http://${window.location.hostname}:6000${path}`
+  `http://127.0.0.1:6000${path}`
 
 export async function sendChatMessageStreaming(
   messages: ChatMessage[],
