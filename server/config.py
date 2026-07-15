@@ -15,7 +15,7 @@ for d in ['Mouse', 'Monkey']:
         DATA_DIRS.append(p)
 
 # ─── Server ───────────────────────────────────────────────────
-HOST = '127.0.0.1'  # bind to localhost; use reverse proxy for external
+HOST = '0.0.0.0'  # bind to all interfaces (needed for SSE direct connection from browser)
 API_PORT = int(sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == '--port' else 6000)
 
 # ─── CORS allowed origins ────────────────────────────────────
