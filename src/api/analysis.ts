@@ -15,19 +15,17 @@ import type {
 } from './types'
 
 // ─── Vite HMR reload protection during active SSE streams ──────
-// Vite's HMR client calls location.reload() on full-reload events.
-// During long SSE streams (30-120s), this would kill the stream.
-// We intercept location.reload when an SSE stream is in progress.
+// Vite's HMR client calls window.location.reload() on full-reload
+// events. We block it via beforeunload when SSE streams are active.
+// window.location.reload is read-only in strict mode (ES modules),
+// so we use the beforeunload event instead.
 let _sseActiveCount = 0
-const _origReload = window.location.reload.bind(window.location)
-
-window.location.reload = function () {
+window.addEventListener('beforeunload', (e) => {
   if (_sseActiveCount > 0) {
-    console.warn('[GenSci] Blocked HMR reload during active SSE stream')
-    return
+    e.preventDefault()
+    // no returnValue = silent cancel, no dialog shown
   }
-  return _origReload()
-}
+})
 
 export function _enterSSE() { _sseActiveCount++ }
 export function _leaveSSE() { _sseActiveCount = Math.max(0, _sseActiveCount - 1) }
