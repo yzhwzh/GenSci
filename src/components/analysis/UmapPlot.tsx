@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { Loader2 } from 'lucide-react'
 import * as echarts from 'echarts'
 import { formatNumber } from '../../api/client'
+import DualGeneColorMap from './DualGeneColorMap'
 import type { UmapData } from '../../api/types'
 
 export default function UmapPlot({
@@ -15,6 +16,51 @@ export default function UmapPlot({
   const chartRef = useRef<HTMLDivElement>(null)
   const instanceRef = useRef<echarts.ECharts | null>(null)
   const isDualGene = data?.color_type === 'dual_gene'
+  const isContinuous = data?.color_type === 'continuous'
+
+  // Draggable legend position
+  const [legendOff, setLegendOff] = useState({ x: 0, y: 0 })
+  const dragRef = useRef<{ active: boolean; startX: number; startY: number; offX: number; offY: number }>({
+    active: false, startX: 0, startY: 0, offX: 0, offY: 0,
+  })
+
+  const legendRef = useRef<HTMLDivElement>(null)
+
+  const onDragStart = useCallback((clientX: number, clientY: number) => {
+    const d = dragRef.current
+    d.active = true
+    d.startX = clientX
+    d.startY = clientY
+    d.offX = legendOff.x
+    d.offY = legendOff.y
+  }, [legendOff])
+
+  const onDragMove = useCallback((clientX: number, clientY: number) => {
+    const d = dragRef.current
+    if (!d.active) return
+    setLegendOff({ x: d.offX + clientX - d.startX, y: d.offY + clientY - d.startY })
+  }, [])
+
+  const onDragEnd = useCallback(() => {
+    dragRef.current.active = false
+  }, [])
+
+  useEffect(() => {
+    const onMouseMove = (e: MouseEvent) => onDragMove(e.clientX, e.clientY)
+    const onMouseUp = () => onDragEnd()
+    const onTouchMove = (e: TouchEvent) => { if (e.touches[0]) onDragMove(e.touches[0].clientX, e.touches[0].clientY) }
+    const onTouchEnd = () => onDragEnd()
+    window.addEventListener('mousemove', onMouseMove)
+    window.addEventListener('mouseup', onMouseUp)
+    window.addEventListener('touchmove', onTouchMove, { passive: true })
+    window.addEventListener('touchend', onTouchEnd)
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove)
+      window.removeEventListener('mouseup', onMouseUp)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('touchend', onTouchEnd)
+    }
+  }, [onDragMove, onDragEnd])
 
   useEffect(() => {
     if (!chartRef.current) return
@@ -52,6 +98,7 @@ export default function UmapPlot({
     }
 
     const opt: echarts.EChartsOption = {
+      visualMap: { show: false } as any,
       backgroundColor: 'transparent',
       grid: { left: 35, right: 10, top: 10, bottom: 25 },
       xAxis: {
@@ -79,21 +126,6 @@ export default function UmapPlot({
         top: 0,
         iconStyle: { borderColor: '#999', borderWidth: 1 },
       },
-      ...(!isDualGene && isContinuous && data.legend[0] ? {
-        visualMap: {
-          show: true,
-          min: data.legend[0].min ?? 0,
-          max: data.legend[0].max ?? 1,
-          dimension: 2,
-          inRange: { color: ['#fff5f0', '#fee0d2', '#fc9272', '#de2d26', '#a50f15'] },
-          text: ['High', 'Low'],
-          textStyle: { fontSize: 9, color: '#666' },
-          right: 15,
-          bottom: 40,
-          width: 10,
-          height: 130,
-        } satisfies echarts.VisualMapComponentOption,
-      } : {}),
       series: [{
         type: 'scatter',
         data: scatterData as any,
@@ -167,29 +199,33 @@ export default function UmapPlot({
         )}
         <div ref={chartRef} className="w-full h-full" />
 
-        {/* Dual-gene legend — each gene's gradient bar */}
+        {/* Dual-gene 2D Color Threshold map (draggable) */}
         {isDualGene && data.legend.length >= 2 && (
-          <div className="absolute top-1 right-1 bg-white/90 rounded-lg border border-gray-200 p-2.5 text-[11px] shadow-md backdrop-blur-sm max-w-[200px]">
-            <div className="flex items-center gap-1.5 mb-1">
-              <span className="w-3 h-3 rounded-sm shrink-0" style={{ background: 'linear-gradient(135deg, #fff5f0, #a50f15)' }} />
-              <span className="text-gray-700 truncate flex-1">{data.legend[0].name}</span>
-            </div>
-            <div className="text-[9px] text-gray-400 mb-2.5 pl-5">
-              {data.legend[0].min != null ? data.legend[0].min.toFixed(4) : '0'} — {data.legend[0].max != null ? data.legend[0].max.toFixed(4) : '1'}
-            </div>
-            <div className="flex items-center gap-1.5 mb-1">
-              <span className="w-3 h-3 rounded-sm shrink-0" style={{ background: 'linear-gradient(135deg, #f0fff5, #15a50f)' }} />
-              <span className="text-gray-700 truncate flex-1">{data.legend[1].name}</span>
-            </div>
-            <div className="text-[9px] text-gray-400 pl-5">
-              {data.legend[1].min != null ? data.legend[1].min.toFixed(4) : '0'} — {data.legend[1].max != null ? data.legend[1].max.toFixed(4) : '1'}
-            </div>
+          <div
+            ref={legendRef}
+            onMouseDown={(e) => onDragStart(e.clientX, e.clientY)}
+            onTouchStart={(e) => { if (e.touches[0]) onDragStart(e.touches[0].clientX, e.touches[0].clientY) }}
+            className="absolute cursor-grab active:cursor-grabbing"
+            style={{ top: 1 + legendOff.y, right: 1 - legendOff.x }}
+          >
+            <DualGeneColorMap
+              gene1Name={data.legend[0].name}
+              gene2Name={data.legend[1].name}
+              gene1Max={data.legend[0].max ?? 0}
+              gene2Max={data.legend[1].max ?? 0}
+            />
           </div>
         )}
 
-        {/* Standard categorical legend (CellType, Patient, Sample) */}
+        {/* Standard categorical legend (CellType, Patient, Sample) — draggable */}
         {data?.color_type === 'categorical' && data.legend.length > 0 && data.legend.length <= 100 && (
-          <div className="absolute top-1 right-1 bg-white/90 rounded-lg border border-gray-200 p-2 text-[11px] max-h-[85%] overflow-y-auto max-w-[200px] shadow-md backdrop-blur-sm">
+          <div
+            ref={legendRef}
+            onMouseDown={(e) => onDragStart(e.clientX, e.clientY)}
+            onTouchStart={(e) => { if (e.touches[0]) onDragStart(e.touches[0].clientX, e.touches[0].clientY) }}
+            className="absolute cursor-grab active:cursor-grabbing bg-white/90 rounded-lg border border-gray-200 p-2 text-[11px] max-h-[85%] overflow-y-auto max-w-[200px] shadow-md backdrop-blur-sm"
+            style={{ top: 1 + legendOff.y, right: 1 - legendOff.x }}
+          >
             {data.legend.map((item) => (
               <div key={item.name} className="flex items-center gap-2 py-[2px] hover:bg-gray-50 rounded px-1 -mx-1">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
@@ -197,6 +233,36 @@ export default function UmapPlot({
                 {item.count != null && <span className="text-gray-400 ml-auto tabular-nums">{formatNumber(item.count)}</span>}
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Single-gene expression legend (draggable gradient bar) */}
+        {isContinuous && data.legend[0] && (
+          <div
+            ref={legendRef}
+            onMouseDown={(e) => onDragStart(e.clientX, e.clientY)}
+            onTouchStart={(e) => { if (e.touches[0]) onDragStart(e.touches[0].clientX, e.touches[0].clientY) }}
+            className="absolute cursor-grab active:cursor-grabbing bg-white/90 rounded-lg border border-gray-200 p-2 shadow-md backdrop-blur-sm select-none"
+            style={{ top: 1 + legendOff.y, right: 1 - legendOff.x }}
+          >
+            <div className="flex items-stretch gap-2">
+              {/* Gradient bar */}
+              <div
+                className="w-3 rounded-sm shrink-0"
+                style={{
+                  height: 80,
+                  background: 'linear-gradient(to top, #fff5f0, #fee0d2, #fc9272, #de2d26, #a50f15)',
+                }}
+              />
+              {/* Labels */}
+              <div className="flex flex-col justify-between text-[10px] text-gray-500 leading-none py-0.5">
+                <span>{data.legend[0].max != null ? data.legend[0].max.toFixed(2) : ''}</span>
+                <span>{data.legend[0].min != null ? data.legend[0].min.toFixed(2) : ''}</span>
+              </div>
+            </div>
+            <div className="text-[10px] text-gray-500 font-medium text-center mt-1 pt-1 border-t border-gray-100">
+              {data.legend[0].name}
+            </div>
           </div>
         )}
       </div>

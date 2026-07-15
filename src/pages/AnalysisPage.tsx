@@ -28,8 +28,12 @@ export default function AnalysisPage() {
 
   // Controls
   const [colorBy, setColorBy] = useState('CellType')
-  const [geneName, setGeneName] = useState('')
-  const [geneName2, setGeneName2] = useState('')
+  const [geneName, setGeneName] = useState(() => {
+    try { return sessionStorage.getItem('gensci_gene_name') ?? '' } catch { return '' }
+  })
+  const [geneName2, setGeneName2] = useState(() => {
+    try { return sessionStorage.getItem('gensci_gene_name2') ?? '' } catch { return '' }
+  })
   const [umapPalette, setUmapPalette] = useState('default')
   const [activeTab, setActiveTab] = useState(() => {
     try {
@@ -42,6 +46,14 @@ export default function AnalysisPage() {
   useEffect(() => {
     try { sessionStorage.setItem('gensci_active_tab', String(activeTab)) } catch { /* ignore */ }
   }, [activeTab])
+
+  // Persist gene names across page refreshes
+  useEffect(() => {
+    try { sessionStorage.setItem('gensci_gene_name', geneName) } catch { /* ignore */ }
+  }, [geneName])
+  useEffect(() => {
+    try { sessionStorage.setItem('gensci_gene_name2', geneName2) } catch { /* ignore */ }
+  }, [geneName2])
 
   const TABS = [
     { label: 'Study Info', icon: FileText, short: 'Study Info' },

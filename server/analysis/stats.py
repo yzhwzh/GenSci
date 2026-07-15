@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 import anndata
 from scipy.stats import mannwhitneyu, fisher_exact
+from analysis.utils import resolve_gene_indices
+from config import OBS_COLUMNS
 
 from analysis.utils import resolve_gene_indices, resolve_group_column
 
@@ -31,8 +33,11 @@ def _get_per_sample_table(real_path: str, genes_str: str,
             adata.file.close()
             return {'error': f'{celltype_col} not found in obs'}
 
-        # Resolve group column
-        group_col = resolve_group_column(adata, group_col)
+        # Resolve group column (skip grouping when 'None')
+        if group_col and group_col != 'None':
+            group_col = resolve_group_column(adata, group_col)
+        else:
+            group_col = ''
 
         # Resolve genes
         genes = [g.strip() for g in genes_str.split(',') if g.strip()]
@@ -134,8 +139,11 @@ def _get_per_sample_mutest(real_path: str, genes_str: str,
             adata.file.close()
             return {'error': f'{celltype_col} not found'}
 
-        # Resolve group column
-        group_col = resolve_group_column(adata, group_col)
+        # Resolve group column (skip grouping when 'None')
+        if group_col and group_col != 'None':
+            group_col = resolve_group_column(adata, group_col)
+        else:
+            group_col = ''
 
         # Resolve genes (only first gene for this test)
         genes = [g.strip() for g in genes_str.split(',') if g.strip()]
@@ -406,3 +414,103 @@ def _get_aggregate_table(real_path: str, genes_str: str,
         import traceback
         traceback.print_exc()
         return {'error': str(e) + '\n' + traceback.format_exc()}
+
+
+# ═══════════════════════════════════════════════════════
+# Raw expression data download
+# ═══════════════════════════════════════════════════════
+
+MAX_GENES = 50
+MAX_ROWS = 100_000
+
+
+def _get_raw_expression(real_path: str, genes_str: str,
+                        cell_types_str: str = '') -> str:
+    """Build CSV string of obs metadata + gene expression for download.
+
+    Filters to specified cell types, enforces row/gene limits.
+    Returns CSV as a string (or 'error\\tmessage' on failure).
+    Genes and cell_types are comma-separated.
+    """
+    genes = [g.strip() for g in genes_str.split(',') if g.strip()]
+    if not genes:
+        return 'error\tNo genes specified'
+    if len(genes) > MAX_GENES:
+        return f'error\tToo many genes ({len(genes)}), max {MAX_GENES}'
+
+    req_ct = {c.strip() for c in cell_types_str.split(',') if c.strip()}
+
+    try:
+        adata = anndata.read_h5ad(real_path, backed='r')
+    except Exception as e:
+        return f'error\tFailed to read h5ad: {e}'
+
+    resolved = resolve_gene_indices(adata.var_names, genes)
+    valid = [(idx, name) for idx, name in resolved if idx >= 0]
+    if not valid:
+        adata.file.close()
+        return 'error\tNo valid genes found'
+
+    seen_idx = set()
+    deduped = []
+    for idx, name in valid:
+        if idx not in seen_idx:
+            seen_idx.add(idx)
+            deduped.append((idx, name))
+
+    obs_cols = [c for c in OBS_COLUMNS if c in adata.obs.columns]
+    ct_col = 'CellType' if 'CellType' in adata.obs.columns else (obs_cols[0] if obs_cols else '')
+    if not ct_col:
+        adata.file.close()
+        return 'error\tNo CellType-like column found in obs'
+
+    ct_vals = adata.obs[ct_col].values.astype(str)
+
+    if req_ct:
+        valid_mask = np.isin(ct_vals, list(req_ct))
+        matching = set(ct_vals[valid_mask])
+        if not matching:
+            available = sorted(set(ct_vals))
+            adata.file.close()
+            return f'error\tNone of the specified cell types found\nAvailable: {", ".join(available[:20])}'
+    else:
+        valid_mask = np.ones(adata.n_obs, dtype=bool)
+
+    row_indices = np.where(valid_mask)[0]
+    total = len(row_indices)
+    if total > MAX_ROWS:
+        row_indices = row_indices[:MAX_ROWS]
+        truncated = True
+    else:
+        truncated = False
+
+    # Pre-extract obs index (cell barcodes)
+    obs_index = adata.obs.index.values.astype(str)
+
+    header_cols = ['Cell'] + list(obs_cols) + [name for _, name in deduped]
+    csv_lines = [','.join(header_cols)]
+
+    X = adata.X
+    expr_data = {}
+    for g_idx, g_name in deduped:
+        col = X[:, g_idx]
+        expr_data[g_name] = col.toarray().flatten() if hasattr(col, 'toarray') else np.array(col).flatten()
+
+    for ri in row_indices:
+        row_vals = [obs_index[ri]]
+        for c in obs_cols:
+            v = str(adata.obs[c].values[ri])
+            if ',' in v:
+                v = f'"{v}"'
+            row_vals.append(v)
+        for _, g_name in deduped:
+            row_vals.append(f'{expr_data[g_name][ri]:.6f}')
+        csv_lines.append(','.join(row_vals))
+
+    adata.file.close()
+
+    if truncated:
+        last_col = header_cols[-1]
+        csv_lines.append(f'# TRUNCATED: {total} rows matched, showing first {MAX_ROWS}')
+
+    return '\n'.join(csv_lines)

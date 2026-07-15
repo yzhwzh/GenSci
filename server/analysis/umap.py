@@ -85,38 +85,29 @@ def _get_umap_data(real_path: Path, color_by: str = 'CellType',
                     max_g1 = max(sampled1) if sampled1 else 1
                     max_g2 = max(sampled2) if sampled2 else 1
 
-                    # Helper: interpolate between low and high RGB along a gradient
-                    def _gradient_at(norm_val: float,
-                                     low_rgb: tuple[int, int, int],
-                                     high_rgb: tuple[int, int, int]) -> tuple[int, int, int]:
-                        n = max(0.0, min(1.0, norm_val))
-                        return (
-                            int(low_rgb[0] + n * (high_rgb[0] - low_rgb[0])),
-                            int(low_rgb[1] + n * (high_rgb[1] - low_rgb[1])),
-                            int(low_rgb[2] + n * (high_rgb[2] - low_rgb[2])),
-                        )
-
                     points = []
                     colors_hex = []
                     for i in indices:
                         v1 = float(expr1[i])
                         v2 = float(expr2[i])
                         points.append([float(umap[i, 0]), float(umap[i, 1]), v1, v2])
-                        # Each gene: low=light (near white), high=fully saturated
-                        # Gene1 gradient: light pink → dark red (mirrors single-gene visualMap)
-                        c1 = _gradient_at(v1 / max_g1, (255, 245, 240), (165, 15, 21))
-                        # Gene2 gradient: light green → dark green
-                        c2 = _gradient_at(v2 / max_g2, (240, 255, 245), (21, 165, 15))
-                        # Average blend — both genes contribute naturally to the final color
-                        r = (c1[0] + c2[0]) // 2
-                        g = (c1[1] + c2[1]) // 2
-                        b = (c1[2] + c2[2]) // 2
+                        # Seurat-style channel mapping:
+                        #   Gene1 → Red channel, Gene2 → Green channel
+                        #   Both low → light gray, Both high → yellow
+                        r_norm = min(1.0, v1 / max_g1) if max_g1 > 0 else 0.0
+                        g_norm = min(1.0, v2 / max_g2) if max_g2 > 0 else 0.0
+                        if r_norm < 0.015 and g_norm < 0.015:
+                            r, g, b = 237, 237, 237  # lightgray for double-negative
+                        else:
+                            r = int(51 + r_norm * 204)
+                            g = int(51 + g_norm * 204)
+                            b = 51  # fixed low blue
                         colors_hex.append(f'#{r:02x}{g:02x}{b:02x}')
 
                     legend = [
-                        {"name": f"Gene1: {gene1_name}", "color": "#e74c3c",
+                        {"name": gene1_name, "color": "#e74c3c",
                          "min": round(min(sampled1), 4), "max": round(max(sampled1), 4)},
-                        {"name": f"Gene2: {gene2_name}", "color": "#27ae60",
+                        {"name": gene2_name, "color": "#27ae60",
                          "min": round(min(sampled2), 4), "max": round(max(sampled2), 4)},
                     ]
         elif color_by in adata.obs.columns:

@@ -246,6 +246,41 @@ Literature Agent 在迭代接近上限时无法及时总结。
 
 ---
 
+## B13. `window.location.reload` 只读属性导致页面白屏 (2026-07-15)
+
+### 现象
+页面白屏，React 无法挂载，`#root` 元素为空。控制台报 TypeError。
+
+### 根因
+ES modules 运行在严格模式下，`window.location.reload` 是只读属性（`configurable: false, writable: false`），直接赋值抛出：
+```
+TypeError: Cannot assign to read only property 'reload' of object '[object Location]'
+```
+
+### 修复
+改用 `window.addEventListener('beforeunload', ...)` —— SSE 活跃时拦截页面卸载事件，静默取消不弹框。
+
+### 涉及文件
+- `src/api/analysis.ts`
+
+---
+
+## B14. Vite oxc 解析器括号对齐错误 (2026-07-15)
+
+### 现象
+Vite 返回 500，页面白屏。`tsc --noEmit` 通过但 Vite 的 oxc 解析器报 PARSE_ERROR。
+
+### 根因
+Vite 8 使用 oxc（Rust TS 解析器），对嵌套 `try {} finally {}` 的括号缩进比 `tsc` 更严格。
+
+### 修复
+确保 `try` / `catch` / `finally` 的闭合括号与打开语句**缩进层级一致**。
+
+### 涉及文件
+- `src/api/analysis.ts`
+
+---
+
 ## 附录：修复清单总览
 
 | ID | 缺陷 | 类型 | 严重度 | 日期 | 涉及文件数 |
@@ -262,7 +297,9 @@ Literature Agent 在迭代接近上限时无法及时总结。
 | B10 | ALL_TOOLS 线程不安全 | 架构 | MEDIUM | 07-13 | 1 |
 | B11 | 后端端口混乱 | 运维 | HIGH | 07-14 | 2 |
 | B12 | Literature nudge 不足 | 功能 | MEDIUM | 07-13 | 2 |
+| B13 | `window.location.reload` 只读属性 | 运行时 | CRITICAL | 07-15 | 1 |
+| B14 | oxc 解析器括号对齐 | 构建 | CRITICAL | 07-15 | 1 |
 
 ---
 
-*文档创建于 2026-07-15，后续发现新缺陷请按 B13、B14... 追加。*
+*文档创建于 2026-07-15，后续发现新缺陷请按 B15、B16... 追加。*

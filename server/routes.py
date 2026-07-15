@@ -23,7 +23,7 @@ from search import _search_datasets
 from pubmed import _fetch_abstract
 from analysis.umap import _get_umap_data
 from analysis.expression import _get_expression_stats
-from analysis.stats import _get_per_sample_table, _get_per_sample_mutest, _get_aggregate_table
+from analysis.stats import _get_per_sample_table, _get_per_sample_mutest, _get_aggregate_table, _get_raw_expression
 from analysis.plots import _generate_plot, _generate_cell_ratio_plot, _generate_umap_ratio_plots
 from analysis.utils import CATEGORICAL_PALETTE_MAP
 from search import _get_genes
@@ -652,6 +652,58 @@ def handle_online_count(handler, q):
 
 
 # ─── Route table ──────────────────────────────────────────────
+def handle_cell_types(handler, q):
+    """Return unique CellType values for a dataset."""
+    real_path_str = q.get('real_path', '')
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+    try:
+        import anndata
+        adata = anndata.read_h5ad(str(real_path), backed='r')
+        ct_col = 'CellType' if 'CellType' in adata.obs.columns else (list(adata.obs.columns)[0] if len(adata.obs.columns) else '')
+        if ct_col:
+            types = sorted(set(str(v) for v in adata.obs[ct_col].values))
+        else:
+            types = []
+        adata.file.close()
+        handler._json({'cell_types': types})
+    except Exception as e:
+        handler._send_error(str(e))
+
+
+def handle_raw_expression(handler, data):
+    """Download raw expression data as CSV.
+
+    POST body: { real_path, genes (comma-sep), cell_types (comma-sep) }
+    Returns CSV with Content-Disposition attachment.
+    """
+    real_path_str = (data or {}).get('real_path', '')
+    genes_str = (data or {}).get('genes', '')
+    cell_types_str = (data or {}).get('cell_types', '')
+
+    real_path = validate_real_path(real_path_str)
+    if not real_path or not real_path.is_file():
+        handler._send_error('Invalid file path')
+        return
+
+    csv = _get_raw_expression(str(real_path), genes_str, cell_types_str)
+
+    if csv.startswith('error\t'):
+        handler._send_error(csv[6:])
+        return
+
+    csv_bytes = csv.encode('utf-8')
+    handler.send_response(200)
+    handler.send_header('Content-Type', 'text/csv; charset=utf-8')
+    handler.send_header('Content-Length', str(len(csv_bytes)))
+    handler.send_header('Content-Disposition', 'attachment; filename="raw_expression.csv"')
+    handler.send_header('Access-Control-Allow-Origin', '*')
+    handler.end_headers()
+    handler.wfile.write(csv_bytes)
+
+
 ROUTES = {
     ('POST', '/api/heartbeat'): handle_heartbeat,
     ('GET', '/api/online-count'): handle_online_count,
@@ -679,4 +731,6 @@ ROUTES = {
     ('POST', '/api/milestone'): handle_milestone,
     ('GET', '/api/skill-plot'): handle_get_skill_plot,
     ('GET', '/api/results'): handle_results_list,
+    ('POST', '/api/raw-expression'): handle_raw_expression,
+    ('GET', '/api/cell-types'): handle_cell_types,
 }

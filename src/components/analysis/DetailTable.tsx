@@ -24,9 +24,11 @@ const COLUMNS = [
 export default function DetailTable({
   realPath,
   gene,
+  conditionCol = 'Group',
 }: {
   realPath: string
   gene: string
+  conditionCol?: string
 }) {
   const [rows, setRows] = useState<PerSampleRow[]>([])
   const [loading, setLoading] = useState(false)
@@ -37,14 +39,14 @@ export default function DetailTable({
   useEffect(() => {
     if (!realPath || !gene) return
     setLoading(true)
-    const params = new URLSearchParams({ real_path: realPath, genes: gene, group_col: 'Group' })
+    const params = new URLSearchParams({ real_path: realPath, genes: gene, group_col: conditionCol })
     cachedFetch<{ rows?: PerSampleRow[]; error?: string }>(`/api/per-sample-table?${params}`)
       .then(d => {
         if (d.rows) setRows(d.rows)
         else console.error('Table error:', d.error)
       }).catch(e => console.error(e))
       .finally(() => setLoading(false))
-  }, [realPath, gene])
+  }, [realPath, gene, conditionCol])
 
   if (loading) {
     return <div className="flex items-center justify-center py-4 text-xs text-gray-400"><Loader2 className="w-4 h-4 animate-spin mr-1" />Loading table...</div>

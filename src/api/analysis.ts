@@ -296,3 +296,27 @@ export async function fetchUmapRatioPlots(
   return cachedFetch<UmapRatioPlots>(`/api/umap-ratio-plots?${params}`)
 }
 
+export async function fetchCellTypes(realPath: string): Promise<string[]> {
+  const data = await apiFetch<{ cell_types: string[] }>(
+    `/api/cell-types?real_path=${encodeURIComponent(realPath)}`
+  )
+  return Array.isArray(data.cell_types) ? data.cell_types : []
+}
+
+export async function fetchRawExpression(
+  realPath: string,
+  genes: string,
+  cellTypes: string,
+): Promise<Blob> {
+  const response = await fetch('/api/raw-expression', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ real_path: realPath, genes, cell_types: cellTypes }),
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    throw new Error(body.error || `HTTP ${response.status}`)
+  }
+  return response.blob()
+}
+

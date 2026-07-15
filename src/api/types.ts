@@ -65,7 +65,7 @@ export interface UmapData {
   points: [number, number][]
   colors: string[]
   legend: UmapLegendItem[]
-  color_type: 'categorical' | 'continuous'
+  color_type: 'categorical' | 'continuous' | 'dual_gene'
   n_cells: number
   sampled: boolean
   sample_step: number

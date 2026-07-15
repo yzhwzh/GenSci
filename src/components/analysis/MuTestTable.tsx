@@ -8,11 +8,13 @@ export default function MuTestTable({
   realPath,
   gene,
   minCells,
+  conditionCol = 'Group',
   variant = 'both',
 }: {
   realPath: string
   gene: string
   minCells?: number
+  conditionCol?: string
   /** Which table(s) to render: 'mean', 'pct', or 'both' */
   variant?: 'both' | 'mean' | 'pct'
 }) {
@@ -23,7 +25,7 @@ export default function MuTestTable({
   useEffect(() => {
     if (!realPath || !gene) return
     setLoading(true)
-    const params = new URLSearchParams({ real_path: realPath, genes: gene, group_col: 'Group' })
+    const params = new URLSearchParams({ real_path: realPath, genes: gene, group_col: conditionCol })
     if (minCells !== undefined) { params.set('min_cells', String(minCells)) }
     cachedFetch<MutestResult>(`/api/per-sample-mutest?${params}`)
       .then(d => {
@@ -31,7 +33,7 @@ export default function MuTestTable({
         else console.error('MU test error:', (d as any).error)
       }).catch(e => console.error(e))
       .finally(() => setLoading(false))
-  }, [realPath, gene, minCells])
+  }, [realPath, gene, minCells, conditionCol])
 
   if (loading) return <div className="flex items-center justify-center py-4 text-xs text-gray-400"><Loader2 className="w-4 h-4 animate-spin mr-1" />Loading MU test...</div>
   if (!data) return <div className="text-xs text-gray-400 py-4 text-center">No MU test data</div>

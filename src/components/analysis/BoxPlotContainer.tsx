@@ -5,6 +5,7 @@ import PlotImage from './PlotImage'
 import DetailTable from './DetailTable'
 import MuTestTable from './MuTestTable'
 import DragHandle from './DragHandle'
+import RawDataDownload from './RawDataDownload'
 
 export default function BoxPlotContainer({
   realPath,
@@ -23,8 +24,7 @@ export default function BoxPlotContainer({
   const [minCells, setMinCells] = useState(10)
   const [palette, setPalette] = useState('default')
   const [boxHeights, setBoxHeights] = useState([250, 160])
-  const [sec3Height, setSec3Height] = useState(200)
-  const [sec4Height, setSec4Height] = useState(200)
+  const [tableHeight, setTableHeight] = useState(200)
   const DRAG_H = 5
 
   useEffect(() => {
@@ -34,9 +34,7 @@ export default function BoxPlotContainer({
       const total = el.clientHeight
       const tbH = toolbarRef.current?.clientHeight ?? 36
       const used = tbH + boxHeights[0]! + DRAG_H + boxHeights[1]! + DRAG_H + DRAG_H
-      const remaining = Math.max(120, total - used)
-      setSec3Height(Math.max(60, remaining * 0.5))
-      setSec4Height(Math.max(60, remaining * 0.5))
+      setTableHeight(Math.max(120, total - used))
     })
     ro.observe(el)
     return () => ro.disconnect()
@@ -103,6 +101,7 @@ export default function BoxPlotContainer({
           className="text-xs border border-gray-200 rounded px-2 py-0.5 bg-white text-gray-700 outline-none focus:border-blue-400">
           {PALETTE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
+        <RawDataDownload realPath={realPath} />
       </div>
 
       <div className="min-h-0 overflow-hidden flex flex-col" style={{ height: boxHeights[0]! }}>
@@ -120,7 +119,7 @@ export default function BoxPlotContainer({
 
       <div className="bg-white overflow-hidden flex flex-col" style={{ height: boxHeights[1]! }}>
         <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-1 pb-0.5 shrink-0">Detail Table</div>
-        <div className="flex-1 min-h-0 overflow-auto"><DetailTable realPath={realPath} gene={selectedGene} /></div>
+        <div className="flex-1 min-h-0 overflow-auto"><DetailTable realPath={realPath} gene={selectedGene} conditionCol={conditionCol} /></div>
       </div>
 
       <DragHandle onDrag={useCallback((d: number) => {
@@ -131,24 +130,13 @@ export default function BoxPlotContainer({
         })
       }, [])} />
 
-      <div className="bg-white overflow-hidden flex flex-col" style={{ height: sec3Height }}>
-        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-1 pb-0.5 shrink-0">Mean Expression — MU test P-values</div>
-        <div className="flex-1 min-h-0 overflow-auto"><MuTestTable realPath={realPath} gene={selectedGene} minCells={minCells} variant="mean" /></div>
-      </div>
-
-      <DragHandle onDrag={useCallback((d: number) => {
-        setSec3Height(prev => {
-          const next = prev + d
-          const minH = 60
-          if (next < minH) return prev
-          setSec4Height(h => Math.max(minH, h - d))
-          return next
-        })
-      }, [])} />
-
-      <div className="bg-white overflow-hidden flex flex-col" style={{ height: sec4Height }}>
-        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-1 pb-0.5 shrink-0">Expression % — MU test P-values</div>
-        <div className="flex-1 min-h-0 overflow-auto"><MuTestTable realPath={realPath} gene={selectedGene} minCells={minCells} variant="pct" /></div>
+      <div className="bg-white overflow-hidden flex flex-col" style={{ height: tableHeight }}>
+        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-1 pb-0.5 shrink-0">
+          {metric === 'mean_expression' ? 'Mean Expression' : 'Expression %'} — MU test P-values
+        </div>
+        <div className="flex-1 min-h-0 overflow-auto">
+          <MuTestTable realPath={realPath} gene={selectedGene} minCells={minCells} conditionCol={conditionCol} variant={metric === 'mean_expression' ? 'mean' : 'pct'} />
+        </div>
       </div>
     </div>
   )
