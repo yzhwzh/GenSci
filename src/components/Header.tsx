@@ -28,6 +28,7 @@ export default function Header() {
   const inputRef = useRef<HTMLInputElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
@@ -38,17 +39,27 @@ export default function Header() {
       return
     }
     timerRef.current = setTimeout(() => {
+      // Cancel any previous in-flight request
+      abortRef.current?.abort()
+      const controller = new AbortController()
+      abortRef.current = controller
       setLoading(true)
-      searchDatasets(q)
+      searchDatasets(q, controller.signal)
         .then((data) => {
           const res = Array.isArray(data.results) ? data.results : []
           setPreview(res.slice(0, 6))
           setShowDropdown(true)
         })
-        .catch(() => setPreview([]))
+        .catch((err) => {
+          if (err?.name === 'AbortError') return
+          setPreview([])
+        })
         .finally(() => setLoading(false))
     }, 250)
-    return () => { if (timerRef.current) clearTimeout(timerRef.current) }
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+      abortRef.current?.abort()
+    }
   }, [query])
 
   useEffect(() => {

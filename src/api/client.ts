@@ -10,9 +10,9 @@ export async function apiFetch<T>(url: string, options?: RequestInit): Promise<T
   return res.json() as Promise<T>
 }
 
-export async function cachedFetch<T>(url: string): Promise<T> {
+export async function cachedFetch<T>(url: string, ttl = CACHE_TTL): Promise<T> {
   const cached = apiCache.get(url)
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+  if (cached && Date.now() - cached.timestamp < ttl) {
     return cached.data as T
   }
   const data = await apiFetch<T>(url)

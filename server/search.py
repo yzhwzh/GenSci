@@ -6,13 +6,16 @@ from pathlib import Path
 
 import anndata
 
-from config import OBS_COLUMNS
 from scanner import datasets, datasets_lock
 from caches import LRUCache
 
 
 # Cache for gene names: key = (str(real_path), mtime), value = set of gene names
+# Used by routes.py handle_search_genes() for gene autocomplete
 _gene_cache = LRUCache(max_size=500)
+
+# Cache for search results: key = query string (lowercase), value = list[dict]
+_search_result_cache = LRUCache(max_size=200)
 
 
 def _get_genes(real_path: Path, mtime: float) -> set:
@@ -32,11 +35,21 @@ def _get_genes(real_path: Path, mtime: float) -> set:
         return set()
 
 
+def _clear_search_cache():
+    """Clear the search result cache (called by scanner when datasets change)."""
+    _search_result_cache.clear()
+
+
 def _search_datasets(query: str) -> list[dict]:
-    """Search across all datasets for matching genes, diseases, cell types, etc."""
+    """Search across all datasets for matching diseases, PMIDs, cell types, etc."""
     q = query.strip().lower()
     if not q:
         return []
+
+    # Check result cache
+    cached = _search_result_cache.get(q)
+    if cached is not None:
+        return cached
 
     with datasets_lock:
         all_ds = datasets[:]
@@ -45,8 +58,6 @@ def _search_datasets(query: str) -> list[dict]:
     seen = set()
 
     for ds in all_ds:
-        real_path = Path(ds['real_path']) if ds.get('real_path') else None
-        mtime = real_path.stat().st_mtime if real_path and real_path.exists() else 0
         matches = []
 
         # 1. Match disease (directory name)
@@ -66,29 +77,12 @@ def _search_datasets(query: str) -> list[dict]:
         if tobs and q in tobs.lower():
             matches.append(('sample_type', tobs))
 
-        # 5. Match CellType names
-        if 'CellType' in OBS_COLUMNS and real_path and mtime:
-            try:
-                adata = anndata.read_h5ad(str(real_path), backed='r')
-                if 'CellType' in adata.obs.columns:
-                    cts = adata.obs['CellType'].dropna().unique()
-                    for ct in cts:
-                        if q in str(ct).lower():
-                            matches.append(('celltype', str(ct)))
-                            break
-                adata.file.close()
-            except Exception:
-                pass
-
-        # 6. Match gene names (var_names)
-        if real_path and mtime:
-            genes = _get_genes(real_path, mtime)
-            # Exact match first, then partial
-            matched_genes = [g for g in genes if q == g.lower()]
-            if not matched_genes:
-                matched_genes = [g for g in genes if q in g.lower()]
-            for g in matched_genes[:3]:  # limit to 3 gene matches per dataset
-                matches.append(('gene', g))
+        # 5. Match CellType names (pre-cached by scanner, no file I/O)
+        cts = ds.get('celltype_names', [])
+        for ct in cts:
+            if q in str(ct).lower():
+                matches.append(('celltype', str(ct)))
+                break
 
         if matches:
             key = (ds['tissue'], ds['disease'], ds['pmid'])
@@ -99,4 +93,5 @@ def _search_datasets(query: str) -> list[dict]:
                     'search_matches': matches,
                 })
 
+    _search_result_cache.set(q, results)
     return results

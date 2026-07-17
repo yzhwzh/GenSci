@@ -22,9 +22,6 @@ datasets_lock = threading.Lock()
 # Cache for obs statistics: key = (str(real_path), mtime), value = dict of stats
 _obs_cache = LRUCache(max_size=1000)
 
-# Cache for gene names: key = (str(real_path), mtime), value = set of gene names
-_gene_cache = LRUCache(max_size=500)
-
 
 # ─── Persistent cache (survives restarts) ─────────────────────
 _cache_lock = threading.Lock()
@@ -82,6 +79,8 @@ def _read_obs_stats(real_path: Path, mtime: float) -> dict:
                     stats['group_dist'] = ', '.join(f'{g} {int(c)}c' for g, c in counts.items())
             elif col == 'Tissue':
                 stats['tissue_obs'] = unique[0] if len(unique) == 1 else ', '.join(str(u) for u in unique)
+            elif col == 'CellType':
+                stats['celltype_names'] = [str(v) for v in unique]
             else:
                 stats[f'{col.lower()}_dist'] = ''
         adata.file.close()
@@ -140,13 +139,13 @@ def resolve_h5ad(path: Path, cache: dict | None = None) -> dict | None:
                 'patient_count': cached.get('patient_count', 0),
                 'sample_count': cached.get('sample_count', 0),
                 'celltype_count': cached.get('celltype_count', 0),
+                'celltype_names': cached.get('celltype_names', []),
                 'group_dist': cached.get('group_dist', ''),
                 'tissue_obs': cached.get('tissue_obs', ''),
             }
 
     # Extract info from path structure: Data/<Species>/<Tissue>/<Disease>/<pmid>.<disease>.h5ad
     # Make path relative to DATA_DIR so parts start with species name
-    from config import DATA_DIRS
     rel = None
     for dd in DATA_DIRS:
         try:
@@ -200,6 +199,7 @@ def resolve_h5ad(path: Path, cache: dict | None = None) -> dict | None:
                 'patient_count': obs_stats.get('patient_count', 0),
                 'sample_count': obs_stats.get('sample_count', 0),
                 'celltype_count': obs_stats.get('celltype_count', 0),
+                'celltype_names': obs_stats.get('celltype_names', []),
                 'group_dist': obs_stats.get('group_dist', ''),
                 'tissue_obs': obs_stats.get('tissue_obs', ''),
             }
@@ -236,6 +236,13 @@ def scan_datasets():
             log_event('dataset_removed', f'Removed dataset: {tissue}/{disease} (PMID:{pmid})',
                       f'{tissue}/{disease} | PMID:{pmid}',
                       ui_message=f'Removed: {disease}')
+        # Invalidate search result cache when datasets change
+        if added or removed:
+            try:
+                from search import _clear_search_cache
+                _clear_search_cache()
+            except ImportError:
+                pass
         datasets.clear()
         datasets.extend(found)
 
