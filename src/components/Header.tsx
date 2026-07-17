@@ -121,7 +121,7 @@ export default function Header() {
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
                 onFocus={() => { if (preview.length) setShowDropdown(true) }}
-                placeholder="Search genes, cells, disease, PMID..."
+                placeholder="Search cells, disease, PMID..."
                 className="flex-1 bg-transparent outline-none text-sm text-brand-text placeholder:text-gray-400"
               />
               <button
