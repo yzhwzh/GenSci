@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" style="background:#F8FAFC;font-family:'Segoe UI',Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 935" style="background:#F8FAFC;font-family:'Segoe UI',Arial,sans-serif">
   <defs>
     <filter id="shadow"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#00000012"/></filter>
     <filter id="shadow-light"><feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#0000000A"/></filter>
@@ -31,29 +31,41 @@
   <!-- ════════════════════════════════════════════════════════════
        L2: FRONTEND
      ════════════════════════════════════════════════════════════ -->
-  <rect x="40" y="155" width="1120" height="100" rx="6" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1" filter="url(#shadow)"/>
+  <rect x="40" y="155" width="1120" height="155" rx="6" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1" filter="url(#shadow)"/>
   <text x="600" y="171" text-anchor="middle" font-size="10" font-weight="bold" fill="#166534">L2 — 前端应用 (Frontend SPA)</text>
   <text x="60" y="184" font-size="7" fill="#64748B" font-style="italic">React 19 · TypeScript 6 · Vite 8 · Tailwind v4 · ECharts 6</text>
 
-  <!-- Pages -->
-  <rect x="55" y="192" width="280" height="53" rx="4" fill="#FFFFFF" stroke="#86EFAC" stroke-width="0.8" filter="url(#shadow-light)"/>
-  <text x="195" y="206" text-anchor="middle" font-size="8" font-weight="bold" fill="#166534">📄 Pages</text>
-  <text x="65" y="220" font-size="6.8" fill="#475569">HomePage · TissuePage · DatasetPage</text>
-  <text x="65" y="235" font-size="6.8" fill="#475569">AnalysisPage · SearchPage</text>
+  <!-- HomePage -->
+  <rect x="55" y="192" width="320" height="65" rx="4" fill="#FFFFFF" stroke="#86EFAC" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="215" y="206" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#166534">🏠 HomePage (/)</text>
+  <text x="65" y="220" font-size="6.5" fill="#475569">  CoreDatasets — 28 组织卡片网格</text>
+  <text x="65" y="233" font-size="6.5" fill="#475569">  StatsTable — 组织×物种统计表</text>
+  <text x="65" y="246" font-size="6.5" fill="#475569">  TissueAtlas — SVG 人体/小鼠/猴 体图</text>
 
-  <!-- Components -->
-  <rect x="355" y="192" width="410" height="53" rx="4" fill="#FFFFFF" stroke="#86EFAC" stroke-width="0.8" filter="url(#shadow-light)"/>
-  <text x="560" y="206" text-anchor="middle" font-size="8" font-weight="bold" fill="#166534">🧩 Components</text>
-  <text x="365" y="220" font-size="6.5" fill="#475569">UmapPlot · BoxPlotContainer · ExpressionChartContainer</text>
-  <text x="365" y="235" font-size="6.5" fill="#475569">FreeAnalysisTab · StatsTable · DetailTable · MuTestTable</text>
+  <!-- TissuePage -->
+  <rect x="395" y="192" width="320" height="65" rx="4" fill="#FFFFFF" stroke="#86EFAC" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="555" y="206" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#166534">🔬 TissuePage (/tissue/:slug)</text>
+  <text x="405" y="220" font-size="6.5" fill="#475569">  DatasetTable — 数据集列表 + FilterDropdown</text>
+  <text x="405" y="233" font-size="6.5" fill="#475569">  LiteratureTab(Tissue Workspace) — LLM 文献</text>
+  <text x="405" y="246" font-size="6.5" fill="#475569">  RawDataDownload — CSV 导出</text>
 
-  <!-- API Client -->
-  <rect x="785" y="192" width="360" height="53" rx="4" fill="#FFFFFF" stroke="#86EFAC" stroke-width="0.8" filter="url(#shadow-light)"/>
-  <text x="965" y="206" text-anchor="middle" font-size="8" font-weight="bold" fill="#166534">📡 API Client Layer</text>
-  <text x="795" y="220" font-size="6.8" fill="#475569">api/client.ts (apiFetch + cachedFetch)</text>
-  <text x="795" y="235" font-size="6.8" fill="#475569">api/types.ts (reusable types) · api/analysis.ts</text>
+  <!-- AnalysisPage -->
+  <rect x="735" y="192" width="410" height="65" rx="4" fill="#FFFFFF" stroke="#86EFAC" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="940" y="206" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#166534">📊 AnalysisPage (/analysis/:tissue/:disease/:pmid)</text>
+  <text x="745" y="220" font-size="6.5" fill="#475569">  Tab0:InfoPanel · Tab1:UmapPlot+DualGeneColorMap</text>
+  <text x="745" y="233" font-size="6.5" fill="#475569">  Tab2:BoxPlotContainer+DetailTable+MuTestTable</text>
+  <text x="745" y="246" font-size="6.5" fill="#475569">  Tab3:ExpressionChartContainer+FisherTable</text>
 
-  <line x1="600" y1="257" x2="600" y2="270" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrow-down)"/>
+  <!-- Bottom row: shared components + API Client -->
+  <rect x="55" y="263" width="370" height="38" rx="4" fill="#FFFFFF" stroke="#86EFAC" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="240" y="278" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#166534">🔍 SearchPage + 共享组件</text>
+  <text x="65" y="293" font-size="6.5" fill="#475569">Header · ErrorBoundary · OnlineUsers · UpdateLog · FilterDropdown · ZoomableImage</text>
+
+  <rect x="445" y="263" width="700" height="38" rx="4" fill="#FFFFFF" stroke="#86EFAC" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="795" y="278" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#166534">📡 API Client Layer</text>
+  <text x="455" y="293" font-size="6.5" fill="#475569">api/client.ts (apiFetch/cachedFetch) · api/types.ts · api/analysis.ts · api/datasets.ts · api/search.ts</text>
+
+  <line x1="600" y1="312" x2="600" y2="325" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrow-down)"/>
 
   <!-- ════════════════════════════════════════════════════════════
        L3: BACKEND
