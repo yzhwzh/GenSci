@@ -1,4 +1,4 @@
-import { cachedFetch } from './client'
+import { cachedFetch, apiFetch } from './client'
 import type { DatasetInfo, StatsResponse } from './types'
 
 export async function fetchDatasets(tissue?: string): Promise<DatasetInfo[]> {
@@ -15,7 +15,8 @@ export async function fetchStats(): Promise<StatsResponse> {
 }
 
 export async function findDataset(tissue: string, disease: string, pmid: string): Promise<DatasetInfo | null> {
-  const datasets = await fetchDatasets()
+  // Bypass cache — scanner may have updated dataset list since last fetch
+  const datasets = await apiFetch<DatasetInfo[]>(`/api/datasets?t=${Date.now()}`)
   return datasets.find(
     (d) =>
       d.tissue.toLowerCase() === tissue.toLowerCase() &&
