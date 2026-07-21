@@ -167,7 +167,6 @@
     <text x="297" y="19" font-size="7" fill="#64748B">External</text>
     <line x1="360" y1="15" x2="390" y2="15" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrow-down)"/>
     <text x="397" y="19" font-size="7" fill="#64748B">Request flow</text>
-    <text x="1140" y="19" font-size="7" fill="#475569">第 1 页/共 1 页</text>
   </g>
 
   <!-- VERSION BADGE -->
