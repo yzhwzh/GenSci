@@ -136,17 +136,17 @@
   <rect x="40" y="542" width="1120" height="78" rx="6" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1" filter="url(#shadow)"/>
   <text x="600" y="558" text-anchor="middle" font-size="10" font-weight="bold" fill="#5B21B6">L4 — 外部集成 (External)</text>
 
-  <rect x="55" y="568" width="270" height="44" rx="5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="0.8" filter="url(#shadow-light)"/>
-  <text x="190" y="583" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B21B6">🧠 LLM Gateway</text>
-  <text x="190" y="599" text-anchor="middle" font-size="6.5" fill="#64748B">llm-gateway.ai.dgtmeta.com · Qwen3.5-397B</text>
+  <rect x="170" y="568" width="270" height="44" rx="5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="305" y="583" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B21B6">🧠 LLM Gateway</text>
+  <text x="305" y="599" text-anchor="middle" font-size="6.5" fill="#64748B">llm-gateway.ai.dgtmeta.com · Qwen3.5-397B</text>
 
-  <rect x="350" y="568" width="270" height="44" rx="5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="0.8" filter="url(#shadow-light)"/>
-  <text x="485" y="583" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B21B6">🔌 MCP Servers</text>
-  <text x="485" y="599" text-anchor="middle" font-size="6.5" fill="#64748B">GitHub · Playwright · Exa · Context7 · SeqThinking</text>
+  <rect x="465" y="568" width="270" height="44" rx="5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="600" y="583" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B21B6">🔌 MCP Servers</text>
+  <text x="600" y="599" text-anchor="middle" font-size="6.5" fill="#64748B">GitHub · Playwright · Exa · Context7 · SeqThinking</text>
 
-  <rect x="645" y="568" width="270" height="44" rx="5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="0.8" filter="url(#shadow-light)"/>
-  <text x="780" y="583" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B21B6">📚 EuropePMC</text>
-  <text x="780" y="599" text-anchor="middle" font-size="6.5" fill="#64748B">PubMed 文献摘要 · pubmed.py 封装</text>
+  <rect x="760" y="568" width="270" height="44" rx="5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="895" y="583" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B21B6">📚 EuropePMC</text>
+  <text x="895" y="599" text-anchor="middle" font-size="6.5" fill="#64748B">PubMed 文献摘要 · pubmed.py 封装</text>
 
   <!-- DATA FLOW -->
   <text x="1080" y="110" font-size="6.5" fill="#64748B" font-style="italic">Request</text>
