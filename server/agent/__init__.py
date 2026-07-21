@@ -221,6 +221,23 @@ def process_chat_streaming(
     else:
         working_messages[0] = {'role': 'system', 'content': system_prompt}
 
+    # ── Memory prefetch (对齐 Claude Code startRelevantMemoryPrefetch) ─────
+    # 非阻塞注入：在首轮请求前搜索相关记忆，无需 LLM 主动调用 memory_read
+    try:
+        from tools.MemoryReadTool import memory_read as _prefetch_memory
+        mem = _prefetch_memory(query=user_msg)
+        if mem and mem.get('n_results', 0) > 0:
+            preview = '\n'.join(
+                f"📝 {r['name']} ({r.get('type', '')}): {r.get('description', '')}"
+                for r in mem['results'][:3]
+            )
+            working_messages.append({
+                'role': 'system',
+                'content': f'<memory-prefetch>找到 {mem["n_results"]} 条相关记忆，可随时用 memory_read 读取详情：\n{preview}</memory-prefetch>',
+            })
+    except Exception:
+        pass  # Memory unavailable — non-critical
+
     _, api_type = _api_url_proxy(base_url)
     all_tool_results = []
     _start_time = time.time()

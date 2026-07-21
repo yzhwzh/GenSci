@@ -98,82 +98,105 @@ def _build_anthropic_request(messages, tools, model, api_key, base_url, temperat
 
 
 def _stream_sse(messages, tools, api_key, model, base_url, temperature, api_type):
-    """Unified SSE reader — yields OpenAI-style delta chunks."""
-    if api_type == 'anthropic':
-        url, body, headers = _build_anthropic_request(
-            messages, tools, model, api_key, base_url, temperature, stream=True)
-    else:
-        url = f'{base_url}/chat/completions'
-        body = {'model': model, 'messages': messages, 'temperature': temperature, 'stream': True}
-        if tools:
-            body['tools'] = tools
-            body['tool_choice'] = 'auto'
-        headers = {'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'}
+    """Unified SSE reader — yields OpenAI-style delta chunks.
 
-    if 'localhost' in url or '127.0.0.1' in url:
-        import urllib.request as _ur2
-        _opener = _ur2.build_opener(_ur2.ProxyHandler({})).open
-    else:
-        _opener = _urlopen
-    req = _Req(url, data=json.dumps(body).encode(), headers=headers, method='POST')
-    try:
-        with _opener(req, timeout=120) as resp:
-            while True:
-                line = resp.readline()
-                if not line:
-                    break
-                ld = line.decode('utf-8', errors='replace').rstrip('\r\n')
-                if not ld:
-                    continue
-                if api_type == 'anthropic':
-                    if not ld.startswith('data: '):
-                        continue
-                    try:
-                        data = json.loads(ld[6:])
-                    except json.JSONDecodeError:
-                        continue
-                    ev = data.get('type', '')
-                    if ev == 'content_block_start':
-                        block = data.get('content_block', {})
-                        if block.get('type') == 'text':
-                            yield {'choices': [{'delta': {'content': block.get('text', '')}}]}
-                        elif block.get('type') == 'tool_use':
-                            idx_val = data.get('index', 0)
-                            yield {'choices': [{'delta': {'tool_calls': [{
-                                'index': idx_val,
-                                'id': block.get('id', ''),
-                                'type': 'function',
-                                'function': {'name': block.get('name', ''), 'arguments': ''},
-                            }]}}]}
-                    elif ev == 'content_block_delta':
-                        delta = data.get('delta', {})
-                        if delta.get('type') == 'text_delta':
-                            yield {'choices': [{'delta': {'content': delta.get('text', '')}}]}
-                        elif delta.get('type') == 'input_json_delta':
-                            yield {'choices': [{'delta': {'tool_calls': [{
-                                'index': data.get('index', 0),
-                                'function': {'arguments': delta.get('partial_json', '')},
-                            }]}}]}
-                else:
-                    if not ld.startswith('data: '):
-                        continue
-                    ds = ld[6:].strip()
-                    if ds == '[DONE]':
-                        break
-                    try:
-                        yield json.loads(ds)
-                    except json.JSONDecodeError:
-                        continue
-    except _URLErr as e:
-        err = ''
+    Retries on transient server errors (502/503/504) with exponential backoff.
+    对齐 Claude Code: _call_llm() 已有相同重试逻辑，streaming 路径补上。
+    """
+    import time as _time
+    max_retries = 2
+    retry_delay = 1.0
+
+    for attempt in range(max_retries + 1):
+        if api_type == 'anthropic':
+            url, body, headers = _build_anthropic_request(
+                messages, tools, model, api_key, base_url, temperature, stream=True)
+        else:
+            url = f'{base_url}/chat/completions'
+            body = {'model': model, 'messages': messages, 'temperature': temperature, 'stream': True}
+            if tools:
+                body['tools'] = tools
+                body['tool_choice'] = 'auto'
+            headers = {'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'}
+
+        if 'localhost' in url or '127.0.0.1' in url:
+            import urllib.request as _ur2
+            _opener = _ur2.build_opener(_ur2.ProxyHandler({})).open
+        else:
+            _opener = _urlopen
+        req = _Req(url, data=json.dumps(body).encode(), headers=headers, method='POST')
         try:
-            err = e.read().decode('utf-8', errors='replace') if hasattr(e, 'read') else str(e)
-        except Exception:
-            err = str(e)
-        err = _re.sub(r'sk-[A-Za-z0-9]{10,}', 'sk-***', err)
-        yield {'error': err[:300]}
-    except Exception as e:
-        yield {'error': str(e)[:300]}
+            with _opener(req, timeout=120) as resp:
+                while True:
+                    line = resp.readline()
+                    if not line:
+                        break
+                    ld = line.decode('utf-8', errors='replace').rstrip('\r\n')
+                    if not ld:
+                        continue
+                    if api_type == 'anthropic':
+                        if not ld.startswith('data: '):
+                            continue
+                        try:
+                            data = json.loads(ld[6:])
+                        except json.JSONDecodeError:
+                            continue
+                        ev = data.get('type', '')
+                        if ev == 'content_block_start':
+                            block = data.get('content_block', {})
+                            if block.get('type') == 'text':
+                                yield {'choices': [{'delta': {'content': block.get('text', '')}}]}
+                            elif block.get('type') == 'tool_use':
+                                idx_val = data.get('index', 0)
+                                yield {'choices': [{'delta': {'tool_calls': [{
+                                    'index': idx_val,
+                                    'id': block.get('id', ''),
+                                    'type': 'function',
+                                    'function': {'name': block.get('name', ''), 'arguments': ''},
+                                }]}}]}
+                        elif ev == 'content_block_delta':
+                            delta = data.get('delta', {})
+                            if delta.get('type') == 'text_delta':
+                                yield {'choices': [{'delta': {'content': delta.get('text', '')}}]}
+                            elif delta.get('type') == 'input_json_delta':
+                                yield {'choices': [{'delta': {'tool_calls': [{
+                                    'index': data.get('index', 0),
+                                    'function': {'arguments': delta.get('partial_json', '')},
+                                }]}}]}
+                    else:
+                        if not ld.startswith('data: '):
+                            continue
+                        ds = ld[6:].strip()
+                        if ds == '[DONE]':
+                            break
+                        try:
+                            yield json.loads(ds)
+                        except json.JSONDecodeError:
+                            continue
+            return  # Success — exit retry loop
+        except _URLErr as e:
+            code = getattr(e, 'code', 0)
+            if code in (502, 503, 504) and attempt < max_retries:
+                _time.sleep(retry_delay * (2 ** attempt))
+                continue
+            err = ''
+            try:
+                err = e.read().decode('utf-8', errors='replace') if hasattr(e, 'read') else str(e)
+            except Exception:
+                err = str(e)
+            err = _re.sub(r'sk-[A-Za-z0-9]{10,}', 'sk-***', err)
+            yield {'error': err[:300]}
+            return
+        except Exception as e:
+            err_str = str(e)[:200]
+            is_transient = any(x in err_str.lower() for x in ('timeout', 'connection reset', 'connection refused', 'eof'))
+            if is_transient and attempt < max_retries:
+                _time.sleep(retry_delay * (2 ** attempt))
+                continue
+            yield {'error': err_str[:300]}
+            return
+    # All retries exhausted
+    yield {'error': 'LLM API unavailable after retries'}
 
 
 # ── Public API ────────────────────────────────────────────────
