@@ -1,5 +1,15 @@
 # CLAUDE.md — GenSci v3
 
+## 硬编码禁令
+
+**绝对禁止在代码中硬编码以下内容：**
+- 基因名/别名映射（GENE_ALIASES 词典等）→ 必须用 mygene.info API 查询
+- API key、密钥、token
+- 文件路径（必须用 config.py 或环境变量）
+- 依赖特定机器的路径（如 conda 安装路径）
+
+违反此规则的代码将被拒绝合并。
+
 ## Mandatory Development Workflow
 
 **Every new feature MUST follow this workflow. Do NOT skip stages.** V1/V2/V3 violated this — going forward it's enforced.

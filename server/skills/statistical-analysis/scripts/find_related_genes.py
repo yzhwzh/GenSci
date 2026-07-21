@@ -9,8 +9,55 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from scipy.stats import pearsonr, spearmanr
 
-GENE_ALIASES = {'PD1': 'PDCD1', 'PD-1': 'PDCD1', 'CD279': 'PDCD1', 'CD98HC': 'SLC3A2', 'TFR': 'TFRC'}
 _TS = str(int(time.time()))[-6:]  # unique suffix per run
+
+
+def _resolve_via_mygene(gene_names: list[str], species: str = 'human') -> dict[str, str]:
+    """Query mygene.info API to resolve gene aliases to official symbols.
+    Returns dict of {original_name: resolved_symbol} for resolved genes.
+    硬编码禁令: 基因别名必须通过 API 查询，不能硬编码。
+    """
+    import urllib.request, json, urllib.parse
+    resolved = {}
+    unresolved = []
+    for g in gene_names:
+        q = urllib.parse.quote(g)
+        url = f'https://mygene.info/v3/query?q={q}&fields=symbol,alias&species={species}&size=3'
+        try:
+            resp = urllib.request.urlopen(url, timeout=10)
+            hits = json.loads(resp.read()).get('hits', [])
+            for hit in hits:
+                sym = hit.get('symbol', '')
+                if sym and sym.lower() == g.lower():
+                    resolved[g] = sym
+                    break
+                aliases = hit.get('alias', [])
+                if isinstance(aliases, str):
+                    aliases = [aliases]
+                if g in aliases or g.lower() in [a.lower() for a in aliases]:
+                    resolved[g] = sym
+                    break
+            if g not in resolved:
+                unresolved.append(g)
+        except Exception:
+            unresolved.append(g)
+    if resolved:
+        print(f'Alias resolution (mygene.info):')
+        for orig, sym in resolved.items():
+            print(f'  {orig} → {sym}')
+    return resolved
+
+
+def _fuzzy_match(name: str, candidates: list[str]) -> list[str]:
+    """Find close matches for a gene name — case-insensitive, prefix, substring."""
+    name_l = name.lower()
+    exact = [c for c in candidates if c.lower() == name_l]
+    if exact: return exact
+    prefix = [c for c in candidates if c.lower().startswith(name_l) or name_l.startswith(c.lower())]
+    if prefix: return prefix[:5]
+    substr = [c for c in candidates if name_l in c.lower() or c.lower() in name_l]
+    return substr[:5]
+
 
 def main():
     h5ad_path = sys.argv[1]
@@ -25,6 +72,42 @@ def main():
     os.makedirs(outdir, exist_ok=True)
 
     import scanpy as sc
+    # ── 预验证基因名（只读 var/_index，不加载完整 h5ad） ──
+    import h5py
+    try:
+        with h5py.File(h5ad_path, 'r') as f:
+            var_names = [n.decode() if isinstance(n, bytes) else n for n in f['var']['_index'][:]]
+    except Exception:
+        adata_t = sc.read_h5ad(h5ad_path, backed='r')
+        var_names = list(adata_t.var_names)
+        adata_t.file.close()
+
+    # Step 1: 找缺失的基因名
+    missing = [g for g in genes if g not in var_names]
+    valid = [g for g in genes if g in var_names]
+
+    # Step 2: 通过 mygene.info API 解析别名（禁止硬编码）
+    if missing:
+        print(f'Genes not found in dataset: {", ".join(missing)}')
+        alias_map = _resolve_via_mygene(missing)
+        for orig, sym in alias_map.items():
+            if sym in var_names:
+                valid.append(sym)
+                missing.remove(orig)
+                print(f'  Resolved: {orig} → {sym} (found in dataset)')
+            else:
+                print(f'  Resolved: {orig} → {sym} (not in dataset)')
+        # Step 3: 模糊匹配建议
+        still_missing = [g for g in missing if g not in alias_map]
+        for g in still_missing:
+            hints = _fuzzy_match(g, var_names)
+            if hints:
+                print(f'  Did you mean `{g}` → {", ".join(hints[:3])}?')
+        if not valid:
+            print('Error: no valid genes to analyze'); sys.exit(1)
+        print(f'Proceeding with: {", ".join(valid)}')
+    genes = valid
+
     adata = sc.read_h5ad(h5ad_path)
     celltype_label = 'Total'
     if celltype:
@@ -36,16 +119,6 @@ def main():
         adata = adata[adata.obs[ct_col] == celltype].copy()
         celltype_label = celltype
         print(f'Filtered to {celltype}: {adata.n_obs} cells')
-    # Resolve aliases and validate gene names
-    genes = [GENE_ALIASES.get(g, g) for g in genes]
-    valid = [g for g in genes if g in adata.var_names]
-    missing = [g for g in genes if g not in adata.var_names]
-    if missing:
-        print(f'Warning: genes not found: {", ".join(missing)}')
-        print(f'Try: gene_info.py to look up correct symbols.')
-    if not valid:
-        print('Error: no valid genes to analyze'); sys.exit(1)
-    genes = valid
     expr = pd.DataFrame(adata[:, genes].X.toarray() if hasattr(adata[:, genes].X, 'toarray') else np.array(adata[:, genes].X), columns=genes, index=adata.obs_names)
     detected = expr > 0
 
