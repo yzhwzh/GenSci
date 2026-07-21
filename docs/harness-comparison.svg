@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" style="background:#F8FAFC;font-family:'Segoe UI',Arial,sans-serif">
+  <defs>
+    <filter id="shadow"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#00000018"/></filter>
+    <filter id="light"><feDropShadow dx="0" dy="0.5" stdDeviation="1" flood-color="#0000000A"/></filter>
+    <marker id="arrow-down" viewBox="0 0 10 10" refX="5" refY="10" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 0 0 L 5 10 L 10 0 z" fill="#64748B"/>
+    </marker>
+    <marker id="arrow-right" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/>
+    </marker>
+  </defs>
+
+  <!-- TITLE -->
+  <rect x="40" y="20" width="1120" height="48" rx="8" fill="#1E293B" filter="url(#shadow)"/>
+  <text x="600" y="50" text-anchor="middle" font-size="18" font-weight="bold" fill="#FFFFFF">Harness 架构对比 — Claude Code vs GenSci (Single-cell Atlas)</text>
+  <text x="600" y="82" text-anchor="middle" font-size="9" fill="#64748B">同一用户提问，在两个系统中的完整处理链路对比</text>
+
+  <!-- USER QUERY -->
+  <rect x="400" y="96" width="400" height="44" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="600" y="124" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E40AF">💬 用户提交问题</text>
+
+  <!-- Divider -->
+  <line x1="600" y1="142" x2="600" y2="840" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6,4"/>
+
+  <!-- Column labels -->
+  <rect x="60" y="155" width="250" height="28" rx="14" fill="#F97316" filter="url(#light)"/>
+  <text x="185" y="174" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFF">Claude Code (Anthropic)</text>
+  <rect x="630" y="155" width="260" height="28" rx="14" fill="#2563EB" filter="url(#light)"/>
+  <text x="760" y="174" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFF">GenSci (Single-cell Atlas)</text>
+
+  <!-- ═══════════════ CLAUDE CODE FLOW ═══════════════ -->
+  <line x1="500" y1="140" x2="185" y2="195" stroke="#64748B" stroke-width="1.2" marker-end="url(#arrow-right)"/>
+
+  <rect x="55" y="198" width="260" height="42" rx="6" fill="#FFF7ED" stroke="#F97316" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="185" y="216" text-anchor="middle" font-size="9" font-weight="bold" fill="#9A3412">① QueryEngine.submitMessage()</text>
+  <text x="185" y="231" text-anchor="middle" font-size="7" fill="#78350F">生命周期管理 · SDK 协议 · 会话状态</text>
+  <line x1="185" y1="240" x2="185" y2="256" stroke="#64748B" stroke-width="1.2" marker-end="url(#arrow-down)"/>
+
+  <rect x="55" y="260" width="260" height="52" rx="6" fill="#FFF7ED" stroke="#F97316" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="185" y="278" text-anchor="middle" font-size="9" font-weight="bold" fill="#9A3412">② 构建系统提示词</text>
+  <text x="65" y="294" font-size="7" fill="#78350F">getSystemPrompt(tools, model, mcp)</text>
+  <text x="65" y="306" font-size="7" fill="#78350F">getUserContext(CLAUDE.md, date) + git status</text>
+  <line x1="185" y1="312" x2="185" y2="328" stroke="#64748B" stroke-width="1.2" marker-end="url(#arrow-down)"/>
+
+  <rect x="55" y="332" width="260" height="38" rx="6" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="185" y="350" text-anchor="middle" font-size="9" font-weight="bold" fill="#9A3412">③ queryLoop() 【while true】</text>
+  <text x="185" y="364" text-anchor="middle" font-size="7" fill="#78350F">主循环：不断尝试直到完成或超限</text>
+
+  <rect x="55" y="378" width="260" height="220" rx="6" fill="#FFF7ED" stroke="#F97316" stroke-width="1" stroke-dasharray="4,3" filter="url(#light)"/>
+  <rect x="65" y="388" width="240" height="28" rx="4" fill="#FFFFFF" stroke="#FDBA74" stroke-width="0.8"/>
+  <text x="185" y="406" text-anchor="middle" font-size="7.5" fill="#78350F">📦 prepareMessages (compact/collapse)</text>
+  <line x1="185" y1="418" x2="185" y2="428" stroke="#CBD5E1" stroke-width="0.8" marker-end="url(#arrow-down)"/>
+  <rect x="65" y="430" width="240" height="28" rx="4" fill="#FFFFFF" stroke="#FDBA74" stroke-width="0.8"/>
+  <text x="185" y="448" text-anchor="middle" font-size="7.5" fill="#78350F">📡 callModel() → Anthropic API (streaming)</text>
+  <line x1="185" y1="460" x2="185" y2="470" stroke="#CBD5E1" stroke-width="0.8" marker-end="url(#arrow-down)"/>
+  <rect x="65" y="472" width="240" height="28" rx="4" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.8"/>
+  <text x="185" y="490" text-anchor="middle" font-size="7.5" fill="#78350F">🔀 响应含 tool_use？</text>
+  <line x1="110" y1="500" x2="110" y2="520" stroke="#CBD5E1" stroke-width="0.8" marker-end="url(#arrow-down)"/>
+  <rect x="65" y="522" width="110" height="24" rx="4" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="0.8"/>
+  <text x="120" y="538" text-anchor="middle" font-size="7" fill="#065F46">✅ 是 → 执行工具</text>
+  <rect x="185" y="522" width="110" height="24" rx="4" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.8"/>
+  <text x="240" y="538" text-anchor="middle" font-size="7" fill="#991B1B">❌ 否 → 返回结果</text>
+  <line x1="175" y1="546" x2="240" y2="560" stroke="#CBD5E1" stroke-width="0.8" marker-end="url(#arrow-down)"/>
+  <rect x="65" y="552" width="240" height="28" rx="4" fill="#FFFFFF" stroke="#FDBA74" stroke-width="0.8"/>
+  <text x="185" y="570" text-anchor="middle" font-size="7.5" fill="#78350F">🔧 执行: Bash/Read/Write/MCP/Agent...</text>
+  <line x1="300" y1="398" x2="330" y2="398" stroke="#94A3B8" stroke-width="0.8"/>
+  <line x1="330" y1="398" x2="330" y2="558" stroke="#94A3B8" stroke-width="0.8"/>
+  <line x1="330" y1="558" x2="315" y2="558" stroke="#94A3B8" stroke-width="0.8" marker-end="url(#arrow-right)"/>
+  <text x="335" y="478" font-size="6.5" fill="#94A3B8" font-style="italic">下一轮</text>
+
+  <line x1="185" y1="598" x2="185" y2="614" stroke="#64748B" stroke-width="1.2" marker-end="url(#arrow-down)"/>
+  <rect x="55" y="618" width="260" height="36" rx="6" fill="#FEF2F2" stroke="#F97316" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="185" y="636" text-anchor="middle" font-size="9" font-weight="bold" fill="#9A3412">④ 返回 { reason: 'completed' }</text>
+  <text x="185" y="649" text-anchor="middle" font-size="7" fill="#78350F">或 max_turns / diminishing_returns</text>
+
+  <!-- ═══════════════ GENSCI FLOW ═══════════════ -->
+  <line x1="700" y1="140" x2="760" y2="195" stroke="#64748B" stroke-width="1.2" marker-end="url(#arrow-right)"/>
+
+  <rect x="630" y="198" width="260" height="42" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="760" y="216" text-anchor="middle" font-size="9" font-weight="bold" fill="#1E3A8A">① Vite Proxy → Python :6000</text>
+  <text x="760" y="231" text-anchor="middle" font-size="7" fill="#1E3A8A">routes.py → llm_proxy.py</text>
+  <line x1="760" y1="240" x2="760" y2="256" stroke="#64748B" stroke-width="1.2" marker-end="url(#arrow-down)"/>
+
+  <rect x="630" y="260" width="260" height="52" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="760" y="278" text-anchor="middle" font-size="9" font-weight="bold" fill="#1E3A8A">② 构建系统提示词</text>
+  <text x="640" y="294" font-size="7" fill="#1E3A8A">Memory Prefetch → 自动搜索相关记忆</text>
+  <text x="640" y="306" font-size="7" fill="#1E3A8A">assemble_prompt() → 13 章节拼接</text>
+  <line x1="760" y1="312" x2="760" y2="328" stroke="#64748B" stroke-width="1.2" marker-end="url(#arrow-down)"/>
+
+  <rect x="630" y="332" width="260" height="38" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="760" y="350" text-anchor="middle" font-size="9" font-weight="bold" fill="#1E3A8A">③ process_chat_streaming() 【for range】</text>
+  <text x="760" y="364" text-anchor="middle" font-size="7" fill="#1E3A8A">ReAct 循环：max_iterations=50</text>
+
+  <rect x="630" y="378" width="260" height="220" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1" stroke-dasharray="4,3" filter="url(#light)"/>
+  <rect x="640" y="388" width="240" height="28" rx="4" fill="#FFFFFF" stroke="#93C5FD" stroke-width="0.8"/>
+  <text x="760" y="406" text-anchor="middle" font-size="7.5" fill="#1E3A8A">📡 _stream_sse() → LLM API</text>
+  <line x1="760" y1="418" x2="760" y2="428" stroke="#CBD5E1" stroke-width="0.8" marker-end="url(#arrow-down)"/>
+  <rect x="640" y="430" width="240" height="28" rx="4" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.8"/>
+  <text x="760" y="448" text-anchor="middle" font-size="7.5" fill="#1E3A8A">⚠️ 502/503/504 重试 (指数退避)</text>
+  <line x1="760" y1="460" x2="760" y2="470" stroke="#CBD5E1" stroke-width="0.8" marker-end="url(#arrow-down)"/>
+  <rect x="640" y="472" width="240" height="28" rx="4" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.8"/>
+  <text x="760" y="490" text-anchor="middle" font-size="7.5" fill="#1E3A8A">🔀 响应含 tool_calls？</text>
+  <line x1="685" y1="500" x2="685" y2="520" stroke="#CBD5E1" stroke-width="0.8" marker-end="url(#arrow-down)"/>
+  <rect x="640" y="522" width="110" height="24" rx="4" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="0.8"/>
+  <text x="695" y="538" text-anchor="middle" font-size="7" fill="#065F46">✅ 是 → 执行工具</text>
+  <rect x="760" y="522" width="110" height="24" rx="4" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.8"/>
+  <text x="815" y="538" text-anchor="middle" font-size="7" fill="#991B1B">❌ 否 → yield done</text>
+  <line x1="750" y1="546" x2="815" y2="560" stroke="#CBD5E1" stroke-width="0.8" marker-end="url(#arrow-down)"/>
+  <rect x="640" y="552" width="240" height="28" rx="4" fill="#FFFFFF" stroke="#93C5FD" stroke-width="0.8"/>
+  <text x="760" y="570" text-anchor="middle" font-size="7.5" fill="#1E3A8A">🔧 ThreadPool(3) + post_tool hooks</text>
+  <line x1="870" y1="398" x2="895" y2="398" stroke="#94A3B8" stroke-width="0.8"/>
+  <line x1="895" y1="398" x2="895" y2="558" stroke="#94A3B8" stroke-width="0.8"/>
+  <line x1="895" y1="558" x2="890" y2="558" stroke="#94A3B8" stroke-width="0.8" marker-end="url(#arrow-right)"/>
+  <text x="900" y="478" font-size="6.5" fill="#94A3B8" font-style="italic">下一轮</text>
+
+  <rect x="640" y="585" width="240" height="16" rx="3" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.5"/>
+  <text x="760" y="597" text-anchor="middle" font-size="6.5" fill="#991B1B">iter ≥ max-3 → 注入总结指令</text>
+
+  <line x1="760" y1="603" x2="760" y2="618" stroke="#64748B" stroke-width="1.2" marker-end="url(#arrow-down)"/>
+  <rect x="630" y="622" width="260" height="36" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="760" y="640" text-anchor="middle" font-size="9" font-weight="bold" fill="#1E3A8A">④ SSE 流式返回前端</text>
+  <text x="760" y="653" text-anchor="middle" font-size="7" fill="#1E3A8A">event: done (或 max_iterations warning)</text>
+
+  <!-- ═══════════════ KEY DIFFERENCES ═══════════════ -->
+  <line x1="600" y1="675" x2="600" y2="690" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrow-down)"/>
+
+  <rect x="40" y="696" width="1120" height="145" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1" filter="url(#shadow)"/>
+  <text x="600" y="716" text-anchor="middle" font-size="11" font-weight="bold" fill="#475569">关键差异对比</text>
+  <line x1="60" y1="724" x2="1140" y2="724" stroke="#E2E8F0" stroke-width="0.8"/>
+
+  <text x="80" y="742" font-size="8" font-weight="bold" fill="#F97316">Claude Code</text>
+  <text x="600" y="742" font-size="8" font-weight="bold" fill="#2563EB">GenSci</text>
+  <line x1="60" y1="750" x2="1140" y2="750" stroke="#E2E8F0" stroke-width="0.5"/>
+
+  <text x="80" y="764" font-size="7.5" fill="#334155">🔄 while(true) 循环—无限直到完成/超限</text>
+  <text x="600" y="764" font-size="7.5" fill="#334155">🔄 for-range 循环—max_iterations=50 硬上限</text>
+  <text x="80" y="780" font-size="7.5" fill="#334155">📦 消息压缩: snip→microcompact→autocompact</text>
+  <text x="600" y="780" font-size="7.5" fill="#334155">📦 无消息压缩（模型上下文大，对话短）</text>
+  <text x="80" y="796" font-size="7.5" fill="#334155">🔌 26 钩子事件（PreToolUse/Stop/SessionStart）</text>
+  <text x="600" y="796" font-size="7.5" fill="#334155">🔌 3 post-tool 钩子（image_return/error_recovery）</text>
+  <text x="80" y="812" font-size="7.5" fill="#334155">🔧 MCP 工具 deferred（首轮仅名称，按需注入）</text>
+  <text x="600" y="812" font-size="7.5" fill="#334155">🔧 MCP 工具全量 schema（OpenAI 不支持 deferred）</text>
+  <text x="80" y="828" font-size="7.5" fill="#334155">📄 原生文件工具: Read/Write/Edit/Glob/Grep</text>
+  <text x="600" y="828" font-size="7.5" fill="#334155">📄 无原生文件工具: 依赖 shell 命令替代</text>
+
+  <!-- LEGEND -->
+  <g transform="translate(40,852)">
+    <rect width="1120" height="28" rx="4" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="0.8"/>
+    <rect x="15" y="8" width="12" height="12" rx="3" fill="#FFF7ED" stroke="#F97316" stroke-width="0.8"/>
+    <text x="32" y="18" font-size="7" fill="#64748B">Claude Code</text>
+    <rect x="95" y="8" width="12" height="12" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="0.8"/>
+    <text x="112" y="18" font-size="7" fill="#64748B">GenSci</text>
+    <rect x="165" y="8" width="12" height="12" rx="3" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.8"/>
+    <text x="182" y="18" font-size="7" fill="#64748B">决策点</text>
+    <rect x="235" y="8" width="12" height="12" rx="3" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="0.8"/>
+    <text x="252" y="18" font-size="7" fill="#64748B">是 (继续)</text>
+    <rect x="310" y="8" width="12" height="12" rx="3" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.8"/>
+    <text x="327" y="18" font-size="7" fill="#64748B">否 (结束)</text>
+    <line x1="385" y1="14" x2="415" y2="14" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <text x="422" y="18" font-size="7" fill="#64748B">循环边界</text>
+  </g>
+</svg>
