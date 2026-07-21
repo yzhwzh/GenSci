@@ -131,14 +131,6 @@ def register_tool(name: str = '', description: str = '',
 
 # ── Backward-compat aliases ──────────────────────────────────────────────
 
-class NativeTool(Tool):
-    """保留兼容别名 — 新代码直接用 Tool。"""
-    def __init__(self, name: str, description: str, input_schema: dict,
-                 fn: Callable | None = None):
-        super().__init__(name=name, description=description, input_schema=input_schema,
-                         fn=fn, is_mcp=False)
-
-
 class MCPToolProxy(Tool):
     """保留兼容别名 — 新代码直接用 Tool(is_mcp=True)。"""
     def __init__(self, name: str, description: str, input_schema: dict,

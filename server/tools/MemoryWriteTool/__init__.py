@@ -21,7 +21,12 @@ def memory_write(name: str, type: str = 'user', description: str = '', content: 
     _update_index(name, description[:80])
     return {'name': name, 'type': type, 'status': 'saved'}
 
-register_skill(name='memory_write', description='保存记忆。类型: user/feedback/project/reference。',
+register_skill(name='memory_write',
+               description='Save a persistent memory. Use when you learn something about the user, '
+                           'get feedback on your approach, or want to record project context. '
+                           'Types: user (role/preferences), feedback (corrections/confirmations), '
+                           'project (ongoing work), reference (external resources). '
+                           'Auto-indexes into MEMORY.md.',
                params=[ParamDef(name='name', type='string', description='名称'),
                        ParamDef(name='type', type='string', description='类型', enum=['user','feedback','project','reference']),
                        ParamDef(name='description', type='string', description='描述'),

@@ -9,11 +9,27 @@ interface Props {
   gridSize?: number
 }
 
-function _blendColor(rNorm: number, gNorm: number): string {
-  if (rNorm < 0.015 && gNorm < 0.015) return '#ededed'
-  const r = Math.round(51 + rNorm * 204)
-  const g = Math.round(51 + gNorm * 204)
-  return `rgb(${r},${g},51)`
+const _GS = 10 // Seurat 10×10 grid
+
+function _blendColor(colIdx: number, rowIdx: number): string {
+  // Seurat BlendMatrix: lightgrey → pure red/green/yellow via 10×10 grid
+  const NEG = [211, 211, 211]
+  const G1 = [255, 0, 0]
+  const G2 = [0, 255, 0]
+  const t1 = colIdx / (_GS - 1)
+  const t2 = rowIdx / (_GS - 1)
+  const mx = Math.max(t1, t2)
+  let r: number, g: number, b: number
+  if (mx < 1e-6) {
+    ;[r, g, b] = NEG
+  } else {
+    const w1 = t1 / mx
+    const w2 = t2 / mx
+    r = Math.min(255, Math.round(NEG[0] + (G1[0] * w1 + G2[0] * w2 - NEG[0]) * mx))
+    g = Math.min(255, Math.round(NEG[1] + (G1[1] * w1 + G2[1] * w2 - NEG[1]) * mx))
+    b = Math.min(255, Math.round(NEG[2] + (G1[2] * w1 + G2[2] * w2 - NEG[2]) * mx))
+  }
+  return `rgb(${r},${g},${b})`
 }
 
 export default function DualGeneColorMap({ gene1Name, gene2Name, gene1Max, gene2Max, gridSize = 130 }: Props) {
@@ -45,21 +61,26 @@ export default function DualGeneColorMap({ gene1Name, gene2Name, gene1Max, gene2
     ctx.fillStyle = '#fff'
     ctx.fillRect(0, 0, CW, CH)
 
-    // ── Color grid ──
+    // ── Color grid: _GS × _GS solid squares (Seurat BlendMap style) ──
     const gx0 = ML, gy0 = MT
-    for (let px = 0; px < GRID; px++) {
-      for (let py = 0; py < GRID; py++) {
-        const rNorm = px / GRID
-        const gNorm = (GRID - 1 - py) / GRID
-        ctx.fillStyle = _blendColor(rNorm, gNorm)
-        ctx.fillRect(gx0 + px, gy0 + py, 1, 1)
+    const cellSize = GRID / _GS
+    for (let col = 0; col < _GS; col++) {
+      for (let row = 0; row < _GS; row++) {
+        // row=0(top) → Gene2 high, row=_GS-1(bottom) → Gene2 low
+        ctx.fillStyle = _blendColor(col, _GS - 1 - row)
+        ctx.fillRect(gx0 + col * cellSize, gy0 + row * cellSize, cellSize, cellSize)
       }
     }
 
-    // ── Grid border ──
-    ctx.strokeStyle = '#d1d5db'
+    // ── Grid lines between cells (separable squares) ──
+    ctx.strokeStyle = '#ccc'
     ctx.lineWidth = 0.5
-    ctx.strokeRect(gx0 - 0.5, gy0 - 0.5, GRID + 1, GRID + 1)
+    for (let i = 0; i <= _GS; i++) {
+      const x = gx0 + i * cellSize
+      ctx.beginPath(); ctx.moveTo(x, gy0); ctx.lineTo(x, gy0 + GRID); ctx.stroke()
+      const y = gy0 + i * cellSize
+      ctx.beginPath(); ctx.moveTo(gx0, y); ctx.lineTo(gx0 + GRID, y); ctx.stroke()
+    }
 
     // ── Tick marks & labels ──
     ctx.fillStyle = '#666'
@@ -67,12 +88,12 @@ export default function DualGeneColorMap({ gene1Name, gene2Name, gene1Max, gene2
     ctx.textAlign = 'right'
     ctx.textBaseline = 'middle'
 
-    // Gene2 ticks (left side, 3 ticks: 0 / half / max)
-    const g2Ticks = [
-      { val: gene2Max, label: gene2Max > 0 ? gene2Max.toFixed(1) : '0', y: gy0 },
-      { val: gene2Max / 2, label: gene2Max > 0 ? (gene2Max / 2).toFixed(1) : '—', y: gy0 + GRID / 2 },
-      { val: 0, label: '0', y: gy0 + GRID },
-    ]
+    // Gene2 ticks (left side, 5 ticks)
+    const g2Ticks = [0, 0.25, 0.5, 0.75, 1].map(f => ({
+      val: gene2Max * f,
+      label: gene2Max > 0 ? (gene2Max * f).toFixed(1) : '0',
+      y: gy0 + (1 - f) * GRID,
+    }))
     for (const t of g2Ticks) {
       ctx.fillText(t.label, gx0 - 6, t.y)
       ctx.strokeStyle = '#bbb'
@@ -80,12 +101,12 @@ export default function DualGeneColorMap({ gene1Name, gene2Name, gene1Max, gene2
       ctx.beginPath(); ctx.moveTo(gx0 - TICK_LEN, t.y); ctx.lineTo(gx0, t.y); ctx.stroke()
     }
 
-    // Gene1 ticks (bottom, 3 ticks)
-    const g1Ticks = [
-      { val: 0, label: '0', x: gx0 },
-      { val: gene1Max / 2, label: gene1Max > 0 ? (gene1Max / 2).toFixed(1) : '—', x: gx0 + GRID / 2 },
-      { val: gene1Max, label: gene1Max > 0 ? gene1Max.toFixed(1) : '0', x: gx0 + GRID },
-    ]
+    // Gene1 ticks (bottom, 5 ticks)
+    const g1Ticks = [0, 0.25, 0.5, 0.75, 1].map(f => ({
+      val: gene1Max * f,
+      label: gene1Max > 0 ? (gene1Max * f).toFixed(1) : '0',
+      x: gx0 + f * GRID,
+    }))
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
     for (const t of g1Ticks) {

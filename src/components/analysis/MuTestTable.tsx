@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2, XCircle } from 'lucide-react'
 import { cachedFetch } from '../../api/client'
 import FilterDropdown from '../FilterDropdown'

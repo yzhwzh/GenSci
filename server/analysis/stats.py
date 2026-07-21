@@ -8,7 +8,6 @@ import numpy as np
 import pandas as pd
 import anndata
 from scipy.stats import mannwhitneyu, fisher_exact
-from analysis.utils import resolve_gene_indices
 from config import OBS_COLUMNS
 
 from analysis.utils import resolve_gene_indices, resolve_group_column

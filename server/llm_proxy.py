@@ -11,8 +11,8 @@ from urllib.request import Request as _Req, urlopen as _urlopen
 from urllib.error import URLError as _URLErr
 from agent import process_chat as _agent_process_chat
 
-DEFAULT_BASE_URL = 'https://api.deepseek.com'
-DEFAULT_MODEL = 'deepseek-chat'
+DEFAULT_BASE_URL = 'http://llm-gateway.ai.dgtmeta.com/v1'
+DEFAULT_MODEL = 'Qwen3.5-397B-A17B-FP8-Thinking'
 DEFAULT_TEMPERATURE = 0.7
 MAX_TOOL_ITERATIONS = 50
 

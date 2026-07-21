@@ -37,7 +37,7 @@ PLOT_CACHE_MAX_SIZE = 500
 HTTP_PROXY = os.environ.get('HTTP_PROXY', 'http://10.230.68.120:3128')
 os.environ.setdefault('http_proxy', HTTP_PROXY)
 os.environ.setdefault('https_proxy', HTTP_PROXY)
-os.environ.setdefault('NO_PROXY', 'localhost,127.0.0.1,10.0.0.0/8')
+os.environ.setdefault('NO_PROXY', 'localhost,127.0.0.1,10.0.0.0/8,.ai.dgtmeta.com')
 
 # ─── Obs columns convention ──────────────────────────────────
 OBS_COLUMNS = ['Patient', 'Sample', 'Group', 'CellType', 'Tissue']

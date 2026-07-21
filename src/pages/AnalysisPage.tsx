@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, FileText, ScatterChart, Box, BarChart3, Brain } from 'lucide-react'
 import { findDataset } from '../api/datasets'

@@ -281,6 +281,32 @@ Vite 8 使用 oxc（Rust TS 解析器），对嵌套 `try {} finally {}` 的括�
 
 ---
 
+## B15. 重启后首次加载首页空白 (2026-07-20)
+
+### 现象
+后端重启后，第一次打开网页（`:6000` 直连静态前端）首页空白几秒，数据组件不渲染。
+
+### 根因
+`main.py` 中用 `Thread(target=scan_datasets, daemon=True)` 异步启动初始扫描，HTTP server 不等待扫描完成就启动。用户直接访问 `:6000` 时，浏览器立即加载静态前端并发送 API 请求，但 scanner 尚未执行完，`datasets` 列表仍为空，前端收到空数据后渲染为空。
+
+**次要问题**：`scanner_loop()` 在初始扫描后立即又执行一次完全相同的扫描，造成 30 秒内的冗余扫描和 `datasets` 列表的短暂清空窗口。
+
+### 修复
+1. `server/main.py`: 初始扫描改为**同步执行**（去掉 `Thread`），阻塞 HTTP server 启动直到 `datasets` 就绪
+2. `server/main.py`: 添加扫描耗时日志（`Initial scan complete (X.Xs, N datasets)`）
+3. `server/scanner.py`: `scanner_loop()` 开头加 `time.sleep(SCAN_INTERVAL)`，避免与同步扫描重叠产生冗余遍历
+
+### 涉及文件
+- `server/main.py` — 初始扫描同步化 + 耗时日志
+- `server/scanner.py` — `scanner_loop()` 首轮延迟
+
+### 验证方法
+1. 重启后端，立即 curl `/api/tissues` 应立刻返回非空数据
+2. 日志显示初始扫描耗时
+3. 浏览器访问 `:6000` 首页直接展示数据，无空白期
+
+---
+
 ## 附录：修复清单总览
 
 | ID | 缺陷 | 类型 | 严重度 | 日期 | 涉及文件数 |
@@ -299,7 +325,8 @@ Vite 8 使用 oxc（Rust TS 解析器），对嵌套 `try {} finally {}` 的括�
 | B12 | Literature nudge 不足 | 功能 | MEDIUM | 07-13 | 2 |
 | B13 | `window.location.reload` 只读属性 | 运行时 | CRITICAL | 07-15 | 1 |
 | B14 | oxc 解析器括号对齐 | 构建 | CRITICAL | 07-15 | 1 |
+| B15 | 重启后首次加载首页空白 | 架构/性能 | HIGH | 07-20 | 2 |
 
 ---
 
-*文档创建于 2026-07-15，后续发现新缺陷请按 B15、B16... 追加。*
+*文档创建于 2026-07-15，后续发现新缺陷请按 B16、B17... 追加。*

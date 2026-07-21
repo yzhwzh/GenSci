@@ -14,6 +14,7 @@ os.environ['HDF5_USE_FILE_LOCKING'] = 'FALSE'
 os.environ.setdefault('OLLAMA_MODELS', '/home/mengguofeng/.ollama/models')
 
 import sys
+import time as _time
 from http.server import ThreadingHTTPServer
 from threading import Thread
 
@@ -36,9 +37,12 @@ def get_host_ip() -> str:
 
 
 def main():
-    # Background initial scan (don't block HTTP server startup)
-    Thread(target=scan_datasets, daemon=True).start()
-    print(f'[GenSci] Scanning datasets in background...')
+    # Synchronous initial scan — blocks HTTP server until datasets are ready
+    print(f'[GenSci] Scanning datasets...')
+    t0 = _time.time()
+    scan_datasets()
+    elapsed = _time.time() - t0
+    print(f'[GenSci] Initial scan complete ({elapsed:.1f}s, {len(datasets)} datasets)')
 
     # Start background scanner loop (periodic refresh every {SCAN_INTERVAL}s)
     Thread(target=scanner_loop, daemon=True).start()

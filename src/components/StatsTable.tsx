@@ -66,10 +66,20 @@ export default function StatsTable() {
                 </div>
               </th>
               {ALL_SPECIES.map((sp) => {
-                const count = stats.species_dataset_counts?.[sp] ?? 0
+                const hCount = stats.species_health_counts?.[sp] ?? 0
+                const dCount = stats.species_disease_counts?.[sp] ?? 0
                 return (
                   <th key={sp} className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
-                    {sp}{count > 0 ? <span className="ml-1.5 font-normal text-gray-400">{count}套</span> : null}
+                    <div className="flex items-center gap-2">
+                      <span>{sp}</span>
+                      {hCount + dCount > 0 && (
+                        <span className="font-normal text-gray-400 text-[10px] leading-tight">
+                          <span className="text-green-500">{hCount}H</span>
+                          <span className="mx-0.5">·</span>
+                          <span>{dCount}D</span>
+                        </span>
+                      )}
+                    </div>
                   </th>
                 )
               })}

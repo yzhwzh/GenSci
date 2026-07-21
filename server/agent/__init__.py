@@ -1,7 +1,7 @@
-"""GenSci Agent Engine — Supervisor 模式
+"""GenSci Agent Engine — ReAct Loop
 
-LLM 根据 skill description 自己路由（LangGraph Supervisor 风格）。
-复杂任务由 Planner 拆解，Evaluator 评估。
+LLM 根据 skill/tool description 自己路由（ReAct 风格）。
+复杂任务由 LLM 自己拆解，Evaluator 评估是否充分。
 
 支持 Native Tool + MCP Tool 统一路由。
 """
@@ -11,7 +11,6 @@ import time
 import traceback
 
 from .prompt import assemble_prompt
-from .planner import plan, format_plan_for_prompt
 from .evaluator import evaluate, log_request
 from skills import get_skill, get_openai_tools
 from skills._loader import scan_skills
@@ -61,7 +60,6 @@ def process_chat(
     system_prompt = assemble_prompt(user_msg, intent='unknown', skills=md_skills, real_path=real_path)
     all_openai_tools = get_openai_tools()
     tools = all_openai_tools  # 不限制 skill
-    _plan_injected = False
 
     # 4. Prepare working messages
     working_messages = list(messages)
@@ -73,7 +71,7 @@ def process_chat(
     # Inject skill-first reminder (compensates for lack of Anthropic system-reminder)
     working_messages.append({
         'role': 'user',
-        'content': '<system-reminder>【技能提醒】当前有可用技能。如果用户请求匹配某个技能，必须先调 skill("技能名") 获取指令，不要自己写代码。</system-reminder>',
+        'content': '<system-reminder>【技能提醒】当前有可用技能。如果用户请求匹配某个技能，必须先调 skill("技能名") 获取指令，不要自己写代码。\n⚠️ 图片协议提醒：如果用 Python 生成图片（matplotlib/seaborn），必须保存到 /tmp/gensci_results/，在 stdout 打印 ![描述](/api/results?file=xxx.png)，并在回复中包含该 markdown 标签。</system-reminder>',
     })
 
     # 8. Tool-calling loop
@@ -89,7 +87,7 @@ def process_chat(
             log_request(session_id, query=user_msg, intent="unknown",
                         tool_calls=len(all_tool_results), iterations=iteration,
                         latency_ms=(time.time() - _start_time) * 1000,
-                        plan_used=_plan_injected, status='error')
+                        plan_used=False, status='error')
             return {'error': response['error'], 'tool_results': all_tool_results}
 
         choices = response.get('choices', [])
@@ -120,7 +118,7 @@ def process_chat(
             log_request(session_id, query=user_msg, intent="unknown",
                         tool_calls=len(all_tool_results), iterations=iteration,
                         latency_ms=(time.time() - _start_time) * 1000,
-                        plan_used=_plan_injected)
+                        plan_used=False)
             return {
                 'content': content or '',
                 'tool_results': all_tool_results,
@@ -168,7 +166,7 @@ def process_chat(
     log_request(session_id, query=user_msg, intent="unknown",
                 tool_calls=len(all_tool_results), iterations=iteration,
                 latency_ms=(time.time() - _start_time) * 1000,
-                plan_used=_plan_injected, status='max_iterations')
+                plan_used=False, status='max_iterations')
     return {
         'content': 'Analysis reached maximum iteration limit.',
         'tool_results': all_tool_results,
@@ -238,7 +236,10 @@ def process_chat_streaming(
             for chunk in _stream_sse(working_messages, iter_tools, api_key, model, base_url, temperature, api_type):
                 if 'error' in chunk:
                     yield {'event': 'error', 'data': {'error': chunk['error']}}; return
-                delta = chunk.get('choices', [{}])[0].get('delta', {})
+                choices = chunk.get('choices')
+                if not choices:
+                    continue
+                delta = choices[0].get('delta', {})
                 if delta.get('content'):
                     collected_content += delta['content']
                     yield {'event': 'message', 'data': {'content': delta['content']}}
@@ -301,12 +302,12 @@ def process_chat_streaming(
             futures = {pool.submit(_run_one, i, t): i for i, t in enumerate(tcl)}
             for future in _ac(futures):
                 try:
-                    i, tr = future.result(timeout=30)
+                    i, tr = future.result(timeout=120)
                 except _Timeout:
                     i = futures.get(future, -1)
                     if i >= 0:
                         tr = {'name': tcl[i].get('function', {}).get('name', ''),
-                              'result': None, 'error': 'tool timeout (30s)'}
+                              'result': None, 'error': 'tool timeout (120s)'}
                     else:
                         continue
                 _tool_results[i] = tr

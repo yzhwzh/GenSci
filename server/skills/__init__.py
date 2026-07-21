@@ -84,18 +84,6 @@ def register_skill(name: str, description: str, params: list[ParamDef]):
     return decorator
 
 
-def register_deferred_mcp_tool(tool):
-    """旧接口：注册 MCP 工具（保留兼容，新代码直接构建 Tool 加入 ALL_TOOLS）。"""
-    from core import Tool as _Tool, add_tool
-    add_tool(_Tool(
-        name=tool.name, description=tool.description,
-        input_schema=tool.input_schema,
-        is_mcp=True, server_name=tool.server_name,
-        mcp_tool_name=tool.mcp_tool_name,
-        is_deferred=False,
-    ))
-
-
 def get_skill(name: str) -> SkillDef | None:
     return SKILL_REGISTRY.get(name)
 

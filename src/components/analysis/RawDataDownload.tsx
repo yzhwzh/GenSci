@@ -123,7 +123,7 @@ export default function RawDataDownload({ realPath }: Props) {
       <button onClick={() => setOpen(true)}
         className="ml-auto flex items-center gap-1 text-[11px] text-blue-600 hover:text-blue-800 font-medium">
         <Download className="w-3.5 h-3.5" />
-        Download CSV
+        Download Raw Data
       </button>
 
       {open && (

@@ -156,6 +156,20 @@ GenSci/
 │   ├── search.py        # Gene/disease/PMID/celltype search
 │   ├── pubmed.py        # EuropePMC abstract fetching
 │   ├── events.py        # Event log + milestones
+│   ├── online.py        # Heartbeat user tracking
+│   ├── llm_proxy.py     # LLM proxy (delegates to agent/)
+│   ├── agent/
+│   │   ├── __init__.py  # ReAct loop 编排器
+│   │   ├── prompt.py    # Dynamic prompt assembler (13 sections)
+│   │   └── evaluator.py # Result evaluator + SQLite logging
+│   ├── engine/
+│   │   └── hooks.py     # Post-tool hooks (image_return, error_recovery)
+│   ├── core/
+│   │   ├── tool.py      # Unified Tool dataclass + ALL_TOOLS registry
+│   │   └── mcp_manager.py # MCP server connection manager
+│   ├── tools/           # 6 native tools (Shell/Skill/ToolSearch/Memory*)
+│   ├── skills/          # 40+ skill directories (light-*, single-*)
+│   ├── memory/          # Persistent file-based memory (memdir model)
 │   └── analysis/
 │       ├── utils.py     # Shared: gene index resolution, group column detection, palettes
 │       ├── umap.py      # UMAP coordinate extraction
@@ -170,13 +184,15 @@ GenSci/
 │   │   ├── client.ts    # apiFetch + cachedFetch with TTL
 │   │   ├── types.ts     # All API response types (single source of truth)
 │   │   ├── datasets.ts  # Dataset/tissue/stats endpoints
-│   │   ├── analysis.ts  # UMAP, expression, plot, table endpoints
+│   │   ├── analysis.ts  # UMAP, expression, plot, table, LLM endpoints
 │   │   └── search.ts    # Search + log endpoints
+│   ├── hooks/
+│   │   └── useTableFilter.ts  # Generic column-based filtering
 │   ├── pages/
 │   │   ├── HomePage.tsx       # Two-column layout
-│   │   ├── TissuePage.tsx     # Dataset table per tissue
+│   │   ├── TissuePage.tsx     # Dataset table per tissue + Tissue Workspace
 │   │   ├── DatasetPage.tsx    # Dataset detail (placeholder)
-│   │   ├── AnalysisPage.tsx   # Analysis hub (imports sub-components)
+│   │   ├── AnalysisPage.tsx   # Analysis hub (5 tabs, state owner)
 │   │   └── SearchPage.tsx     # Search results
 │   ├── components/
 │   │   ├── ErrorBoundary.tsx  # React error boundary
@@ -184,15 +200,23 @@ GenSci/
 │   │   ├── CoreDatasets.tsx   # 28 organ cards with icons
 │   │   ├── TissueAtlas.tsx    # SVG body map with GEPIA paths
 │   │   ├── StatsTable.tsx     # Tissue×species cross-tabulation
+│   │   ├── OnlineUsers.tsx    # Real-time online user counter
+│   │   ├── FilterDropdown.tsx # Multi-select filter with search
 │   │   ├── UpdateLog.tsx      # Milestone + event feed
 │   │   └── analysis/          # AnalysisPage sub-components
-│   │       ├── InfoPanel.tsx, UmapPlot.tsx, ZoomableImage.tsx
-│   │       ├── PlotImage.tsx, DetailTable.tsx, MuTestTable.tsx
-│   │       ├── BoxPlotContainer.tsx, AggregateDetailTable.tsx
-│   │       ├── FisherTable.tsx, ExpressionChartContainer.tsx
-│   │       ├── DragHandle.tsx, UmapTabContent.tsx
+│   │       ├── InfoPanel.tsx, UmapPlot.tsx, DualGeneColorMap.tsx
+│   │       ├── ZoomableImage.tsx, PlotImage.tsx, RawDataDownload.tsx
+│   │       ├── DetailTable.tsx, MuTestTable.tsx, AggregateDetailTable.tsx
+│   │       ├── FisherTable.tsx, UmapTabContent.tsx
+│   │       ├── BoxPlotContainer.tsx, ExpressionChartContainer.tsx
+│   │       ├── DragHandle.tsx, FreeAnalysisTab.tsx
+│   │       ├── ChatPanel.tsx, ToolResultsPanel.tsx
+│   │       ├── LLMConfigPanel.tsx, SkillDetailModal.tsx
+│   │       └── LiteratureTab.tsx  # Tissue Workspace LLM
 │   └── data/
-│       └── mockData.ts    # Organ paths, datasets, icons data
+│       ├── mockData.ts    # Organ paths, datasets, icons data
+│       ├── organIcons.tsx  # SVG organ icon paths (healthicons.org)
+│       └── organShapes.ts  # Mouse/Monkey organ SVG paths
 ```
 
 ### Data Layout
@@ -324,76 +348,95 @@ server/skills/
 | POST | `/api/llm/chat` | LLM proxy with function calling (DeepSeek/OpenAI) |
 | POST | `/api/llm/chat/stream` | SSE streaming chat |
 
-### 22 Skills
+### Skill Ecosystem
 
-| Category | Skills |
-|----------|--------|
-| Core (6) | get_data_summary, get_gene_expression, expression_plot, find_marker_genes, differential_expression, find_related_genes |
-| OmicClaw (6) | aucell_pathway_scoring, cell_communication, pathway_enrichment, gene_regulatory_network, gene_annotation, cell_type_proportions_dct |
-| Downstream (5) | trajectory_inference, subcluster_annotation, perturbation_analysis, cell_fate_analysis, multiomics_integration |
-| Utility (5) | statistical_analysis, foundation_model, custom_visualization, export_tables, protein_interaction |
+Skills are auto-discovered from `server/skills/` subdirectories. Categories include:
+- **Core tools** (6): shell, skill, tool_search, memory_read, memory_write, memory_delete
+- **Light skills** (~29): light-figure-drawing, light-literature-search, light-paper-drafting, light-result-analysis, light-slides, light-citation, etc.
+- **Single-cell skills** (~11): single-cell-annotation, single-cell-differential-expression, single-cell-foundation-model, single-cell-rna-velocity, single-cell-scenic, single-cell-trajectory-inference, statistical-analysis, etc.
+
+See `/api/skills` for the live list of available skills.
 
 ### LLM Proxy Design
-- Supports OpenAI-compatible APIs (DeepSeek, OpenAI, Claude via proxy, Ollama)
+- Default: Company LLM gateway (`http://llm-gateway.ai.dgtmeta.com/v1`, Qwen3.5-397B)
 - API key passed from frontend per-request (not stored server-side)
+- Also supports OpenAI-compatible APIs (DeepSeek, Claude via proxy, local Ollama)
 - Function calling via registered tools
 - SSE streaming for real-time responses
 - System prompt auto-injected with tool descriptions
 
-## v4 — Agent Architecture Upgrade (2026-07-02)
+## v4 — Agent System (实际)
 
-### New Components
+### 代码现状
 
 ```
 server/agent/
-├── __init__.py      ← Pipeline orchestrator
-├── intent.py        ← Intent classifier (rule+TF-IDF, 10 intents)
-├── retriever.py     ← Skill retriever (TF-IDF, 22→Top-7)
-├── prompt.py        ← Dynamic prompt assembler
-├── planner.py       ← Task planner (Ollama deepseek-r1, decomposes queries)
-├── evaluator.py     ← Result quality evaluator + Monitor (SQLite logging)
-└── memory/
-    ├── __init__.py  ← Package exports
-    ├── working.py   ← Working memory (SQLite facts table + embedding BLOB)
-    ├── entities.py  ← Entity memory (gene/disease/celltype extraction)
-    ├── layered.py   ← LayeredMemory (scored recall + semantic similarity)
-    └── embed.py     ← Ollama embedding client (nomic-embed-text)
+├── __init__.py      ← ReAct loop 编排器（被 llm_proxy.py 调用）
+├── prompt.py        ← Dynamic prompt assembler（13 章节，在用）
+├── evaluator.py     ← Result evaluator + SQLite logging（在用）
+└── (planner.py / retriever.py / tests/ 已于 2026-07-21 删除)
 ```
 
-### Agent Pipeline (v4)
+### 实际 Agent Pipeline (ReAct Loop)
 
 ```
-User Input → Intent Classifier → Skill Retriever → Dynamic Prompt
-                            ↓
-                      Planner (optional task decomposition)
-                            ↓
-                    LLM Orchestrator (ReAct loop)
-                      ↙              ↘
-              Tool Executor       Layered Memory
-              (parallel)          (3-layer SQLite + Ollama embedding)
-                      ↘              ↙
-                  Evaluator → Monitor log → Output
+  llm_proxy.py (SSE 入口)
+       │
+       ▼
+  agent/__init__.py
+  ┌──────────────────────────────────────────────────────┐
+  │  1. assemble_prompt() → 构建 System Prompt           │
+  │     (注入日期 + skill 列表 + 工具描述)                │
+  │                                                      │
+  │  2. while iteration < max_iterations:                │
+  │       a. 发送 working_messages + tools 给 LLM        │
+  │       b. LLM 返回: text 或 tool_calls               │
+  │       c. 如果 tool_calls → _execute_tool()          │
+  │            → 结果追加到 working_messages             │
+  │       d. evaluate() → 检查是否 sufficient            │
+  │       e. 如果不足且未达上限 → 生成 next_query 继续    │
+  │       f. 流式输出到前端                              │
+  │                                                      │
+  │  3. 返回最终结果                                     │
+  └──────────────────────────────────────────────────────┘
 ```
 
-### Memory Architecture (4-layer)
+**说明：** 这是一个标准的 ReAct 循环，不是并行管线。意图理解、工具选择、任务规划**全部由 LLM (Qwen3.5) 自动完成**，后端没有独立的分类/检索/规划步骤。
 
-| Layer | Storage | Recall | File |
-|-------|---------|--------|------|
-| Procedural | Skill Registry | TF-IDF keyword | retriever.py |
-| Working | SQLite `facts` | Keyword + recency | working.py |
-| Entity | SQLite `entities` | Entity type match | entities.py |
-| Semantic | SQLite `facts.embedding` BLOB | Cosine similarity (Ollama) | embed.py + layered.py |
+### 记忆系统 (Memory)
 
-### Planner
-- Uses the user's configured LLM (same as main chat); falls back to local Ollama if no API key
-- Triggered after Intent classification, before LLM loop
-- Outputs structured `[{tool, params, depends_on}]` injected into system prompt
+**GenSci 的记忆系统直接对标 Claude Code 的 memdir 模型：**
 
-### Evaluator + Monitor
-- Evaluator: after each tool result, assesses if info is sufficient
-- If not → auto-generates follow-up query for next LLM iteration
-- Monitor: logs session metrics to SQLite (`sessions` table)
-- Fields: session_id, query, intent, latency_ms, tool_calls, iterations
+```
+Claude Code memdir                    GenSci memory
+────────────────                     ──────────────
+~/.claude/projects/<proj>/memory/    server/memory/
+├── MEMORY.md (入口索引)              ├── MEMORY.md (入口索引)
+├── user-profile.md                   ├── kidney-epithelial-...md
+└── feedback-*.md                     └── (按需写入)
+
+访问方式:                             访问方式:
+  buildMemoryPrompt()                  memory_read / memory_write
+  (系统自动加载)                        / memory_delete 工具 (LLM 按需调用)
+
+文件格式:                             文件格式:
+  Markdown + YAML frontmatter ✅       Markdown + YAML frontmatter ✅
+  类型: user/feedback/project/ref ✅   类型: user/feedback/project/ref ✅
+  [[memory-name]] 交叉引用 ✅          [[memory-name]] 交叉引用 ✅
+```
+
+实现在 `server/tools/Memory{Read,Write,Delete}Tool/__init__.py` 中，通过 `register_skill()` 注册为 LLM 可调用的工具。LLM 在 ReAct 循环中按需读写记忆。
+
+**对比 `agent/memory/`（已删除）：**
+- 早期 v4 版本曾开发过 SQLite + Ollama embedding + 实体提取的重型记忆系统（`server/agent/memory/`）
+- 在 commit `f2296b2` 中移除，替换为当前的轻量文件系统版本
+- 当前版本直接克隆 Claude Code 的设计，无向量搜索，靠 LLM 自身理解做 recall
+
+### Evaluator
+- 每次工具调用后评估结果是否充分
+- 如果不满足 → 自动生成跟进查询，继续下一轮 ReAct 迭代
+- 日志写入 SQLite（`/tmp/gensci_monitor.db`，`sessions` 表）
+- 字段：session_id, query, intent(always 'unknown'), latency_ms, tool_calls, iterations
 
 ### API Format Support
 - Auto-detects OpenAI vs Anthropic format via `_api_url(base_url)`
@@ -401,3 +444,6 @@ User Input → Intent Classifier → Skill Retriever → Dynamic Prompt
 - Anthropic: `base_url/v1/messages` + `x-api-key` auth
 - Detects "anthropic" in base_url → switches format automatically
 - Supports: DeepSeek, OpenAI, Claude, Ollama (Ollama uses OpenAI format)
+
+### 架构图
+详见 `docs/system-architecture.svg`（分层架构图，反映真实代码结构）。

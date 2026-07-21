@@ -134,11 +134,24 @@ def handle_stats(handler, q):
                 'diseases': [{'name': k, 'count': v} for k, v in diseases],
             }
         rows[tis] = row
+    # Count Health vs Disease PMIDs per species
+    species_health: dict[str, set] = {}
+    species_disease: dict[str, set] = {}
+    for d in datasets:
+        sp = d['species']
+        pmid = d['pmid']
+        is_health = d.get('disease', '').lower() == 'health' or d.get('tissue', '').lower() == 'health'
+        if is_health:
+            species_health.setdefault(sp, set()).add(pmid)
+        else:
+            species_disease.setdefault(sp, set()).add(pmid)
     handler._json({
         'species': species_set,
         'tissues': tissue_set,
         'rows': rows,
         'species_dataset_counts': {sp: len(pmids) for sp, pmids in species_pmids.items()},
+        'species_health_counts': {sp: len(pmids) for sp, pmids in species_health.items()},
+        'species_disease_counts': {sp: len(pmids) for sp, pmids in species_disease.items()},
     })
 
 
@@ -408,7 +421,7 @@ def handle_llm_chat(handler, data):
     if not real_path:
         handler._send_error('real_path required')
         return
-    if not api_key:
+    if not api_key and 'localhost' not in base_url and '127.0.0.1' not in base_url:
         handler._send_error('api_key required')
         return
 
@@ -431,7 +444,7 @@ def handle_llm_chat_stream(handler, data):
     if not real_path:
         handler._send_error('real_path required')
         return
-    if not api_key:
+    if not api_key and 'localhost' not in base_url and '127.0.0.1' not in base_url:
         handler._send_error('api_key required')
         return
 
@@ -511,7 +524,7 @@ def handle_llm_literature_stream(handler, data):
     if not messages:
         handler._send_error('messages required')
         return
-    if not api_key:
+    if not api_key and 'localhost' not in base_url and '127.0.0.1' not in base_url:
         handler._send_error('api_key required')
         return
 

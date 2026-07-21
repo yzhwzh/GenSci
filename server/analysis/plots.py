@@ -742,3 +742,5 @@ def _generate_umap_ratio_plots(real_path: str, group_var: str = '',
         import traceback
         traceback.print_exc()
         return {'error': str(e) + '\n' + traceback.format_exc()}
+
+

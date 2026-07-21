@@ -34,6 +34,10 @@ def memory_read(query: str = '', name: str = '') -> dict:
         memories.append({'name': f.stem, 'type': m.get('type'), 'description': m.get('description')})
     return {'memories': memories, 'n_memories': len(memories), 'index': (_MD / 'MEMORY.md').read_text(encoding='utf-8') if (_MD / 'MEMORY.md').is_file() else ''}
 
-register_skill(name='memory_read', description='读取/搜索记忆。',
+register_skill(name='memory_read',
+               description='Read/search persistent memories. Use at conversation start to load context, '
+                           'or when the user references prior work. Supports three modes: '
+                           '(1) by `name` to read one memory, (2) by `query` to search across all memories, '
+                           '(3) leaving both empty to list all memories.',
                params=[ParamDef(name='query', type='string', description='搜索关键词', required=False),
                        ParamDef(name='name', type='string', description='记忆文件名', required=False)])(memory_read)

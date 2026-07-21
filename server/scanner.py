@@ -249,6 +249,7 @@ def scan_datasets():
 
 def scanner_loop():
     """Background thread that periodically rescans the filesystem."""
+    time.sleep(SCAN_INTERVAL)  # Wait first cycle — initial scan already ran synchronously
     while True:
         try:
             scan_datasets()

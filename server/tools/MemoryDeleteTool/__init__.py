@@ -15,5 +15,6 @@ def memory_delete(name: str) -> dict:
     fp.unlink()
     return {'name': name, 'status': 'deleted'}
 
-register_skill(name='memory_delete', description='删除记忆文件。',
+register_skill(name='memory_delete',
+               description='Delete a memory file by name. Also removes its entry from the MEMORY.md index.',
                params=[ParamDef(name='name', type='string', description='记忆文件名(不含.md)')])(memory_delete)

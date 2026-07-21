@@ -15,7 +15,9 @@ export default function ExpressionChartContainer({
   const containerRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
   const [metric, setMetric] = useState<'mean_expression' | 'expression_pct'>('mean_expression')
-  const [selectedGene, setSelectedGene] = useState('FAP')
+  const [selectedGene, setSelectedGene] = useState(() => {
+    try { return sessionStorage.getItem('gensci_agg_gene') ?? 'FAP' } catch { return 'FAP' }
+  })
   const [geneSearchInput, setGeneSearchInput] = useState('')
   const [geneSuggestions, setGeneSuggestions] = useState<string[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
@@ -24,6 +26,11 @@ export default function ExpressionChartContainer({
   const [heights, setHeights] = useState([200, 150])
   const [sec3Height, setSec3Height] = useState(200)
   const DRAG_H = 5
+
+  // Persist selectedGene across tab switches
+  useEffect(() => {
+    try { sessionStorage.setItem('gensci_agg_gene', selectedGene) } catch { /* ignore */ }
+  }, [selectedGene])
 
   useEffect(() => {
     const el = containerRef.current

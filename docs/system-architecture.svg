@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" style="background:#F8FAFC;font-family:'Segoe UI',Arial,sans-serif">
+  <defs>
+    <filter id="shadow"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#00000012"/></filter>
+    <filter id="shadow-light"><feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#0000000A"/></filter>
+    <marker id="arrow-down" viewBox="0 0 10 10" refX="5" refY="10" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 0 0 L 5 10 L 10 0 z" fill="#64748B"/>
+    </marker>
+  </defs>
+
+  <!-- TITLE -->
+  <text x="600" y="32" text-anchor="middle" font-size="20" font-weight="bold" fill="#1E293B">Single-cell Atlas — 系统架构图</text>
+  <text x="600" y="50" text-anchor="middle" font-size="9" fill="#64748B">System Architecture  |  Layered Container Diagram</text>
+
+  <!-- ════════════════════════════════════════════════════════════
+       L1: CLIENT
+     ════════════════════════════════════════════════════════════ -->
+  <rect x="40" y="68" width="1120" height="68" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1" filter="url(#shadow)"/>
+  <text x="600" y="84" text-anchor="middle" font-size="10" font-weight="bold" fill="#1E40AF">L1 — 客户端 (Client)</text>
+
+  <rect x="70" y="92" width="180" height="34" rx="5" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1" filter="url(#shadow-light)"/>
+  <text x="160" y="113" text-anchor="middle" font-size="9" fill="#1E3A5F">🌐 浏览器</text>
+
+  <rect x="350" y="92" width="200" height="34" rx="5" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1" filter="url(#shadow-light)"/>
+  <text x="450" y="113" text-anchor="middle" font-size="9" fill="#1E3A5F">🔌 API 客户端 (curl)</text>
+
+  <rect x="660" y="92" width="200" height="34" rx="5" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1" filter="url(#shadow-light)"/>
+  <text x="760" y="113" text-anchor="middle" font-size="9" fill="#1E3A5F">👤 研究人员</text>
+
+  <line x1="600" y1="138" x2="600" y2="150" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrow-down)"/>
+
+  <!-- ════════════════════════════════════════════════════════════
+       L2: FRONTEND
+     ════════════════════════════════════════════════════════════ -->
+  <rect x="40" y="155" width="1120" height="100" rx="6" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1" filter="url(#shadow)"/>
+  <text x="600" y="171" text-anchor="middle" font-size="10" font-weight="bold" fill="#166534">L2 — 前端应用 (Frontend SPA)</text>
+  <text x="60" y="184" font-size="7" fill="#64748B" font-style="italic">React 19 · TypeScript 6 · Vite 8 · Tailwind v4 · ECharts 6</text>
+
+  <!-- Pages -->
+  <rect x="55" y="192" width="280" height="53" rx="4" fill="#FFFFFF" stroke="#86EFAC" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="195" y="206" text-anchor="middle" font-size="8" font-weight="bold" fill="#166534">📄 Pages</text>
+  <text x="65" y="220" font-size="6.8" fill="#475569">HomePage · TissuePage · DatasetPage</text>
+  <text x="65" y="235" font-size="6.8" fill="#475569">AnalysisPage · SearchPage</text>
+
+  <!-- Components -->
+  <rect x="355" y="192" width="410" height="53" rx="4" fill="#FFFFFF" stroke="#86EFAC" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="560" y="206" text-anchor="middle" font-size="8" font-weight="bold" fill="#166534">🧩 Components</text>
+  <text x="365" y="220" font-size="6.5" fill="#475569">UmapPlot · BoxPlotContainer · ExpressionChartContainer</text>
+  <text x="365" y="235" font-size="6.5" fill="#475569">FreeAnalysisTab · StatsTable · DetailTable · MuTestTable</text>
+
+  <!-- API Client -->
+  <rect x="785" y="192" width="360" height="53" rx="4" fill="#FFFFFF" stroke="#86EFAC" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="965" y="206" text-anchor="middle" font-size="8" font-weight="bold" fill="#166534">📡 API Client Layer</text>
+  <text x="795" y="220" font-size="6.8" fill="#475569">api/client.ts (apiFetch + cachedFetch)</text>
+  <text x="795" y="235" font-size="6.8" fill="#475569">api/types.ts (reusable types) · api/analysis.ts</text>
+
+  <line x1="600" y1="257" x2="600" y2="270" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrow-down)"/>
+
+  <!-- ════════════════════════════════════════════════════════════
+       L3: BACKEND
+     ════════════════════════════════════════════════════════════ -->
+  <rect x="40" y="275" width="1120" height="230" rx="6" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1" filter="url(#shadow)"/>
+  <text x="600" y="291" text-anchor="middle" font-size="10" font-weight="bold" fill="#991B1B">L3 — 后端服务 (Backend Services)</text>
+  <text x="60" y="304" font-size="7" fill="#64748B" font-style="italic">Python 3  ·  ThreadingHTTPServer  ·  Port :6000  ·  并发请求处理</text>
+
+  <!-- Core API -->
+  <rect x="55" y="315" width="250" height="180" rx="5" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="180" y="330" text-anchor="middle" font-size="8" font-weight="bold" fill="#991B1B">⚙️ Core API</text>
+  <line x1="65" y1="338" x2="295" y2="338" stroke="#FEE2E2" stroke-width="0.5"/>
+  <text x="65" y="353" font-size="6.8" fill="#475569">config.py · handler.py · routes.py</text>
+  <text x="65" y="370" font-size="6.8" fill="#475569">GET /api/datasets</text>
+  <text x="65" y="387" font-size="6.8" fill="#475569">GET /api/tissues /stats</text>
+  <text x="65" y="404" font-size="6.8" fill="#475569">GET /api/umap-data</text>
+  <text x="65" y="421" font-size="6.8" fill="#475569">GET /api/expression-stats</text>
+  <text x="65" y="438" font-size="6.8" fill="#475569">GET /api/plot</text>
+  <text x="65" y="455" font-size="6.8" fill="#475569">GET /api/search</text>
+  <text x="65" y="472" font-size="6.8" fill="#475569">POST /api/llm/chat (SSE streaming)</text>
+  <text x="65" y="489" font-size="6.8" fill="#475569">POST /api/milestone</text>
+
+  <!-- Analysis -->
+  <rect x="325" y="315" width="270" height="180" rx="5" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="460" y="330" text-anchor="middle" font-size="8" font-weight="bold" fill="#991B1B">🔬 Analysis Modules</text>
+  <line x1="335" y1="338" x2="585" y2="338" stroke="#FEE2E2" stroke-width="0.5"/>
+  <rect x="340" y="348" width="240" height="20" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+  <text x="460" y="362" text-anchor="middle" font-size="6.8" fill="#9F1239">server/analysis/umap.py</text>
+  <rect x="340" y="373" width="240" height="20" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+  <text x="460" y="387" text-anchor="middle" font-size="6.8" fill="#9F1239">server/analysis/expression.py</text>
+  <rect x="340" y="398" width="240" height="20" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+  <text x="460" y="412" text-anchor="middle" font-size="6.8" fill="#9F1239">server/analysis/stats.py (MWU/Fisher)</text>
+  <rect x="340" y="423" width="240" height="20" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+  <text x="460" y="437" text-anchor="middle" font-size="6.8" fill="#9F1239">server/analysis/plots.py</text>
+  <rect x="340" y="448" width="240" height="20" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+  <text x="460" y="462" text-anchor="middle" font-size="6.8" fill="#9F1239">server/analysis/utils.py</text>
+  <text x="460" y="485" text-anchor="middle" font-size="6.5" fill="#64748B">matplotlib + seaborn → base64 PNG</text>
+
+  <!-- Infra -->
+  <rect x="615" y="315" width="250" height="180" rx="5" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="740" y="330" text-anchor="middle" font-size="8" font-weight="bold" fill="#991B1B">🏗️ Infrastructure</text>
+  <line x1="625" y1="338" x2="855" y2="338" stroke="#FEE2E2" stroke-width="0.5"/>
+  <rect x="630" y="348" width="220" height="20" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+  <text x="740" y="362" text-anchor="middle" font-size="6.8" fill="#9F1239">scanner.py — 自动扫描 .h5ad</text>
+  <rect x="630" y="373" width="220" height="20" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+  <text x="740" y="387" text-anchor="middle" font-size="6.8" fill="#9F1239">search.py — 基因/疾病/PMID 搜索</text>
+  <rect x="630" y="398" width="220" height="20" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+  <text x="740" y="412" text-anchor="middle" font-size="6.8" fill="#9F1239">pubmed.py — EuropePMC 摘要</text>
+  <rect x="630" y="423" width="220" height="20" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+  <text x="740" y="437" text-anchor="middle" font-size="6.8" fill="#9F1239">events.py — 日志 + 里程碑</text>
+  <rect x="630" y="448" width="220" height="20" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+  <text x="740" y="462" text-anchor="middle" font-size="6.8" fill="#9F1239">tools/Memory*Tool — 文件记忆系统</text>
+  <rect x="630" y="473" width="220" height="20" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+  <text x="740" y="487" text-anchor="middle" font-size="6.8" fill="#9F1239">caches.py — LRUCache</text>
+  <text x="740" y="510" text-anchor="middle" font-size="6.5" fill="#64748B">30s 后台扫描 · memory/ (对标 Claude Code memdir)</text>
+
+  <!-- Agent System -->
+  <rect x="885" y="315" width="260" height="180" rx="5" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="1015" y="330" text-anchor="middle" font-size="8" font-weight="bold" fill="#991B1B">🤖 Agent System (ReAct Loop)</text>
+	  <line x1="895" y1="338" x2="1135" y2="338" stroke="#FEE2E2" stroke-width="0.5"/>
+	  <rect x="900" y="348" width="230" height="22" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+	  <text x="1015" y="363" text-anchor="middle" font-size="6.8" fill="#9F1239">llm_proxy.py → SSE 入口</text>
+	  <rect x="900" y="376" width="230" height="22" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+	  <text x="1015" y="391" text-anchor="middle" font-size="6.8" fill="#9F1239">agent/__init__.py → ReAct 循环</text>
+	  <rect x="900" y="404" width="230" height="22" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+	  <text x="1015" y="419" text-anchor="middle" font-size="6.8" fill="#9F1239">agent/prompt.py → System Prompt</text>
+	  <rect x="900" y="432" width="230" height="22" rx="3" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="0.5"/>
+	  <text x="1015" y="447" text-anchor="middle" font-size="6.8" fill="#9F1239">agent/evaluator.py → 评估 + 日志</text>
+	  <text x="1015" y="478" text-anchor="middle" font-size="6.5" fill="#64748B">memory/*Tool (文件记忆) · LLM 自处理意图/规划/选工具</text></text></text></text>
+
+  <line x1="600" y1="507" x2="600" y2="520" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrow-down)"/>
+
+  <!-- ════════════════════════════════════════════════════════════
+       L4: DATA STORAGE
+     ════════════════════════════════════════════════════════════ -->
+  <rect x="40" y="525" width="1120" height="95" rx="6" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1" filter="url(#shadow)"/>
+  <text x="600" y="541" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400E">L4 — 数据存储 (Data Storage)</text>
+
+  <rect x="55" y="552" width="220" height="58" rx="5" fill="#FFFFFF" stroke="#FCD34D" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="165" y="567" text-anchor="middle" font-size="8" font-weight="bold" fill="#92400E">📂 .h5ad Data</text>
+  <text x="165" y="582" text-anchor="middle" font-size="6.5" fill="#64748B">Data/Human/Lung/Kidney...</text>
+  <text x="165" y="595" text-anchor="middle" font-size="6.5" fill="#64748B">annData backed='r'</text>
+
+  <rect x="300" y="552" width="220" height="58" rx="5" fill="#FFFFFF" stroke="#FCD34D" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="410" y="567" text-anchor="middle" font-size="8" font-weight="bold" fill="#92400E">💾 Disk Cache</text>
+  <text x="410" y="582" text-anchor="middle" font-size="6.5" fill="#64748B">.scanner_cache.json</text>
+  <text x="410" y="595" text-anchor="middle" font-size="6.5" fill="#64748B">mtime → 避免重读 h5ad</text>
+
+  <rect x="545" y="552" width="220" height="58" rx="5" fill="#FFFFFF" stroke="#FCD34D" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="655" y="567" text-anchor="middle" font-size="8" font-weight="bold" fill="#92400E">🧠 Memory Cache</text>
+  <text x="655" y="582" text-anchor="middle" font-size="6.5" fill="#64748B">LRUCache (obs, plots)</text>
+  <text x="655" y="595" text-anchor="middle" font-size="6.5" fill="#64748B">max 1000 entries</text>
+
+  <rect x="790" y="552" width="350" height="58" rx="5" fill="#FFFFFF" stroke="#FCD34D" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="965" y="567" text-anchor="middle" font-size="8" font-weight="bold" fill="#92400E">📝 Logs / Events</text>
+  <text x="965" y="582" text-anchor="middle" font-size="6.5" fill="#64748B">GenSci.log (JSONL) · milestones.json</text>
+  <text x="965" y="595" text-anchor="middle" font-size="6.5" fill="#64748B">EventLog max 100 entries</text>
+
+  <line x1="600" y1="622" x2="600" y2="635" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrow-down)"/>
+
+  <!-- ════════════════════════════════════════════════════════════
+       L5: EXTERNAL
+     ════════════════════════════════════════════════════════════ -->
+  <rect x="40" y="640" width="1120" height="90" rx="6" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1" filter="url(#shadow)"/>
+  <text x="600" y="656" text-anchor="middle" font-size="10" font-weight="bold" fill="#5B21B6">L5 — 外部集成 (External)</text>
+
+  <rect x="55" y="666" width="250" height="54" rx="5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="180" y="681" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B21B6">🧠 LLM Gateway</text>
+  <text x="180" y="695" text-anchor="middle" font-size="6.5" fill="#64748B">公司 llm-gateway.ai.dgtmeta.com</text>
+  <text x="180" y="708" text-anchor="middle" font-size="6.5" fill="#64748B">Qwen3.5-397B-A17B-FP8-Thinking</text>
+
+  <rect x="330" y="666" width="250" height="54" rx="5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="455" y="681" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B21B6">🔌 MCP Servers</text>
+  <text x="455" y="695" text-anchor="middle" font-size="6.5" fill="#64748B">GitHub · Playwright · Exa</text>
+  <text x="455" y="708" text-anchor="middle" font-size="6.5" fill="#64748B">Context7 · Seq Thinking</text>
+
+  <rect x="605" y="666" width="250" height="54" rx="5" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="0.8" filter="url(#shadow-light)"/>
+  <text x="730" y="681" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B21B6">📚 EuropePMC</text>
+  <text x="730" y="695" text-anchor="middle" font-size="6.5" fill="#64748B">PubMed 文献摘要</text>
+  <text x="730" y="708" text-anchor="middle" font-size="6.5" fill="#64748B">pubmed.py 封装</text>
+
+  <!-- ════════════════════════════════════════════════════════════
+       DATA FLOW ANNOTATIONS
+     ════════════════════════════════════════════════════════════ -->
+  <text x="1080" y="133" font-size="6.5" fill="#64748B" font-style="italic">Request</text>
+  <text x="1080" y="145" font-size="6.5" fill="#64748B" font-style="italic">↓ JSON</text>
+  <text x="1080" y="157" font-size="6.5" fill="#64748B" font-style="italic">↑ base64</text>
+
+  <!-- ════════════════════════════════════════════════════════════
+       LEGEND
+     ════════════════════════════════════════════════════════════ -->
+  <g transform="translate(40,745)">
+    <rect width="1120" height="38" rx="4" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="0.8"/>
+    <text x="15" y="16" font-size="8" font-weight="bold" fill="#475569">图例 (Legend):</text>
+    <rect x="95" y="6" width="12" height="12" rx="3" fill="#EFF6FF" stroke="#93C5FD" stroke-width="0.8"/>
+    <text x="112" y="16" font-size="7" fill="#64748B">Client</text>
+    <rect x="165" y="6" width="12" height="12" rx="3" fill="#F0FDF4" stroke="#86EFAC" stroke-width="0.8"/>
+    <text x="182" y="16" font-size="7" fill="#64748B">Frontend</text>
+    <rect x="240" y="6" width="12" height="12" rx="3" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.8"/>
+    <text x="257" y="16" font-size="7" fill="#64748B">Backend</text>
+    <rect x="315" y="6" width="12" height="12" rx="3" fill="#FFFBEB" stroke="#FCD34D" stroke-width="0.8"/>
+    <text x="332" y="16" font-size="7" fill="#64748B">Data</text>
+    <rect x="385" y="6" width="12" height="12" rx="3" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="0.8"/>
+    <text x="402" y="16" font-size="7" fill="#64748B">External</text>
+    <line x1="465" y1="12" x2="495" y2="12" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrow-down)"/>
+    <text x="502" y="16" font-size="7" fill="#64748B">Request flow</text>
+
+    <text x="1140" y="16" font-size="7" fill="#475569">第 1 页/共 1 页</text>
+  </g>
+
+  <!-- VERSION BADGE -->
+  <rect x="1010" y="64" width="150" height="18" rx="9" fill="#6366F1" stroke="none" filter="url(#shadow-light)"/>
+  <text x="1085" y="77" text-anchor="middle" font-size="7" font-weight="bold" fill="#FFF">v2·v3·v4  Modular</text>
+</svg>

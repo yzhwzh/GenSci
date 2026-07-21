@@ -87,8 +87,10 @@ export default function UmapPlot({
         itemStyle: data.colors[i] ? { color: data.colors[i] } : undefined,
       }))
     } else if (isContinuous) {
-      scatterData = data.points
-      encodeOpt = { x: 0, y: 1 }
+      scatterData = data.points.map((p, i) => ({
+        value: p,
+        itemStyle: data.colors[i] ? { color: data.colors[i] } : undefined,
+      }))
     } else {
       // Categorical: per-point colors from backend
       scatterData = data.points.map((p, i) => ({
@@ -141,8 +143,8 @@ export default function UmapPlot({
           const vals = p.data.value
           if (isDualGene && vals.length >= 4 && data.legend.length >= 2) {
             return `UMAP1: ${vals[0]?.toFixed(2) ?? ''}<br/>UMAP2: ${vals[1]?.toFixed(2) ?? ''}<br/>
-              <span style="color:#e74c3c">●</span> ${data.legend[0]?.name ?? 'Gene1'}: <strong>${vals[2]?.toFixed(4) ?? ''}</strong><br/>
-              <span style="color:#27ae60">●</span> ${data.legend[1]?.name ?? 'Gene2'}: <strong>${vals[3]?.toFixed(4) ?? ''}</strong>`
+              <span style="color:#ff0000">●</span> ${data.legend[0]?.name ?? 'Gene1'}: <strong>${vals[2]?.toFixed(4) ?? ''}</strong><br/>
+              <span style="color:#00ff00">●</span> ${data.legend[1]?.name ?? 'Gene2'}: <strong>${vals[3]?.toFixed(4) ?? ''}</strong>`
           }
           if (isContinuous && vals.length >= 3) {
             return `UMAP1: ${vals[0]?.toFixed(2) ?? ''}<br/>UMAP2: ${vals[1]?.toFixed(2) ?? ''}<br/><strong>${data.legend[0]?.name ?? 'Expression'}: ${vals[2]?.toFixed(4) ?? ''}</strong>`

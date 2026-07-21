@@ -16,7 +16,9 @@ export default function BoxPlotContainer({
   const containerRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
   const [metric, setMetric] = useState<'expression_pct' | 'mean_expression'>('expression_pct')
-  const [selectedGene, setSelectedGene] = useState('FAP')
+  const [selectedGene, setSelectedGene] = useState(() => {
+    try { return sessionStorage.getItem('gensci_boxplot_gene') ?? 'FAP' } catch { return 'FAP' }
+  })
   const [geneSearchInput, setGeneSearchInput] = useState('')
   const [geneSuggestions, setGeneSuggestions] = useState<string[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
@@ -26,6 +28,11 @@ export default function BoxPlotContainer({
   const [boxHeights, setBoxHeights] = useState([250, 160])
   const [tableHeight, setTableHeight] = useState(200)
   const DRAG_H = 5
+
+  // Persist selectedGene across tab switches (component unmounts/remounts)
+  useEffect(() => {
+    try { sessionStorage.setItem('gensci_boxplot_gene', selectedGene) } catch { /* ignore */ }
+  }, [selectedGene])
 
   useEffect(() => {
     const el = containerRef.current

@@ -25,6 +25,8 @@ export interface StatsResponse {
   tissues: string[]
   rows: Record<string, Record<string, TissueStat>>
   species_dataset_counts?: Record<string, number>
+  species_health_counts?: Record<string, number>
+  species_disease_counts?: Record<string, number>
 }
 
 export interface AbstractInfo {
@@ -190,24 +192,6 @@ export interface LogEntry {
   type: string
   message: string
   detail: string
-}
-
-export interface CellxgeneInstance {
-  port: number
-  status: string
-  title: string
-  h5ad: string
-  error?: string
-  pid?: number
-  started_at?: number
-  url?: string
-}
-
-export interface LaunchResult {
-  port: number
-  pid: number
-  status: string
-  url: string
 }
 
 export const PALETTE_OPTIONS = [
