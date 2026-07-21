@@ -385,19 +385,22 @@ server/agent/
        ▼
   agent/__init__.py
   ┌──────────────────────────────────────────────────────┐
+  │  0. Memory Prefetch（启动时异步搜索相关记忆）         │
+  │     → 找到匹配记忆自动注入 system message            │
+  │                                                      │
   │  1. assemble_prompt() → 构建 System Prompt           │
-  │     (注入日期 + skill 列表 + 工具描述)                │
+  │     (注入日期 + skill 列表 + 工具描述 + 记忆)         │
   │                                                      │
-  │  2. while iteration < max_iterations:                │
-  │       a. 发送 working_messages + tools 给 LLM        │
+  │  2. for iteration < max_iterations:                  │
+  │       a. _stream_sse() → LLM API（502/503/504 重试） │
   │       b. LLM 返回: text 或 tool_calls               │
-  │       c. 如果 tool_calls → _execute_tool()          │
+  │       c. 如果 tool_calls → 并行执行（ThreadPool 3）  │
+  │            → run_post_tool hooks                     │
   │            → 结果追加到 working_messages             │
-  │       d. evaluate() → 检查是否 sufficient            │
-  │       e. 如果不足且未达上限 → 生成 next_query 继续    │
-  │       f. 流式输出到前端                              │
+  │       d. 接近上限时注入 nudge 提示总结                │
+  │       e. 流式输出到前端                              │
   │                                                      │
-  │  3. 返回最终结果                                     │
+  │  3. 无 tool_calls → yield done → 结束               │
   └──────────────────────────────────────────────────────┘
 ```
 
