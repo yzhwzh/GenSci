@@ -4,6 +4,7 @@
 > 对齐目标: GenSci Agent 全面对标 Claude Code 已验证的成熟架构
 > 本文档是 docs/ 下三份最终文档之一（另: system-architecture.svg, ecc-dev-pipeline.svg）
 > 2026-07-21 清理: 删除 planner.py/retriever.py/tests, NativeTool, register_deferred_mcp_tool
+> 2026-07-21 新增: streaming retry + memory prefetch（对齐 Claude Code）
 
 ---
 
@@ -755,7 +756,7 @@ Claude Code:                             GenSci (v4 新增):
 | 消息压缩 | snip→microcompact→autocompact | ❌ 无 | P2 |
 | 权限系统 | hook + 交互式批准/拒绝 | ❌ 无 | P1 |
 | MCP 沙箱 | 有 sandbox 隔离 | ❌ 无 | P2 |
-| API 重试 (streaming) | 有 (模型降级) | ❌ 无（断连即结束） | P1 |
+| API 重试 (streaming) | 有 (模型降级) | ✅ 有（2026-07-21 新增重试） | P1（已对齐） |
 | Hook 系统 | 26 事件 + 4 类型 | 3 个 post-tool | P3 |
 | Memory 预取 | 后台异步加载 | ❌ 无 | P2 |
 | 模型降级 | 自动降级到 fallback model | ❌ 无 | P2 |
@@ -765,15 +766,22 @@ Claude Code:                             GenSci (v4 新增):
 | 消息缓存分块 | buildSystemPromptBlocks 缓存分界 | ❌ 无缓存 | P2 |
 | 图片原生展示 | Read 工具原生支持 | ❌ 需 markdown 标签 + /api/results 端点 | ❌ 架构差异 |
 
+### 2026-07-21 新增对齐 ✅
+
+| 维度 | Claude Code | GenSci | 代码证据 |
+|------|-------------|--------|---------|
+| Streaming API 重试 | 自动重试 + 模型降级 | ✅ `_stream_sse()` 新增 502/503/504 重试（指数退避，最多 2 次），网络超时/断连也触发重试 | `server/llm_proxy.py` |
+| Memory 预取 | `startRelevantMemoryPrefetch()` 后台异步 | ✅ `process_chat_streaming()` 启动时自动搜索相关记忆并注入 system prompt | `server/agent/__init__.py` |
+
 ### P1（短期优先）
 
-1. **Streaming 路径 API 重试** — 给 `_stream_sse()` 加 transient 错误重试（非 streaming 路径 `_call_llm()` 已有 2 次重试，streaming 路径无重试）
+1. **Streaming 路径 API 重试** — ✅ **已对齐**（2026-07-21 新增 `_stream_sse()` 502/503/504 重试）
 2. **基本权限控制** — shell/skill 工具执行前至少加一次用户确认
 
 ### P2（中期）
 
 3. **消息压缩** — 长对话时自动摘要历史消息
-4. **Memory 预取** — 对话开始时异步加载记忆
+4. **Memory 预取** — ✅ **已对齐**（2026-07-21 新增启动时自动预取）
 5. **模型降级** — DeepSeek 失败时自动切备用模型
 6. **Token budget** — 按轮次 token 消耗递减自动停止
 
@@ -799,7 +807,7 @@ Claude Code:                             GenSci (v4 新增):
 | 超限终止 | maxTurns → `error_max_turns` | max_iterations → `done warning` | ✅ | `agent/__init__.py:347` |
 | Streaming | Anthropic SDK 原生流式 | 自建 SSE + 15s 心跳 | ⚡ 功能对齐 | `server/llm_proxy.py` + `server/routes.py:463` |
 | API 重试 (非 streaming) | 自动重试 + 模型降级 | 2 次重试 (429/502/503/504) | ✅ | `agent/__init__.py:520` |
-| API 重试 (streaming) | 有 (模型降级) | ❌ 无（断连即结束） | ❌ | `llm_proxy.py:_stream_sse()` |
+| API 重试 (streaming) | 有 (模型降级) | ✅ 有（2026-07-21 新增 502/503/504 重试） | ✅ | `llm_proxy.py:_stream_sse()` |
 
 ### 工具层
 
@@ -828,8 +836,8 @@ Claude Code:                             GenSci (v4 新增):
 | 读取工具 | `memory_read("query")` | `memory_read(query)` | ✅ | `tools/MemoryReadTool/` |
 | 写入工具 | `memory_write(name, content, type)` | `memory_write(...)` | ✅ | `tools/MemoryWriteTool/` |
 | 删除工具 | ❌ 无（文件系统操作） | `memory_delete(name)` | ➕ GenSci 额外有 | `tools/MemoryDeleteTool/` |
-| 预取机制 | `startRelevantMemoryPrefetch()` 后台异步 | ❌ 无 | ❌ | — |
-| 自动注入 | `buildMemoryPrompt()` 前置消息 | ❌ 需 LLM 主动调用 | ❌ | — |
+| 预取机制 | `startRelevantMemoryPrefetch()` 后台异步 | ✅ 有（2026-07-21 新增，启动时自动搜索并注入） | ✅ | `agent/__init__.py` |
+| 自动注入 | `buildMemoryPrompt()` 前置消息 | ⚡ 部分（预取注入 system message） | ⚡ | `agent/__init__.py` |
 
 ### Hook 层
 
