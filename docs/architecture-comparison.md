@@ -1,7 +1,9 @@
 # Claude Code vs GenSci Agent — 架构对比文档
 
-> 生成日期: 2026-07-15
+> **最终版** — 生成 2026-07-15，更新 2026-07-21
 > 对齐目标: GenSci Agent 全面对标 Claude Code 已验证的成熟架构
+> 本文档是 docs/ 下三份最终文档之一（另: system-architecture.svg, ecc-dev-pipeline.svg）
+> 2026-07-21 清理: 删除 planner.py/retriever.py/tests, NativeTool, register_deferred_mcp_tool
 
 ---
 
@@ -765,14 +767,14 @@ Claude Code:                             GenSci (v4 新增):
 
 ### P1（短期优先）
 
-1. **Streaming 路径 API 重试** — 给 `_stream_sse()` 加 transient 错误重试
+1. **Streaming 路径 API 重试** — 给 `_stream_sse()` 加 transient 错误重试（非 streaming 路径 `_call_llm()` 已有 2 次重试，streaming 路径无重试）
 2. **基本权限控制** — shell/skill 工具执行前至少加一次用户确认
 
 ### P2（中期）
 
 3. **消息压缩** — 长对话时自动摘要历史消息
 4. **Memory 预取** — 对话开始时异步加载记忆
-5. **模型降级** — DeepSeek 失败时自动切 Ollama
+5. **模型降级** — DeepSeek 失败时自动切备用模型
 6. **Token budget** — 按轮次 token 消耗递减自动停止
 
 ### P3（长期）
@@ -781,3 +783,73 @@ Claude Code:                             GenSci (v4 新增):
 8. **子 Agent 支持** — LLM 可 spawn 子 Agent 并行处理
 9. **话题分支** — 从任意历史节点恢复对话
 10. **Tool 结果磁盘持久化** — 大结果自动存文件
+
+---
+
+## 11. 逐维对齐详情
+
+### 架构层
+
+| 维度 | Claude Code | GenSci | 对齐度 | 代码证据 |
+|------|-------------|--------|--------|---------|
+| Agent 循环 | `queryLoop()`: while(true) + State 突变 | `process_chat_streaming()`: for-range | ⚡ 功能对齐 | `server/agent/__init__.py` |
+| 系统提示组装 | `buildSystemPromptBlocks()` 缓存分块 | `assemble_prompt()` 13 章节拼接 | ⚡ 功能对齐 | `server/agent/prompt.py` |
+| 消息压缩 | snip→microcompact→autocompact | ❌ 无 | ❌ | — |
+| 无工具终止 | LLM 不调工具 → `reason: 'completed'` | LLM 不调工具 → `event: done` | ✅ | `agent/__init__.py:264` |
+| 超限终止 | maxTurns → `error_max_turns` | max_iterations → `done warning` | ✅ | `agent/__init__.py:347` |
+| Streaming | Anthropic SDK 原生流式 | 自建 SSE + 15s 心跳 | ⚡ 功能对齐 | `server/llm_proxy.py` + `server/routes.py:463` |
+| API 重试 (非 streaming) | 自动重试 + 模型降级 | 2 次重试 (429/502/503/504) | ✅ | `agent/__init__.py:520` |
+| API 重试 (streaming) | 有 (模型降级) | ❌ 无（断连即结束） | ❌ | `llm_proxy.py:_stream_sse()` |
+
+### 工具层
+
+| 维度 | Claude Code | GenSci | 对齐度 | 代码证据 |
+|------|-------------|--------|--------|---------|
+| 工具注册 | `Tool[]` + `buildTool()` | `ALL_TOOLS: list[Tool]` + `build_tool()` | ✅ | `server/core/tool.py` |
+| 统一路由 | Flat 数组，无 tier | Flat 数组 (`ALL_TOOLS`) | ✅ | `server/core/tool.py:14` |
+| MCP 路由 | 统一 via Tool.call | `is_mcp` → MCPManager.call_tool() | ✅ | `agent/__init__.py:288` |
+| Deferred 工具 | `isDeferredTool()` | `is_deferred_tool()` | ✅ | `core/tool.py:81` |
+| Tool 搜索 | ToolSearchTool → tool_reference | `tool_search()` → 纯文本 schema | ⚡ 功能对齐 | `tools/ToolSearchTool/` |
+| 线程安全 | 单线程 (Node.js) | `_all_tools_lock` + `threading.Lock()` | ✅ | `core/tool.py:16` |
+| 权限控制 | hook + 交互式批准/拒绝 | ❌ 无 | ❌ | — |
+| 并行执行 | 无限制（模型决定） | ThreadPoolExecutor(max_workers=3) | ⚡ 不同实现 | `agent/__init__.py:280` |
+| 超时控制 | 无硬超时 | `future.result(timeout=120)` | ⚡ 更保守 | `agent/__init__.py:305` |
+| 原生文件工具 | Read/Write/Edit/Glob/Grep | ❌ 无（依赖 shell） | ❌ | — |
+
+### 记忆层
+
+| 维度 | Claude Code | GenSci | 对齐度 | 代码证据 |
+|------|-------------|--------|--------|---------|
+| 存储模型 | memdir: `~/.claude/.../memory/` | `server/memory/` 目录 | ✅ | `server/memory/` |
+| 索引文件 | MEMORY.md | MEMORY.md (自动更新) | ✅ | `server/memory/MEMORY.md` |
+| 文件格式 | Markdown + YAML frontmatter | Markdown + YAML frontmatter | ✅ | `tools/MemoryWriteTool/` |
+| 记忆类型 | user/feedback/project/reference | user/feedback/project/reference | ✅ | `tools/MemoryWriteTool/` |
+| 交叉引用 | `[[memory-name]]` | `[[memory-name]]` | ✅ | `tools/MemoryWriteTool/` |
+| 读取工具 | `memory_read("query")` | `memory_read(query)` | ✅ | `tools/MemoryReadTool/` |
+| 写入工具 | `memory_write(name, content, type)` | `memory_write(...)` | ✅ | `tools/MemoryWriteTool/` |
+| 删除工具 | ❌ 无（文件系统操作） | `memory_delete(name)` | ➕ GenSci 额外有 | `tools/MemoryDeleteTool/` |
+| 预取机制 | `startRelevantMemoryPrefetch()` 后台异步 | ❌ 无 | ❌ | — |
+| 自动注入 | `buildMemoryPrompt()` 前置消息 | ❌ 需 LLM 主动调用 | ❌ | — |
+
+### Hook 层
+
+| 维度 | Claude Code | GenSci | 对齐度 | 代码证据 |
+|------|-------------|--------|--------|---------|
+| 事件数量 | 26 个 | 3 个（pre + 2 post） | ❌ | `server/engine/hooks.py` |
+| PreToolUse | 拦截/修改/允许/拒绝 | 空列表（框架就绪，无注册钩子） | ❌ | `engine/hooks.py:20` |
+| PostToolUse | 工具执行后 | `image_return` + `error_recovery` | ⚡ 部分对齐 | `engine/hooks.py:39-76` |
+| SessionStart | 新会话触发 | ❌ 无 | ❌ | — |
+| Stop | 响应结束前 | ❌ 无（空列表） | ❌ | `engine/hooks.py:33` |
+| 注册方式 | settings.json + 插件 | `register_post_tool()` 装饰器 | ⚡ 不同实现 | `engine/hooks.py:14` |
+| 图片协议引导 | Read 原生支持 | post-tool 检测 + 注入提醒 | ⚡ 架构差异 | `engine/hooks.py:39` |
+| 错误恢复 | 引擎自动处理 | post-tool 注入恢复指引 | ⚡ 功能对齐 | `engine/hooks.py:65` |
+
+### 技能层
+
+| 维度 | Claude Code | GenSci | 对齐度 | 代码证据 |
+|------|-------------|--------|--------|---------|
+| Skill 定义 | SKILL.md + 注册函数 | SKILL.md + 注册函数 | ✅ | `server/skills/` |
+| 发现机制 | 插件扫描 | `scan_skills()` 目录扫描 | ✅ | `skills/_loader.py` |
+| 执行方式 | `skill("name")` 工具 | `skill("name")` 工具 | ✅ | `tools/SkillTool/` |
+| Tool 注册 | `@register_tool` | `@register_skill` → ALL_TOOLS + SKILL_REGISTRY | ⚡ 双注册 | `skills/__init__.py:69` |
+| MCP 集成 | deferred + tool_reference | 完整 schema 在 function calling | ⚡ 协议差异 | `skills/__init__.py:116` |
