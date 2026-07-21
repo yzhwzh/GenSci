@@ -414,7 +414,15 @@ server/agent/
   └──────────────────────────────────────────────────────┘
 ```
 
-**说明：** 这是一个标准的 ReAct 循环，**与 Claude Code 完全对齐**。意图理解、工具选择(Skill 检索)、任务规划**全部由 LLM 在循环中自动完成**，后端没有独立的分类/检索/规划模块。Claude Code 和 Single-cell Atlas 都不需要独立的 intent.py / planner / retriever——早期版本曾尝试过这些模块，后确认为死代码已删除。
+**说明：** 这是一个标准的 ReAct 循环，**与 Claude Code 完全对齐**。意图理解、工具选择(Skill 检索)、任务规划**全部由 LLM 在循环中自动完成**，后端没有独立的分类/检索/规划模块。
+
+| 能力 | Claude Code | Single-cell Atlas | 结论 |
+|------|-------------|-------------------|------|
+| 意图识别 | LLM 从对话上下文自动理解 | LLM 自动理解（Qwen3.5） | ✅ 对齐，两者都不需要独立分类器 |
+| 任务规划 | ReAct 循环中自然展开，无 plan() 函数 | 同左，process_chat_streaming() 的 for-range 循环 | ✅ 对齐，都是 LLM 决定调用顺序 |
+| Skill 检索 | 系统提示词列出 + API tools 参数传入 schema，模型自选 | 同左，assemble_prompt() + get_openai_tools() | ✅ 对齐，都是 LLM 根据描述选工具 |
+
+早期 v4 曾尝试过独立的 intent.py（规则分类）/ planner.py（Ollama 任务分解）/ retriever.py（TF-IDF 检索），后确认为死代码（从未被调用），已删除。
 
 ### 记忆系统 (Memory)
 
