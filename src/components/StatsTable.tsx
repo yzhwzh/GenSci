@@ -18,7 +18,20 @@ export default function StatsTable() {
       .finally(() => setLoading(false))
   }, [])
 
-  if (loading) return null
+  if (loading) return (
+    <section>
+      <h2 className="text-base font-semibold text-brand-dark mb-3">
+        Dataset Statistics by Tissue
+      </h2>
+      <div className="bg-white rounded-xl border border-brand-border shadow-sm p-8">
+        <div className="animate-pulse space-y-4">
+          <div className="h-4 bg-gray-200 rounded w-1/3" />
+          <div className="h-20 bg-gray-100 rounded" />
+          <div className="h-4 bg-gray-200 rounded w-1/2" />
+        </div>
+      </div>
+    </section>
+  )
   if (!stats || stats.tissues.length === 0) return null
 
   const filteredTissues = tissueFilter && tissueFilter.size > 0
