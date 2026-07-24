@@ -326,7 +326,48 @@ Vite 8 使用 oxc（Rust TS 解析器），对嵌套 `try {} finally {}` 的括�
 | B13 | `window.location.reload` 只读属性 | 运行时 | CRITICAL | 07-15 | 1 |
 | B14 | oxc 解析器括号对齐 | 构建 | CRITICAL | 07-15 | 1 |
 | B15 | 重启后首次加载首页空白 | 架构/性能 | HIGH | 07-20 | 2 |
+| B16 | Tissue Workspace 返回聊天丢失 | 功能 | HIGH | 07-24 | 1 |
 
 ---
 
-*文档创建于 2026-07-15，后续发现新缺陷请按 B16、B17... 追加。*
+## B16. Tissue Workspace 返回后聊天记录丢失 (2026-07-24)
+
+### 现象
+在 Tissue Workspace 发起 LLM 对话后，点击 PMID 进入分析页面，再通过浏览器返回按钮回到 TissuePage，聊天内容全部清空。
+
+### 根因
+`LiteratureTab.tsx` 用 `useState` 初始化器从 sessionStorage 恢复消息，但 storage key 依赖于 `context` prop：
+
+```tsx
+// TissuePage.tsx — context 依赖异步加载的 rows
+<LiteratureTab context={`${tissueName} — ${[...new Set(rows.map(r => r.disease))].join(', ')}`} />
+```
+
+初始 `rows=[]` → `context = "Lung — "`，数据加载后才变成 `"Lung — COPD, IPF"`。
+
+`useState` 初始化器**仅在挂载时执行一次**，而此时 context 仅为 `"Lung — "`（rows 为空），sessionStorage key 为 `gensci_lit_msgs_Lung — `（错误 key），永远匹配不到之前以 `gensci_lit_msgs_Lung — COPD, IPF` 保存的数据。
+
+### 修复
+添加 `useEffect` 监听 `context` 变化，重新从 sessionStorage 加载消息：
+
+```typescript
+useEffect(() => {
+  const saved = loadMessages(context)
+  if (saved.length > 0) setMessages(saved)
+}, [context])
+```
+
+同时将 `useState` 初始值从 `() => loadMessages(context)` 改为直接 `[]`，避免首次挂载时加载不完整的 context key。
+
+### 涉及文件
+- `src/components/analysis/LiteratureTab.tsx`
+
+### 验证方法
+1. 在 Tissue Workspace 中发起对话，确认消息正常保存
+2. 点击任意 PMID 跳转到分析页面
+3. 浏览器返回 Tissue Workspace
+4. 验证之前的聊天记录完整恢复，无内容丢失
+
+---
+
+*文档创建于 2026-07-15，后续发现新缺陷请按 B17、B18... 追加。*

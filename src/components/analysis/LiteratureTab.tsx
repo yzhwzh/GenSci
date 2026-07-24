@@ -59,7 +59,7 @@ export default function LiteratureTab({ context }: { context: string }) {
   const [config, setConfig] = useState<LLMConfig>(loadConfig)
   const [showConfig, setShowConfig] = useState(false)
   const [input, setInput] = useState('')
-  const [messages, setMessages] = useState<ChatMessage[]>(() => loadMessages(context))
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
@@ -81,6 +81,12 @@ export default function LiteratureTab({ context }: { context: string }) {
       })
       .catch(() => {})
   }, [])
+
+  // Reload messages when context stabilizes (fixes loss on navigate-back)
+  useEffect(() => {
+    const saved = loadMessages(context)
+    if (saved.length > 0) setMessages(saved)
+  }, [context])
 
   // Persist messages to sessionStorage on change
   useEffect(() => {
