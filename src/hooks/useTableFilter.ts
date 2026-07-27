@@ -2,7 +2,7 @@ import { useMemo, useCallback, useState, useDeferredValue } from 'react'
 
 export type FilterState = Record<string, Set<string>>
 
-export function useTableFilter<T extends Record<string, unknown>>(rows: T[]) {
+export function useTableFilter<T>(rows: T[]) {
   const [filters, setFilters] = useState<FilterState>({})
 
   // Defer filter application so checkbox toggling stays instant
@@ -16,7 +16,7 @@ export function useTableFilter<T extends Record<string, unknown>>(rows: T[]) {
     // Collect unique values for all columns in a single pass
     const cols = new Set<string>()
     for (const row of rows) {
-      for (const key of Object.keys(row)) {
+      for (const key of Object.keys(row as Record<string, unknown>)) {
         cols.add(key)
       }
     }
@@ -28,7 +28,7 @@ export function useTableFilter<T extends Record<string, unknown>>(rows: T[]) {
 
     for (const row of rows) {
       for (const col of cols) {
-        raw[col].add(String(row[col] ?? ''))
+        raw[col].add(String((row as Record<string, unknown>)[col] ?? ''))
       }
     }
 
@@ -45,7 +45,7 @@ export function useTableFilter<T extends Record<string, unknown>>(rows: T[]) {
 
     return rows.filter((row) =>
       activeCols.every(([col, selectedValues]) => {
-        const cellValue = String(row[col] ?? '')
+        const cellValue = String((row as Record<string, unknown>)[col] ?? '')
         return selectedValues.has(cellValue)
       }),
     )

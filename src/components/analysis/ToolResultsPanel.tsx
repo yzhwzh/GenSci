@@ -158,7 +158,7 @@ export default function ToolResultsPanel({ messages, loading }: Props) {
                 ))}
 
                 {/* Result summary for non-shell results */}
-                {item.name !== 'shell' && item.result && (
+                {item.name !== 'shell' && (item.result as any) ? (
                   <div className="text-[10px] text-gray-500 mt-0.5">
                     {typeof item.result === 'object'
                       ? Object.entries(item.result as Record<string, unknown>)
@@ -171,7 +171,7 @@ export default function ToolResultsPanel({ messages, loading }: Props) {
                           ))
                       : String(item.result).slice(0, 100)}
                   </div>
-                )}
+                ) : null}
 
                 {/* Key numbers from stdout */}
                 {item.stdout && !item.command && (

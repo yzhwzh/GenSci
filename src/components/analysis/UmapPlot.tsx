@@ -78,7 +78,7 @@ export default function UmapPlot({
     const pointCount = data.points.length
 
     let scatterData: unknown
-    let encodeOpt: unknown = undefined
+    let encodeOpt: Record<string, string> | undefined = undefined
 
     if (isDualGene) {
       // Dual-gene: per-point RGB colors, preserve 4 values for tooltip

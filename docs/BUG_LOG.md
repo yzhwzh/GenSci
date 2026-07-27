@@ -327,6 +327,8 @@ Vite 8 使用 oxc（Rust TS 解析器），对嵌套 `try {} finally {}` 的括�
 | B14 | oxc 解析器括号对齐 | 构建 | CRITICAL | 07-15 | 1 |
 | B15 | 重启后首次加载首页空白 | 架构/性能 | HIGH | 07-20 | 2 |
 | B16 | Tissue Workspace 返回聊天丢失 | 功能 | HIGH | 07-24 | 1 |
+| B17 | @tailwindcss/vite 扫描 dist/ 无限循环 | 性能/构建 | CRITICAL | 07-28 | 1 |
+| B18 | TypeScript 严格模式 60+ 构建错误 | 构建 | HIGH | 07-28 | 14 |
 
 ---
 
@@ -370,4 +372,69 @@ useEffect(() => {
 
 ---
 
-*文档创建于 2026-07-15，后续发现新缺陷请按 B17、B18... 追加。*
+## B17. @tailwindcss/vite Oxide 扫描器无限循环 → 白屏 (2026-07-28)
+
+### 现象
+Vite 启动后 5~30 秒内 CPU 飙升至 3810%，页面返回 `ERR_EMPTY_RESPONSE`。修改任意文件（包括不影响服务的 `docs/*.md`）都会触发重新扫描，再次白屏。
+
+### 根因
+`@tailwindcss/vite` 插件的 Oxide 扫描器（独立于 Vite chokidar）默认 `**/*` 递归扫描整个项目目录查找 Tailwind 工具类。`dist/` 中的 1.7MB 压缩 JS bundle 被扫描时触发反馈循环：
+
+```
+请求 → generate() → Oxide 扫描所有文件 → 扫到 dist/ 1.7MB JS
+→ addWatchFile → CSS 失效 → generate() 再次调用 → 循环
+→ 并发扫描线程堆积，CPU 爆炸
+```
+
+**关键误区：** `vite.config.ts` 的 `watch.ignored: ['**/dist/**']` 只控制 Vite 自身的 chokidar，管不了 Oxide 扫描器。改 `docs/*.md` 也触发白屏是因为 Oxide 监听所有文件变化。
+
+### 修复（三重保障）
+
+**1. `src/index.css` 用 `@source` 限制扫描范围（核心修复）：**
+```css
+@import "tailwindcss" source(none);   /* 关闭全局扫描 */
+@source "../src";                     /* 仅扫描 src/ 目录 */
+```
+这从根源上阻止 Oxide 进入 `dist/`、`docs/`、`Data/`、`node_modules/`。
+
+**2. 删除 `dist/`（开发模式不需要）：**
+```bash
+rm -rf dist
+```
+
+**3. `vite.config.ts` watch.ignored 增加 `**/dist/**`（防止 chidokar 触发）：**
+```typescript
+watch: { ignored: ['**/dist/**', ...] }
+```
+
+### 涉及文件
+- `src/index.css` — `source(none)` + `@source "../src"`（核心）
+- `vite.config.ts` — watch.ignored 新增 `'**/dist/**'`（辅助）
+
+---
+
+## B18. TypeScript 严格模式导致 60+ 构建错误 (2026-07-28)
+
+### 现象
+`tsc -b` 报 60+ 错误，涉及 TissuePage、SearchPage 等 12 个文件。`tsc --noEmit` 无错误（宽松模式）。
+
+### 根因
+1. **`DatasetInfo` 的 `[key: string]: unknown`** 索引签名覆盖了所有字段类型为 `unknown`
+2. **`tsconfig.app.json`** 启用了 `noUncheckedIndexedAccess: true`
+3. **`SkillCards.test.tsx`** 引用已删除的组件
+
+### 修复
+核心改动：删除 `DatasetInfo` 的索引签名 → 修复 `useTableFilter` 类型链条 → 关闭不必要的严格选项 → 清理死代码 → 零星类型修复（共 14 个文件）
+
+### 涉及文件
+`src/api/types.ts`、`src/hooks/useTableFilter.ts`、`tsconfig.app.json`、`src/pages/TissuePage.tsx`、`SearchPage.tsx`、`src/components/analysis/` 下 5 个文件、`src/data/mockData.ts`
+
+### 验证
+```bash
+tsc -b        # 0 错误
+tsc --noEmit  # 0 错误
+```
+
+---
+
+*文档创建于 2026-07-15，后续发现新缺陷请按 B19、B20... 追加。*

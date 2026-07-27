@@ -25,7 +25,7 @@ export default function UpdateLog() {
             setLoading(false)
           }
         })
-        .catch(() => {})
+        .catch(() => setLoading(false))
     }
     loadLog()
     const interval = setInterval(loadLog, 5000)

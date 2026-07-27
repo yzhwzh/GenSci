@@ -8,12 +8,6 @@ import FilterDropdown from '../components/FilterDropdown'
 import { LiteratureTab } from '../components/analysis'
 import type { DatasetInfo } from '../api/types'
 
-const FILTERABLE_COLS: { key: string; label: string }[] = [
-  { key: 'species', label: 'Species' },
-  { key: 'disease', label: 'Disease' },
-  { key: 'tissue_obs', label: 'Sample Type' },
-]
-
 export default function TissuePage() {
   const { slug } = useParams()
   const navigate = useNavigate()
@@ -22,7 +16,7 @@ export default function TissuePage() {
   const [activeTab, setActiveTab] = useState<'datasets' | 'literature'>('datasets')
   const {
     filteredRows, getUniqueValues, toggleFilter, clearFilter, clearAllFilters, isFilterActive, filters,
-  } = useTableFilter(rows as unknown as Record<string, unknown>[])
+  } = useTableFilter(rows)
 
   const organ = ORGANS.find((o) => o.slug === slug)
   const tissueName = organ?.label ?? slug ?? 'Unknown'

@@ -58,7 +58,7 @@ export default function DetailTable({
   const downloadCSV = () => {
     const headers = COLUMNS.map(c => c.label)
     const csvRows = [headers.join(',')]
-    for (const row of filteredRows as PerSampleRow[]) {
+    for (const row of filteredRows as unknown as PerSampleRow[]) {
       const vals = COLUMNS.map(c => {
         const v = row[c.key as keyof PerSampleRow]
         return typeof v === 'string' && v.includes(',') ? `"${v}"` : String(v ?? '')
@@ -124,7 +124,7 @@ export default function DetailTable({
           </tr>
         </thead>
         <tbody>
-          {(filteredRows as PerSampleRow[]).map((row, i) => (
+          {(filteredRows as unknown as PerSampleRow[]).map((row, i) => (
             <tr key={i} className="border-t border-gray-100 hover:bg-gray-50">
               <td className="px-1.5 py-0.5 text-gray-700 border-r border-gray-100">{row.SampleID}</td>
               <td className="px-1.5 py-0.5 text-gray-700 border-r border-gray-100">{row.CellType}</td>

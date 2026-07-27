@@ -24,7 +24,7 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(true)
   const {
     filteredRows, getUniqueValues, toggleFilter, clearFilter, clearAllFilters, isFilterActive, filters,
-  } = useTableFilter(results as unknown as Record<string, unknown>[])
+  } = useTableFilter(results)
   const hasActiveFilters = Object.values(filters).some(s => s.size > 0)
 
   useEffect(() => {

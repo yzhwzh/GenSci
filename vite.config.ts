@@ -15,10 +15,11 @@ export default defineConfig({
       port: HMR_PORT,
       clientPort: HMR_PORT,
     },
-    allowedHosts: true,
+    allowedHosts: ['10.243.163.51', 'localhost', '127.0.0.1'],
     watch: {
       usePolling: false,
       ignored: [
+        '**/dist/**',
         '**/.scanner_cache.json',
         '**/*.h5ad',
         '**/GenSci.log',

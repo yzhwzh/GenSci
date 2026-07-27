@@ -89,7 +89,7 @@ export default function Header() {
     const counts: Record<string, number> = {}
     for (const r of preview) {
       const seen = new Set<string>()
-      for (const [type] of r.search_matches) {
+      for (const [type] of (r.search_matches ?? [])) {
         if (!seen.has(type)) {
           seen.add(type)
           counts[type] = (counts[type] || 0) + 1
@@ -167,7 +167,7 @@ export default function Header() {
                             <span className="text-gray-300 font-mono text-[11px]">{r.pmid}</span>
                           </div>
                           <div className="flex flex-wrap gap-1 mt-1">
-                            {r.search_matches.slice(0, 3).map(([type, val]) => (
+                            {(r.search_matches ?? []).slice(0, 3).map(([type, val]) => (
                               <span key={`${type}-${val}`} className="inline-flex items-center gap-0.5 text-[10px] text-gray-500 bg-gray-50 px-1.5 py-0.5 rounded">
                                 {MATCH_ICONS[type] || '·'} {val.length > 18 ? val.slice(0, 18) + '…' : val}
                               </span>

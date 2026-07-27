@@ -35,7 +35,7 @@ export default function AggregateDetailTable({
 
   // Always call hook at top level (empty rows until data loads)
   const {
-    filteredRows, getUniqueValues, toggleFilter, clearFilter, clearAllFilters, isFilterActive, filters,
+    filteredRows, getUniqueValues, toggleFilter, setColumnFilter, clearFilter, clearAllFilters, isFilterActive, filters,
   } = useTableFilter((data?.rows ?? []) as unknown as Record<string, unknown>[])
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export default function AggregateDetailTable({
   if (!data?.rows.length) return <div className="text-xs text-gray-400 py-4 text-center">No data</div>
 
   const { rows, groups } = data
-  const activeRows = filteredRows as AggregateRow[]
+  const activeRows = filteredRows as unknown as AggregateRow[]
   const cellTypes = [...new Set(activeRows.map(r => r.CellType))]
   const genes = [...new Set(activeRows.map(r => r.Gene))]
   const hasActiveFilters = Object.values(filters).some(s => s.size > 0)

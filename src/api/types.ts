@@ -12,7 +12,6 @@ export interface DatasetInfo {
   celltype_count?: number
   group_dist?: string
   tissue_obs?: string
-  [key: string]: unknown
 }
 
 export interface TissueStat {
@@ -146,7 +145,8 @@ export interface AggregateTable {
 }
 
 export interface PlotResult {
-  image: string
+  image?: string
+  error?: string
   width?: number
   height?: number
 }

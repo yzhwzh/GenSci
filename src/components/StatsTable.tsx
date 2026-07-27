@@ -9,12 +9,13 @@ const ALL_SPECIES = ['Human', 'Mouse', 'Monkey']
 export default function StatsTable() {
   const [stats, setStats] = useState<StatsResponse | null>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [tissueFilter, setTissueFilter] = useState<Set<string> | undefined>(undefined)
 
   useEffect(() => {
     fetchStats()
       .then(setStats)
-      .catch(() => {})
+      .catch(() => setError('Failed to load statistics'))
       .finally(() => setLoading(false))
   }, [])
 
@@ -30,6 +31,12 @@ export default function StatsTable() {
           <div className="h-4 bg-gray-200 rounded w-1/2" />
         </div>
       </div>
+    </section>
+  )
+  if (error) return (
+    <section>
+      <h2 className="text-base font-semibold text-brand-dark mb-3">Dataset Statistics by Tissue</h2>
+      <div className="bg-white rounded-xl border border-brand-border shadow-sm p-6 text-center text-sm text-gray-400">{error}</div>
     </section>
   )
   if (!stats || stats.tissues.length === 0) return null
