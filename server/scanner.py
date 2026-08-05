@@ -57,7 +57,7 @@ def _read_obs_stats(real_path: Path, mtime: float) -> dict:
 
     try:
         adata = anndata.read_h5ad(str(real_path), backed='r')
-        stats = {}
+        stats = {'n_obs': adata.n_obs, 'n_vars': adata.n_vars}
         for col in OBS_COLUMNS:
             if col not in adata.obs.columns:
                 stats[f'{col.lower()}_count'] = 0
@@ -140,6 +140,8 @@ def resolve_h5ad(path: Path, cache: dict | None = None) -> dict | None:
                 'sample_count': cached.get('sample_count', 0),
                 'celltype_count': cached.get('celltype_count', 0),
                 'celltype_names': cached.get('celltype_names', []),
+                'n_obs': cached.get('n_obs', 0),
+                'n_vars': cached.get('n_vars', 0),
                 'group_dist': cached.get('group_dist', ''),
                 'tissue_obs': cached.get('tissue_obs', ''),
             }
