@@ -33,7 +33,7 @@ export default function TissuePage() {
   }, [slug])
 
   const downloadCSV = () => {
-    const headers = ['Disease', 'PMID', 'File Size', 'Status', 'Patient', 'Sample', 'CellType', 'Group (samples/cells)', 'Sample Type']
+    const headers = ['Disease', 'PMID', 'File Size', 'Status', 'Patient', 'Sample', 'CellType', 'Group (samples/cells)', 'Sample Type', 'Annotation Source']
     const csvRows = [headers.join(',')]
     for (const r of rows) {
       csvRows.push([
@@ -46,6 +46,7 @@ export default function TissuePage() {
         r.celltype_count ?? '-',
         `"${r.group_dist || '-'}"`,
         `"${r.tissue_obs || '-'}"`,
+        r.annotation_source || 'Paper',
       ].join(','))
     }
     const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' })
@@ -213,6 +214,7 @@ export default function TissuePage() {
                       portal
                     />
                   </th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Annotation Source</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -274,6 +276,9 @@ export default function TissuePage() {
                     </td>
                     <td className="py-3 px-4 text-sm text-gray-600">
                       {row.tissue_obs || '-'}
+                    </td>
+                    <td className="py-3 px-4 text-sm text-gray-600">
+                      {row.annotation_source || 'Paper'}
                     </td>
                   </tr>
                 ))}

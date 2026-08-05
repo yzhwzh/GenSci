@@ -75,11 +75,13 @@ export default function AnalysisPage() {
   // Fetch analysis info
   useEffect(() => {
     if (!realPath || !pmid) return
+    let cancelled = false
     setInfoLoading(true)
     fetchAnalysisInfo(pmid, realPath)
-      .then((d) => setInfo(d))
-      .catch(() => setError('Failed to load analysis info'))
-      .finally(() => setInfoLoading(false))
+      .then((d) => { if (!cancelled) setInfo(d) })
+      .catch(() => { if (!cancelled) setError('Failed to load analysis info') })
+      .finally(() => { if (!cancelled) setInfoLoading(false) })
+    return () => { cancelled = true }
   }, [realPath, pmid])
 
   // Fetch UMAP data
